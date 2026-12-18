@@ -17,6 +17,17 @@ Scripts: `npm run check` (TypeScript), `npm test` (engine and parser tests), `np
 - **Privacy:** online map tiles come from the platform map provider, which can learn the area you are viewing. Use **Route** to avoid this.
 - **Web:** SVG route only. No map.
 
+## Replay analysis
+
+Open **Race analysis** to see where the gap changed most. The summary compares your lead at the start and end of the split.
+
+- Expand or collapse the sheet below the course.
+- Drag along the chart to scrub by distance.
+- Lead is your signed time ahead of the ghost (positive means ahead). Split gain is the change in lead within that split.
+- Tap a split, or the biggest gain or loss, to replay just that stretch.
+- Swapping you and the ghost keeps the current elapsed time.
+- Playback pauses when the app goes to the background.
+
 ## Project guide
 
 - [Architecture and design](docs/ARCHITECTURE.md)

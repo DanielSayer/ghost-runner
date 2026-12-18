@@ -12,6 +12,17 @@ One Expo TypeScript app is enough for the import and replay workflow. No server 
 - On native (including Expo Go) a react-native-maps view renders the same points. The runner opts in with a Map / Route switch; Route stays offline and requests no tiles or location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
 - The app contains no demo or sample data. The library starts empty until the runner imports two real runs. GPX files in fixtures/ exist only for automated tests.
 
+## Replay analysis
+
+The analysis module derives highlights from the same course alignment as the replay. It omits gains or losses that round to zero.
+
+- The analysis sheet is expandable so the course stays visible while collapsed.
+- Dragging the time gap chart maps the touch to course distance, then seeks playback to the elapsed time at that distance.
+- Lead is signed cumulative time at a course position. Split gain is lead at split end minus lead at split start. Label the two separately.
+- Tapping a split or the biggest gain or loss seeks to that section's start and plays until its end.
+- Swapping runner and ghost keeps elapsed time rather than distance, then recomputes positions and lead.
+- Playback pauses when the app leaves the foreground (AppState) and does not auto-resume.
+
 ## Theme contract
 
 src/theme.tsx provides the default night palette, typography, radius, text, row and pressable primitives. Use useTheme() in screens and SVG graphics. Use you and ghost for identity and pair colour with text labels. Use onAccent on bright controls. Inter is the reading face and Barlow Condensed ExtraBold Italic is the display face. Both ship locally.

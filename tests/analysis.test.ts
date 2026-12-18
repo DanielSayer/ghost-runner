@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyse, sectionPoints, signed, duration } from "../src/analysis";
+import {
+  turningPoint,
+  analyse,
+  sectionPoints,
+  signed,
+  duration,
+} from "../src/analysis";
 import { track } from "../src/race";
 const run = track(
   "test",
@@ -38,4 +44,18 @@ test("display gaps across the minute boundary", () => {
   assert.equal(signed(-86), "−1:26");
   assert.equal(signed(59.8), "+1:00");
   assert.equal(signed(-0.2), "0s");
+});
+
+test("turning point explains a change of lead and handles a tie", () => {
+  const data = analyse(run, (d) =>
+    d <= 1000 ? d / 100 : 10 - (d - 1000) / 50,
+  );
+  assert.equal(
+    turningPoint(data),
+    "You lost 20s in kilometre 2, going from 10s ahead to 10s behind.",
+  );
+  assert.equal(
+    turningPoint(analyse(run, () => 0)),
+    "All splits were level to the nearest second.",
+  );
 });
