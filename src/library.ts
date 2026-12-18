@@ -14,7 +14,8 @@ export async function saveRuns(runs: Run[]) {
 export async function pick() {
   const result = await Picker.getDocumentAsync({
     multiple: true,
-    copyToCacheDirectory: true,
+    // Read the picker-granted content URI directly in Android Expo Go.
+    copyToCacheDirectory: Platform.OS !== "android",
     type: "*/*",
   });
   if (result.canceled) return [];
