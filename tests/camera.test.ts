@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { frame, pins } from "../src/camera";
+import { track } from "../src/race";
+
+test("follow mode keeps both runners inside the padded viewport", () => {
+  const runners = [
+    { lat: -27.5, lon: 153, t: 0 },
+    { lat: -27.503, lon: 153.006, t: 60 },
+  ];
+  for (const [width, height] of [
+    [280, 320],
+    [410, 640],
+  ]) {
+    const area = frame(runners, width, height);
+    for (const p of runners) {
+      assert.ok(
+        (Math.abs(p.lat - area.latitude) / area.latitudeDelta) * height <=
+          height / 2 - 62,
+      );
+      assert.ok(
+        (Math.abs(p.lon - area.longitude) / area.longitudeDelta) * width <=
+          width / 2 - 49,
+      );
+    }
+    assert.deepEqual(frame([...runners].reverse(), width, height), area);
+  }
+});
+test("coincident runners still have a usable zoom level", () => {
+  const p = { lat: 0, lon: 0, t: 1 };
+  assert.ok(frame([p, p], 360, 320).latitudeDelta >= 0.0016);
+});
+test("pins combine loop endpoints and omit kilometre labels beside the finish", () => {
+  const points = [0, 0.009, 0].map((lon, t) => ({ lon, lat: 0, t }));
+  assert.deepEqual(
+    pins(track("loop", points)).map((m) => m.label),
+    ["Start / finish", "1"],
+  );
+  assert.deepEqual(
+    pins(track("straight", points.slice(0, 2))).map((m) => m.label),
+    ["Start", "Finish"],
+  );
+});
