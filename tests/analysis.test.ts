@@ -1,0 +1,41 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyse, sectionPoints, signed, duration } from "../src/analysis";
+import { track } from "../src/race";
+const run = track(
+  "test",
+  [0, 1, 2, 2.5].map((km, i) => ({
+    lat: 0,
+    lon: (km * 1000) / 111195,
+    t: [0, 300, 580, 750][i],
+  })),
+);
+test("split changes add to the finish gap and highlight both directions", () => {
+  const a = analyse(run, (d) => (d <= 1000 ? d / 100 : 10 - (d - 1000) / 50));
+  assert.equal(a.best?.index, 0);
+  assert.equal(a.worst?.index, 1);
+  assert.equal(a.splits[1].ghost, 260);
+  assert.equal(a.values[200], -20);
+  assert.equal(
+    a.splits.reduce((s, x) => s + x.gain, 0),
+    -20,
+  );
+  const last = a.splits[2];
+  assert.equal(last.start, 580);
+  assert.equal(last.end, 750);
+  assert.deepEqual(
+    sectionPoints(run, last).map((p) => p.d),
+    [2000, 2500],
+  );
+});
+test("ties and one-sided races do not manufacture highlights", () => {
+  assert.equal(analyse(run, () => 0).best, undefined);
+  assert.equal(analyse(run, (d) => d / 10).worst, undefined);
+  assert.equal(analyse(run, (d) => -d / 10).best, undefined);
+});
+test("display gaps across the minute boundary", () => {
+  assert.equal(duration(127), "2:07");
+  assert.equal(signed(-86), "−1:26");
+  assert.equal(signed(59.8), "+1:00");
+  assert.equal(signed(-0.2), "0s");
+});
