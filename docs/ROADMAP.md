@@ -1,6 +1,6 @@
 # Ghost Runner roadmap
 
-Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Share-sheet entry, extra sensor data, partial matches, a geographic basemap and device validation remain open. Phases 2 and 3 are planned.
+Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Native builds show an opt-in react-native-maps view (Map / Route switch; web is route-only). The app has no demo data; the library starts empty. Share-sheet entry, extra sensor data, partial matches and device validation remain open. No phase or milestone is complete. Phases 2 and 3 are planned.
 
 Ghost Runner lets you race a "ghost" of a past effort (yours or someone else's) on the same route.
 

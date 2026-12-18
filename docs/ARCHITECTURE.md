@@ -2,13 +2,15 @@
 
 ## Keep the first version local
 
-One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. App.tsx owns the library and current pair. Keep native APIs at the boundary so the race calculations can run under Node in tests. Extract a shared engine package when a second consumer needs it.
+One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. App.tsx owns the library and current pair. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
 - src/library.ts handles the document picker and versioned AsyncStorage key. This first pass serialises the library together. Move to indexed storage with per-activity track data before supporting large libraries. GPS data is sensitive and the store is not separately encrypted.
 - src/import.ts decodes single-segment GPX and Garmin FIT records into timestamped coordinates. Timestamps are elapsed seconds from the first fix, including pauses. Distance is measured from GPS fixes, so results may differ from a watch.
 - src/race.ts builds a monotonic distance lookup by projecting samples onto nearby segments of the other track. A progress window reduces jumps between adjacent legs. Initial thresholds allow 12% distance difference, 60 m endpoint error and fewer than 8% of samples farther than 35 m away. These are heuristics to validate against real runs. Partial routes, long dropouts and ambiguous laps can misalign.
 - src/Replay.tsx advances both tracks by elapsed time. The lead equals ghost arrival time minus your arrival time at the same course position. Positive means ahead. The chart shows cumulative lead while each split shows the change in lead. Playback continues until both runners finish.
-- src/Course.tsx draws a north-up local projection using SVG. Only the route and positions are geographic. A future map renderer can consume the same points. src/demo.ts creates a synthetic pair without personal location history.
+- src/Course.tsx draws a north-up local projection using SVG. It needs no network and is the only course view on web.
+- On native (including Expo Go) a react-native-maps view renders the same points. The runner opts in with a Map / Route switch; Route stays offline and requests no tiles or location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
+- The app contains no demo or sample data. The library starts empty until the runner imports two real runs. GPX files in fixtures/ exist only for automated tests.
 
 ## Theme contract
 

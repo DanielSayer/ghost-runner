@@ -1,21 +1,27 @@
 # Ghost Runner
 
-Replay two runs on the same course. The app starts partway through a fictional 5 km race so the comparison is visible straight away. Press restart to see the start, or open **Runs** to import your own activities.
+Replay two of your runs on the same course. The app ships with no demo data. On first launch the library is empty. Import two real GPX or FIT activities of the same route, then pick a runner and a ghost.
 
 ## Get started
 
-Use a recent Node.js version and npm. Run `npm ci`, then `npm start` for Expo or `npm run web` for a browser. Native development requires the appropriate Expo-compatible runtime or native build. Android and iOS use the same TypeScript sources.
+Use a recent Node.js version and npm. Run `npm ci`, then `npm start` for Expo or `npm run web` for a browser. Android and iOS use the same TypeScript sources. Imported runs are stored locally on the device and are cleared with app data.
 
-For a quick comparison, import both GPX files in [fixtures](fixtures/README.md), select the matching ghost and play to the finish. A beats B by 20 seconds. Swap runners to reverse the comparison. Imported runs are stored locally. Opening the app again starts the demo, and saved runs are available under **Runs**.
+The GPX files in [fixtures](fixtures/README.md) are synthetic inputs for automated tests only. They are not offered in the app.
 
-Run `npm run check` for TypeScript, `npm test` for the engine and parsers, and `npx expo export --platform all` to check bundling.
+Scripts: `npm run check` (TypeScript), `npm test` (engine and parser tests), `npx expo export --platform all` (bundling).
+
+## Course view
+
+- **Native (Expo Go):** the course can be shown on a [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) map. A Map / Route switch makes the map an explicit opt-in. **Route** is an offline SVG diagram that requests no tiles and no location.
+- **Map:** opens on the whole course. Follow mode frames both runners. Pinch or pan to look around. A manual gesture suspends following until you resume it.
+- **Privacy:** online map tiles come from the platform map provider, which can learn the area you are viewing. Use **Route** to avoid this.
+- **Web:** SVG route only. No map.
 
 ## Project guide
 
 - [Architecture and design](docs/ARCHITECTURE.md)
-- [Three-phase roadmap](docs/ROADMAP.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Phase 1.5 refinement plan](docs/PHASE-1-REFINEMENT.md)
 - [TODO](TODO.md)
 
-This is an early Phase 1 build. The course diagram uses real track geometry over decorative contours. It has no map tiles, location recording, accounts or backend. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections and is cleared with app data.
-
-[View the replay screen](docs/replay.png)
+This is an early Phase 1 build with no location recording, accounts or backend. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections.

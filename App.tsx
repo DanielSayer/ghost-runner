@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
-import { View, ScrollView, ActivityIndicator } from "react-native";
+import {
+  View,
+  ScrollView,
+  ActivityIndicator,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -12,6 +17,7 @@ import { Replay } from "./src/Replay";
 import { pick, readRuns, saveRuns } from "./src/library";
 export default function App() {
   const c = useTheme();
+  const { width } = useWindowDimensions();
   const [fonts, error] = useFonts({
     Sport: require("@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf"),
     Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
@@ -184,7 +190,11 @@ export default function App() {
                         />
                       </View>
                     </View>
-                    <T display size={44} style={{ marginTop: 24 }}>
+                    <T
+                      display
+                      size={width < 360 ? 34 : 44}
+                      style={{ marginTop: 24 }}
+                    >
                       Race your past self
                     </T>
                     <T
