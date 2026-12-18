@@ -1,63 +1,265 @@
-import {useState,useEffect} from 'react'
-import {View,ScrollView,ActivityIndicator} from 'react-native'
-import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context'
-import {StatusBar} from 'expo-status-bar'
-import {useFonts} from 'expo-font'
-import {Ghost,FolderOpen,X,Upload,Trash2,Check} from 'lucide-react-native'
-import {T,Row,Button,useTheme} from './src/theme'
-import {demo} from './src/demo'
-import {Run,compare,clock} from './src/race'
-import {Replay} from './src/Replay'
-import {pick,readRuns,saveRuns} from './src/library'
-export default function App(){
- const c=useTheme()
- const [fonts,error]=useFonts({Sport:require('@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf'),Inter:require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf')})
- const [runs,store]=useState<Run[]>([]),[pair,select]=useState(demo),[open,show]=useState(false),[first,choose]=useState<Run>(),[message,say]=useState(''),[busy,wait]=useState(true),[remove,confirm]=useState<Run>()
- useEffect(()=>{readRuns().then(store).catch(()=>say('Could not load saved runs.')).finally(()=>wait(false))},[])
- function start(a:Run,b:Run){select([a,b]);choose(undefined);show(false);say('')}
- async function update(deleting?:Run){
- wait(true);say('')
- try{
- if(deleting){
- const next=runs.filter(r=>r!==deleting);await saveRuns(next);store(next)
- if(pair.includes(deleting))select(demo)
- if(first===deleting)choose(undefined)
- confirm(undefined);return
- }
- const added=await pick()
- if(!added.length)return
- const next=[...runs]
- for(const r of added)if(!next.some(x=>x.start===r.start&&x.duration===r.duration&&x.distance===r.distance))next.unshift(r)
- if(next.length===runs.length){say('Already in your library.');return}
- await saveRuns(next);store(next)
- const a=next[0],b=next.find(r=>r!==a&&compare(a,r).matches)
- choose(a)
- say(b?'Matching route found. Select a ghost below.':'Import another run on this course to compare.')
- }catch(e){say(e instanceof Error?e.message:'Unable to update your runs.')}finally{wait(false)}
- }
- return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
- <StatusBar style="light"/>
- {fonts||error?<ScrollView key={String(open)} contentContainerStyle={{width:'100%',maxWidth:540,alignSelf:'center',paddingHorizontal:20,paddingBottom:40}}>
- <Row style={{paddingVertical:12}}>
- <Row style={{gap:7}}><Ghost size={25} strokeWidth={2.5} color={c.you}/><T display size={24}>GHOST RUNNER</T></Row>
- <Button label={open?'Close library':'Runs'} press={()=>{show(!open);choose(undefined);confirm(undefined);say('')}}><Row style={{gap:7}}>{open?<X color={c.ink}/>:<><FolderOpen size={18} color={c.ink}/><T>Runs</T></>}</Row></Button>
- </Row>
- {!open?<Replay key={pair[0].name+pair[0].duration+pair[0].start+demo.indexOf(pair[0])} you={pair[0]} ghost={pair[1]} swap={()=>select([pair[1],pair[0]])}/>:<>
- <T display size={38}>Your runs</T>
- <T color={c.sub} style={{marginVertical:12}}>{first?'Choose a ghost for '+first.name:'Choose your run, then a ghost on the same course.'}</T>
- <Button label="Import GPX or FIT" press={()=>{if(!busy)void update()}} style={{backgroundColor:c.you,borderRadius:16,height:54,marginVertical:10}}>{busy?<ActivityIndicator color={c.onAccent}/>:<Row style={{gap:8}}><Upload size={18} color={c.onAccent}/><T color={c.onAccent}>Import GPX or FIT</T></Row>}</Button>
- {message?<T style={{paddingVertical:10}} color={c.warning}>{message}</T>:null}
- {runs.map((r,i)=>{
- const selected=r===first,match=first&&!selected&&compare(first,r).matches
- return <Row key={i} style={{paddingVertical:14,borderBottomWidth:1,borderColor:c.line}}>
- <Button label={r.name} style={{flex:1,alignItems:'flex-start',gap:6}} press={()=>{say('');if(selected)choose(undefined);else if(first&&match)start(first,r);else if(first)say('Courses differ. Tap the selected run to reset.');else choose(r)}}>
- <T color={selected?c.you:match?c.ghost:c.ink}>{r.name}</T>
- <T size={12} color={c.sub}>{(r.distance/1000).toFixed(2)} km · {clock(r.duration)} · {new Date(r.start*1000).toLocaleDateString()}</T>
- {first?<T size={12} color={selected?c.you:match?c.ghost:c.sub}>{selected?'You':match?'Race this ghost →':'Different course'}</T>:null}</Button>
- {remove===r?<><Button label="Cancel" press={()=>confirm(undefined)}><X size={18} color={c.ink}/></Button><Button label="Confirm delete" press={()=>{if(!busy)void update(r)}}><T color={c.warning}>Delete</T></Button></>:<Button label="Delete run" press={()=>confirm(r)}><Trash2 size={18} color={c.sub}/></Button>}
- </Row>})}
- <Button label="Open demo race" press={()=>start(demo[0],demo[1])} style={{marginTop:20}}><T color={c.you}>Open demo race</T></Button>
- </>}
- </ScrollView>:<ActivityIndicator color={c.you}/>}
- </SafeAreaView></SafeAreaProvider>
+import { useState, useEffect } from "react";
+import { View, ScrollView, ActivityIndicator } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
+import { Ghost, FolderOpen, X, Upload, Trash2 } from "lucide-react-native";
+import { T, Row, Button, useTheme } from "./src/theme";
+import { demo } from "./src/demo";
+import { Run, compare, clock } from "./src/race";
+import { Replay } from "./src/Replay";
+import { pick, readRuns, saveRuns } from "./src/library";
+export default function App() {
+  const c = useTheme();
+  const [fonts, error] = useFonts({
+    Sport: require("@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf"),
+    Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
+  });
+  const [runs, store] = useState<Run[]>([]),
+    [pair, select] = useState(demo),
+    [open, show] = useState(false),
+    [first, choose] = useState<Run>(),
+    [message, say] = useState(""),
+    [busy, wait] = useState(true),
+    [remove, confirm] = useState<Run>();
+  useEffect(() => {
+    readRuns()
+      .then(store)
+      .catch(() => say("Could not load saved runs."))
+      .finally(() => wait(false));
+  }, []);
+  function start(a: Run, b: Run) {
+    select([a, b]);
+    choose(undefined);
+    show(false);
+    say("");
+  }
+  async function update(deleting?: Run) {
+    wait(true);
+    say("");
+    try {
+      if (deleting) {
+        const next = runs.filter((r) => r !== deleting);
+        await saveRuns(next);
+        store(next);
+        if (pair.includes(deleting)) select(demo);
+        if (first === deleting) choose(undefined);
+        confirm(undefined);
+        return;
+      }
+      const added = await pick();
+      if (!added.length) return;
+      const next = [...runs];
+      for (const r of added)
+        if (
+          !next.some(
+            (x) =>
+              x.start === r.start &&
+              x.duration === r.duration &&
+              x.distance === r.distance,
+          )
+        )
+          next.unshift(r);
+      if (next.length === runs.length) {
+        say("Already in your library.");
+        return;
+      }
+      await saveRuns(next);
+      store(next);
+      const a = next[0],
+        b = next.find((r) => r !== a && compare(a, r).matches);
+      choose(a);
+      say(
+        b
+          ? "Matching route found. Select a ghost below."
+          : "Import another run on this course to compare.",
+      );
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Unable to update your runs.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+        <StatusBar style="light" />
+        {fonts || error ? (
+          <ScrollView
+            key={String(open)}
+            contentContainerStyle={{
+              width: "100%",
+              maxWidth: 540,
+              alignSelf: "center",
+              paddingHorizontal: 20,
+              paddingBottom: 40,
+            }}
+          >
+            <Row style={{ paddingVertical: 12 }}>
+              <Row style={{ gap: 7 }}>
+                <Ghost size={25} strokeWidth={2.5} color={c.you} />
+                <T display size={24}>
+                  GHOST RUNNER
+                </T>
+              </Row>
+              <Button
+                label={open ? "Close library" : "Runs"}
+                press={() => {
+                  show(!open);
+                  choose(undefined);
+                  confirm(undefined);
+                  say("");
+                }}
+              >
+                <Row style={{ gap: 7 }}>
+                  {open ? (
+                    <X color={c.ink} />
+                  ) : (
+                    <>
+                      <FolderOpen size={18} color={c.ink} />
+                      <T>Runs</T>
+                    </>
+                  )}
+                </Row>
+              </Button>
+            </Row>
+            {!open ? (
+              <Replay
+                key={
+                  pair[0].name +
+                  pair[0].duration +
+                  pair[0].start +
+                  demo.indexOf(pair[0])
+                }
+                you={pair[0]}
+                ghost={pair[1]}
+                swap={() => select([pair[1], pair[0]])}
+              />
+            ) : (
+              <>
+                <T display size={38}>
+                  Your runs
+                </T>
+                <T color={c.sub} style={{ marginVertical: 12 }}>
+                  {first
+                    ? "Choose a ghost for " + first.name
+                    : "Choose your run, then a ghost on the same course."}
+                </T>
+                <Button
+                  label="Import GPX or FIT"
+                  press={() => {
+                    if (!busy) void update();
+                  }}
+                  style={{
+                    backgroundColor: c.you,
+                    borderRadius: 16,
+                    height: 54,
+                    marginVertical: 10,
+                  }}
+                >
+                  {busy ? (
+                    <ActivityIndicator color={c.onAccent} />
+                  ) : (
+                    <Row style={{ gap: 8 }}>
+                      <Upload size={18} color={c.onAccent} />
+                      <T color={c.onAccent}>Import GPX or FIT</T>
+                    </Row>
+                  )}
+                </Button>
+                {message ? (
+                  <T
+                    style={{ paddingVertical: 10 }}
+                    color={message.startsWith("Matching") ? c.you : c.warning}
+                  >
+                    {message}
+                  </T>
+                ) : null}
+                {runs.map((r, i) => {
+                  const selected = r === first,
+                    match = first && !selected && compare(first, r).matches;
+                  return (
+                    <Row
+                      key={i}
+                      style={{
+                        paddingVertical: 14,
+                        borderBottomWidth: 1,
+                        borderColor: c.line,
+                      }}
+                    >
+                      <Button
+                        label={r.name}
+                        style={{ flex: 1, alignItems: "flex-start", gap: 6 }}
+                        press={() => {
+                          say("");
+                          if (selected) choose(undefined);
+                          else if (first && match) start(first, r);
+                          else if (first)
+                            say(
+                              "Courses differ. Tap the selected run to reset.",
+                            );
+                          else choose(r);
+                        }}
+                      >
+                        <T color={selected ? c.you : match ? c.ghost : c.ink}>
+                          {r.name}
+                        </T>
+                        <T size={12} color={c.sub}>
+                          {(r.distance / 1000).toFixed(2)} km ·{" "}
+                          {clock(r.duration)} ·{" "}
+                          {new Date(r.start * 1000).toLocaleDateString("en-AU")}
+                        </T>
+                        {first ? (
+                          <T
+                            size={12}
+                            color={selected ? c.you : match ? c.ghost : c.sub}
+                          >
+                            {selected
+                              ? "You"
+                              : match
+                                ? "Race this ghost →"
+                                : "Different course"}
+                          </T>
+                        ) : null}
+                      </Button>
+                      {remove === r ? (
+                        <>
+                          <Button
+                            label="Cancel"
+                            press={() => confirm(undefined)}
+                          >
+                            <X size={18} color={c.ink} />
+                          </Button>
+                          <Button
+                            label="Confirm delete"
+                            press={() => {
+                              if (!busy) void update(r);
+                            }}
+                          >
+                            <T color={c.warning}>Delete</T>
+                          </Button>
+                        </>
+                      ) : (
+                        <Button label="Delete run" press={() => confirm(r)}>
+                          <Trash2 size={18} color={c.sub} />
+                        </Button>
+                      )}
+                    </Row>
+                  );
+                })}
+                <Button
+                  label="Open demo race"
+                  press={() => start(demo[0], demo[1])}
+                  style={{ marginTop: 20 }}
+                >
+                  <T color={c.you}>Open demo race</T>
+                </Button>
+              </>
+            )}
+          </ScrollView>
+        ) : (
+          <ActivityIndicator color={c.you} />
+        )}
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
 }

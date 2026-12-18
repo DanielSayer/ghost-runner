@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "ghost-runner",
+    "name": "Ghost Runner",
     "slug": "ghost-runner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.danielsayer.ghostrunner"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.danielsayer.ghostrunner"
     },
     "web": {
       "favicon": "./assets/favicon.png"

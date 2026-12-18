@@ -124,7 +124,21 @@ export function compare(you: Run, ghost: Run) {
   function gap(d: number) {
     return sample(ghost, "d", ghostDistance(d)).t - sample(you, "d", d).t;
   }
-  return { matches, ghostDistance, gap };
+  function courseDistance(d: number) {
+    if (d <= 0) return 0;
+    if (d >= ghost.distance) return you.distance;
+    let l = 0,
+      r = n;
+    while (l + 1 < r) {
+      const mid = (l + r) >> 1;
+      if (aligned[mid] < d) l = mid;
+      else r = mid;
+    }
+    return (
+      (you.distance * (l + (d - aligned[l]) / (aligned[r] - aligned[l]))) / n
+    );
+  }
+  return { matches, ghostDistance, courseDistance, gap };
 }
 export function clock(t: number) {
   const s = Math.round(t);

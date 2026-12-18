@@ -51,3 +51,11 @@ test("FIT round trip converts semicircles and timestamps", () => {
   assert.ok(compare(a, run).matches);
   assert.equal(run.duration, 300);
 });
+
+test("ghost marker maps back to the aligned position", () => {
+  const race = compare(a, b);
+  for (const f of [0, 0.2, 0.5, 0.9, 1]) {
+    const d = a.distance * f;
+    assert.ok(Math.abs(race.courseDistance(race.ghostDistance(d)) - d) < 1);
+  }
+});
