@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Encoder } from "@garmin/fitsdk";
+import { gpx, fit } from "../src/import";
+import { compare, track, sample } from "../src/race";
+const [a, b] = ["a", "b"].map((id) =>
+  gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
+);
+test("drifted GPX loop matches, lead reverses on swap", () => {
+  const race = compare(a, b);
+  assert.ok(race.matches);
+  assert.ok(Math.abs(race.gap(a.distance / 2) - 10) < 3);
+  assert.equal(race.gap(a.distance), 20);
+  assert.equal(compare(b, a).gap(b.distance), -20);
+  assert.equal(sample(a, "t", 4).d, a.points[1].d / 2);
+});
+test("different route and invalid tracks", () => {
+  assert.ok(
+    !compare(
+      a,
+      track(
+        "elsewhere",
+        b.points.map((p) => ({ ...p, lat: p.lat + 1 })),
+      ),
+    ).matches,
+  );
+  assert.throws(() => gpx("invalid", "<gpx/>"));
+  assert.throws(() => fit("invalid", new Uint8Array(20)));
+  assert.throws(() => track("bad", [a.points[1], a.points[0]]));
+});
+test("out and back keeps return leg", () => {
+  const run = track(
+    "return",
+    [0, 0.001, 0.002, 0.001, 0].map((lon, i) => ({ lat: 0, lon, t: i * 30 })),
+  );
+  assert.ok(Math.abs(compare(run, run).gap(run.distance * 0.75)) < 0.01);
+});
+test("FIT round trip converts semicircles and timestamps", () => {
+  const e = new Encoder();
+  for (const p of a.points) {
+    const record = {
+      mesgNum: 20,
+      timestamp: new Date((p.t + a.start) * 1000),
+      positionLat: Math.round((p.lat * 2 ** 31) / 180),
+      positionLong: Math.round((p.lon * 2 ** 31) / 180),
+    };
+    e.writeMesg(record);
+  }
+  const run = fit("fit", e.close());
+  assert.ok(compare(a, run).matches);
+  assert.equal(run.duration, 300);
+});
