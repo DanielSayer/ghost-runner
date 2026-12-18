@@ -1,0 +1,75 @@
+# Ghost Runner roadmap
+
+Status: proposed. Nothing below is built yet. The repo is a fresh Expo SDK 58 template. Scope, order and estimates may change.
+
+Ghost Runner lets you race a "ghost" of a past effort (yours or someone else's) on the same route.
+
+## Principles
+
+- Offline first. Core features work with no account and no network.
+- Your data stays on device unless you choose to share it.
+- Ship small, testable slices. Each phase should be usable on its own.
+
+## Phase 1: offline import, matching and replay
+
+Goal: load two activities, line them up on the same route and replay them side by side.
+
+- Import GPX and FIT files from the device (share sheet and file picker).
+- Parse to a common track model: timestamped points, distance, elevation, optional heart rate and cadence.
+- Store activities locally (on-device database).
+- Route matching: detect whether two tracks cover the same route and align them by distance along the route, not by clock time.
+- Handle partial overlap, loops, out-and-backs and GPS noise. Flag low-confidence matches rather than hiding them.
+- Replay: map and timeline showing both runners moving, with play, pause, speed control and scrubbing.
+- Gap analysis: live time and distance gap, splits per km, where time was won or lost, chart of gap over distance.
+- Basic activity list, detail view and delete.
+
+Open risks:
+
+- FIT parsing in JS needs a suitable library or a custom decoder; size and accuracy to be checked.
+- Matching quality on real-world, noisy tracks. Needs a test set of sample files.
+- Map rendering performance with long tracks on low-end Android.
+
+Done when: a user can import two GPX or FIT files of the same route, fully offline, and scrub a replay that shows an accurate gap.
+
+## Phase 2: live racing
+
+Goal: run against a ghost in real time.
+
+- Pick a ghost (past activity) and a start point on its route.
+- Live GPS tracking, including background location with the screen off.
+- Real-time position on route and gap to the ghost.
+- Audio cues: ahead or behind, gap changes, splits. Works with music playing and screen locked.
+- Fully offline during the run, including cached map tiles or a no-map mode.
+- Save the live run as a new activity, then review it with the phase 1 replay.
+- Handling for going off route, pauses, GPS dropouts and auto-resume.
+
+Open risks:
+
+- Background location and battery use, plus iOS and Android permission and store review rules.
+- GPS accuracy in cities and under trees causing a jumpy gap.
+- Needs a development build (not Expo Go) for native location and audio modules.
+
+Done when: a user can complete a real run against a ghost with the phone in a pocket and hear accurate gap updates, with no network.
+
+## Phase 3: connected services and social
+
+Goal: get activities in and out easily and race other people.
+
+- Connected services: import from platforms such as Strava, Garmin Connect and Apple Health / Health Connect, subject to each platform's API terms and approval.
+- Export and share: share a replay or result as an image, video or link; export GPX.
+- Friends: accounts, friend list, race a friend's shared activity as a ghost.
+- Optional leaderboards per route or segment.
+- Watches: companion apps (Apple Watch, Wear OS) for live gap display and cues; Garmin via Connect IQ to be investigated.
+- Privacy controls: private by default, hide start and finish areas, per-activity sharing.
+
+Open risks:
+
+- Requires a backend, auth and ongoing hosting cost, which phases 1 and 2 avoid.
+- Third-party API access can be limited, rate-limited or revoked.
+- Watch apps are largely native work outside Expo's managed tooling.
+
+## Not planned yet
+
+- Monetisation.
+- Coaching, training plans or workout generation.
+- Non-running sports (may come for free with cycling GPX/FIT, but not a target).

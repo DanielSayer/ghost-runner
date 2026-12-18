@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ghost-runner-fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Loop run B (slower, GPS drift)</name>
+    <trkseg>
+      <trkpt lat="51.498570" lon="-0.150000"><time>2026-12-08T07:00:00Z</time></trkpt>
+      <trkpt lat="51.498590" lon="-0.149698"><time>2026-12-08T07:00:08Z</time></trkpt>
+      <trkpt lat="51.498623" lon="-0.149263"><time>2026-12-08T07:00:16Z</time></trkpt>
+      <trkpt lat="51.498704" lon="-0.148972"><time>2026-12-08T07:00:24Z</time></trkpt>
+      <trkpt lat="51.498844" lon="-0.148595"><time>2026-12-08T07:00:32Z</time></trkpt>
+      <trkpt lat="51.498972" lon="-0.148372"><time>2026-12-08T07:00:40Z</time></trkpt>
+      <trkpt lat="51.499182" lon="-0.148187"><time>2026-12-08T07:00:48Z</time></trkpt>
+      <trkpt lat="51.499347" lon="-0.147907"><time>2026-12-08T07:00:56Z</time></trkpt>
+      <trkpt lat="51.499540" lon="-0.147845"><time>2026-12-08T07:01:04Z</time></trkpt>
+      <trkpt lat="51.499764" lon="-0.147768"><time>2026-12-08T07:01:12Z</time></trkpt>
+      <trkpt lat="51.500022" lon="-0.147749"><time>2026-12-08T07:01:20Z</time></trkpt>
+      <trkpt lat="51.500248" lon="-0.147728"><time>2026-12-08T07:01:28Z</time></trkpt>
+      <trkpt lat="51.500412" lon="-0.147788"><time>2026-12-08T07:01:36Z</time></trkpt>
+      <trkpt lat="51.500623" lon="-0.147949"><time>2026-12-08T07:01:44Z</time></trkpt>
+      <trkpt lat="51.500838" lon="-0.148100"><time>2026-12-08T07:01:52Z</time></trkpt>
+      <trkpt lat="51.501007" lon="-0.148379"><time>2026-12-08T07:02:00Z</time></trkpt>
+      <trkpt lat="51.501122" lon="-0.148681"><time>2026-12-08T07:02:08Z</time></trkpt>
+      <trkpt lat="51.501309" lon="-0.149012"><time>2026-12-08T07:02:16Z</time></trkpt>
+      <trkpt lat="51.501380" lon="-0.149242"><time>2026-12-08T07:02:24Z</time></trkpt>
+      <trkpt lat="51.501431" lon="-0.149633"><time>2026-12-08T07:02:32Z</time></trkpt>
+      <trkpt lat="51.501419" lon="-0.149986"><time>2026-12-08T07:02:40Z</time></trkpt>
+      <trkpt lat="51.501395" lon="-0.150374"><time>2026-12-08T07:02:48Z</time></trkpt>
+      <trkpt lat="51.501370" lon="-0.150727"><time>2026-12-08T07:02:56Z</time></trkpt>
+      <trkpt lat="51.501242" lon="-0.151058"><time>2026-12-08T07:03:04Z</time></trkpt>
+      <trkpt lat="51.501132" lon="-0.151347"><time>2026-12-08T07:03:12Z</time></trkpt>
+      <trkpt lat="51.500999" lon="-0.151629"><time>2026-12-08T07:03:20Z</time></trkpt>
+      <trkpt lat="51.500809" lon="-0.151894"><time>2026-12-08T07:03:28Z</time></trkpt>
+      <trkpt lat="51.500652" lon="-0.151990"><time>2026-12-08T07:03:36Z</time></trkpt>
+      <trkpt lat="51.500477" lon="-0.152232"><time>2026-12-08T07:03:44Z</time></trkpt>
+      <trkpt lat="51.500238" lon="-0.152276"><time>2026-12-08T07:03:52Z</time></trkpt>
+      <trkpt lat="51.500003" lon="-0.152333"><time>2026-12-08T07:04:00Z</time></trkpt>
+      <trkpt lat="51.499754" lon="-0.152211"><time>2026-12-08T07:04:08Z</time></trkpt>
+      <trkpt lat="51.499551" lon="-0.152163"><time>2026-12-08T07:04:16Z</time></trkpt>
+      <trkpt lat="51.499369" lon="-0.152053"><time>2026-12-08T07:04:24Z</time></trkpt>
+      <trkpt lat="51.499182" lon="-0.151895"><time>2026-12-08T07:04:32Z</time></trkpt>
+      <trkpt lat="51.498960" lon="-0.151589"><time>2026-12-08T07:04:40Z</time></trkpt>
+      <trkpt lat="51.498817" lon="-0.151404"><time>2026-12-08T07:04:48Z</time></trkpt>
+      <trkpt lat="51.498718" lon="-0.151027"><time>2026-12-08T07:04:56Z</time></trkpt>
+      <trkpt lat="51.498641" lon="-0.150739"><time>2026-12-08T07:05:04Z</time></trkpt>
+      <trkpt lat="51.498559" lon="-0.150357"><time>2026-12-08T07:05:12Z</time></trkpt>
+      <trkpt lat="51.498570" lon="-0.150000"><time>2026-12-08T07:05:20Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
