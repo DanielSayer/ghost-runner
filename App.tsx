@@ -134,7 +134,6 @@ export default function App() {
             </Row>
             {pair && !open ? (
               <Replay
-                key={pair[0].name + pair[0].duration + pair[0].start}
                 you={pair[0]}
                 ghost={pair[1]}
                 swap={() => select([pair[1], pair[0]])}

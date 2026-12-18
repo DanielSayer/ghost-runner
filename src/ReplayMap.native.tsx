@@ -22,8 +22,8 @@ import { Run, Fix } from "./race";
 import { Button, T, Row, useTheme } from "./theme";
 import { coordinate, frame, pins } from "./camera";
 
-type Positions = { you: Fix; ghost: Fix; run: Run };
-type Mode = "overview" | "follow" | "manual";
+type Positions = { section?: Fix[]; you: Fix; ghost: Fix; run: Run };
+type Mode = "section" | "overview" | "follow" | "manual";
 const basemap: MapStyleElement[] = [
   { elementType: "geometry", stylers: [{ color: "#21282e" }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#acb5bd" }] },
@@ -145,6 +145,7 @@ function Runner({ point, isYou }: { point: Fix; isYou: boolean }) {
   );
 }
 function Geographic({
+  section,
   run,
   you,
   ghost,
@@ -172,7 +173,14 @@ function Geographic({
   }, [loaded, failed]);
   useEffect(() => {
     if (!ready || !overview || mode === "manual") return;
-    if (mode === "overview") {
+    if (mode === "section" && section) {
+      ref.current?.animateToRegion(
+        frame(section, size.width, size.height),
+        300,
+      );
+      return;
+    }
+    if (mode === "overview" || mode === "section") {
       ref.current?.animateToRegion(overview, 300);
       return;
     }
@@ -192,7 +200,7 @@ function Geographic({
     follow();
     const id = setInterval(follow, 280);
     return () => clearInterval(id);
-  }, [mode, ready, overview, size]);
+  }, [mode, ready, overview, size, section]);
   return (
     <View
       style={{ flex: 1 }}
@@ -234,11 +242,15 @@ export function ReplayMap({
   ...positions
 }: Positions & { children: ReactNode }) {
   const c = useTheme();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale, height } = useWindowDimensions();
   const compact = width < 360 || fontScale > 1.15;
   const [map, toggle] = useState(false),
     [full, expand] = useState(false),
     [mode, change] = useState<Mode>("overview");
+  useEffect(() => {
+    if (positions.section) change("section");
+    else change((prev) => (prev === "section" ? "overview" : prev));
+  }, [positions.section]);
   const [failed, fail] = useState(false);
   const network = useNetInfo(),
     offline =
@@ -313,7 +325,13 @@ export function ReplayMap({
         )}
       </Row>
       {visible ? (
-        <View style={full ? { flex: 1 } : { height: 320 }}>
+        <View
+          style={
+            full
+              ? { flex: 1 }
+              : { height: Math.min(320, Math.max(208, height * 0.32)) }
+          }
+        >
           <Geographic
             {...positions}
             mode={mode}

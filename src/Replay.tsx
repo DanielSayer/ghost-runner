@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { View } from "react-native";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { View, AppState } from "react-native";
 import {
   Pause,
   Play,
@@ -8,7 +8,8 @@ import {
   ArrowLeftRight,
 } from "lucide-react-native";
 import Slider from "@react-native-community/slider";
-import Svg, { Line, Polyline } from "react-native-svg";
+import { AnalysisSheet, GapChart } from "./AnalysisSheet";
+import { analyse, Split, duration, sectionPoints, signed } from "./analysis";
 import { Run, sample, compare, clock } from "./race";
 import { ReplayMap } from "./ReplayMap";
 import { T, Row, Button, useTheme } from "./theme";
@@ -27,41 +28,74 @@ export function Replay({
   const [time, set] = useState(0),
     [playing, play] = useState(false),
     [speed, rate] = useState(20);
+  const [open, expand] = useState(false);
+  const [clip, select] = useState<Split>();
   const end = Math.max(you.duration, ghost.duration);
+  const stop = clip?.end ?? end;
+  const analysis = useMemo(() => analyse(you, race.gap), [you, race]);
+  const section = useMemo(() => {
+    if (!clip) return;
+    const points = sectionPoints(you, clip);
+    // Both runners move on the same clock, so the ghost may already be past this split.
+    for (let i = 0; i <= 32; i++) {
+      const t = clip.start + (clip.elapsed * i) / 32;
+      points.push(
+        sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
+      );
+    }
+    return points;
+  }, [you, ghost, race, clip]);
+  const show = useCallback(() => {
+    play(false);
+    expand(true);
+  }, []);
+  const close = useCallback(() => expand(false), []);
+  function seek(t: number) {
+    play(false);
+    select(undefined);
+    set(Math.min(end, Math.max(0, t)));
+  }
+  function replay(s: Split) {
+    select(s);
+    set(s.start);
+    close();
+    play(true);
+  }
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") play(false);
+    });
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     if (!playing) return;
-    const start = Date.now(),
-      from = time;
-    const id = setInterval(() => {
-      const t = from + ((Date.now() - start) * speed) / 1000;
-      set(Math.min(end, t));
-      if (t >= end) play(false);
-    }, 70);
-    return () => clearInterval(id);
-  }, [playing, speed, end]);
+    const from = time,
+      start = performance.now();
+    let id: number;
+    function tick() {
+      const t = from + ((performance.now() - start) * speed) / 1000;
+      set(Math.min(stop, t));
+      if (t >= stop) play(false);
+      else id = requestAnimationFrame(tick);
+    }
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [playing, speed, stop]);
   const p = sample(you, "t", time),
     g = sample(ghost, "t", time);
   const lead = Math.round(race.gap(p.d)),
     ahead = lead >= 0;
-  const chart = useMemo(
-    () =>
-      Array.from({ length: 101 }, (_, i) => race.gap((you.distance * i) / 100)),
-    [race, you],
-  );
-  const max = Math.max(1, ...chart.map(Math.abs));
-  const rows = Array.from(
-    { length: Math.ceil(you.distance / 1000) },
-    (_, i) => {
-      const d = Math.min(you.distance, 1000 * (i + 1)),
-        start = i * 1000;
-      const elapsed = sample(you, "d", d).t - sample(you, "d", start).t;
-      const delta = race.gap(d) - race.gap(start);
-      return { d, elapsed, delta };
-    },
-  );
+  const chart = {
+    analysis,
+    clip,
+    run: you,
+    distance: p.d,
+    gap: lead,
+    seek: (d: number) => seek(sample(you, "d", d).t),
+  };
   return (
     <>
-      <Row style={{ marginBottom: 15 }}>
+      <Row style={{ marginBottom: 10 }}>
         <View style={{ flex: 1 }}>
           <T display size={34}>
             {you.name}
@@ -72,7 +106,10 @@ export function Replay({
         </View>
         <Button
           label="Swap runners"
-          press={swap}
+          press={() => {
+            select(undefined);
+            swap();
+          }}
           style={{ backgroundColor: c.panel, borderRadius: 24 }}
         >
           <ArrowLeftRight size={19} color={c.ink} />
@@ -86,28 +123,29 @@ export function Replay({
         }}
       >
         <ReplayMap
+          section={section}
           run={you}
           you={p}
           ghost={sample(you, "d", race.courseDistance(g.d))}
         >
           <View style={{ padding: 18, paddingTop: 12 }}>
             <Row>
-              <T display size={40} color={ahead ? c.you : c.ghost}>
+              <T display size={36} color={ahead ? c.you : c.ghost}>
                 {lead === 0
                   ? "Level"
-                  : Math.abs(lead) + "s " + (ahead ? "ahead" : "behind")}
+                  : duration(lead) + " " + (ahead ? "ahead" : "behind")}
               </T>
               <T size={18}>{(p.d / 1000).toFixed(2)} km</T>
             </Row>
             <Slider
               step={0.1}
-              style={{ height: 38 }}
+              style={{ height: 32 }}
               accessibilityLabel="Replay time"
               value={time}
               maximumValue={end}
               onSlidingStart={() => play(false)}
-              onValueChange={set}
-              onSlidingComplete={set}
+              onValueChange={seek}
+              onSlidingComplete={seek}
               minimumTrackTintColor={c.you}
               maximumTrackTintColor={c.contour}
               thumbTintColor={c.you}
@@ -123,13 +161,13 @@ export function Replay({
                 label="Restart"
                 press={() => {
                   play(false);
-                  set(0);
+                  set(clip?.start ?? 0);
                 }}
               >
                 <SkipBack fill={c.ink} color={c.ink} size={21} />
               </Button>
               <Button
-                label={playing ? "Pause" : time === end ? "Replay" : "Play"}
+                label={playing ? "Pause" : time === stop ? "Replay" : "Play"}
                 style={{
                   backgroundColor: c.you,
                   width: 62,
@@ -137,13 +175,13 @@ export function Replay({
                   borderRadius: 32,
                 }}
                 press={() => {
-                  if (time === end) set(0);
+                  if (time === stop) set(clip?.start ?? 0);
                   play(!playing);
                 }}
               >
                 {playing ? (
                   <Pause fill={c.onAccent} color={c.onAccent} />
-                ) : time === end ? (
+                ) : time === stop ? (
                   <RotateCcw color={c.onAccent} />
                 ) : (
                   <Play fill={c.onAccent} color={c.onAccent} />
@@ -161,92 +199,41 @@ export function Replay({
               </Button>
             </Row>
           </View>
+
+          {clip && (
+            <View style={{ paddingHorizontal: 18 }}>
+              <Row style={{ borderTopWidth: 1, borderColor: c.line }}>
+                <T size={13}>
+                  KM {clip.index + 1} {"\u00b7"} {signed(clip.gain)} this split
+                </T>
+                <Button label="Exit split" press={() => select(undefined)}>
+                  <T color={c.you} size={13}>
+                    Full race
+                  </T>
+                </Button>
+              </Row>
+            </View>
+          )}
+          <View
+            style={{
+              marginHorizontal: 18,
+              borderTopWidth: 1,
+              borderColor: c.line,
+            }}
+          >
+            <AnalysisSheet
+              {...chart}
+              open={open}
+              replay={replay}
+              close={close}
+              show={show}
+            />
+          </View>
         </ReplayMap>
       </View>
-      <Row style={{ marginTop: 22 }}>
-        <T size={25} display>
-          Time gap
-        </T>
-        <T size={12} color={c.sub}>
-          {Math.round(max)}s scale
-        </T>
-      </Row>
-      <Svg
-        width="100%"
-        height={90}
-        viewBox="0 0 300 86"
-        preserveAspectRatio="none"
-      >
-        <Line
-          x1={0}
-          x2={300}
-          y1={43}
-          y2={43}
-          stroke={c.contour}
-          strokeDasharray="4 4"
-        />
-        <Polyline
-          points={chart
-            .map((v, i) => i * 3 + "," + (43 - (38 * v) / max))
-            .join(" ")}
-          stroke={c.you}
-          strokeWidth={2.5}
-          fill="none"
-        />
-        <Line
-          x1={(300 * p.d) / you.distance}
-          x2={(300 * p.d) / you.distance}
-          y1={0}
-          y2={86}
-          stroke={c.ink}
-        />
-      </Svg>
-      <Row>
-        <T color={c.sub} size={12}>
-          0 km
-        </T>
-        <T color={c.sub} size={12}>
-          {(you.distance / 1000).toFixed(2)} km
-        </T>
-      </Row>
-      <T size={25} display style={{ marginTop: 20 }}>
-        Kilometre splits
-      </T>
-      {[
-        ["km", "You", "Ghost", "Gain"],
-        ...rows.map(({ d, elapsed, delta }) => [
-          (d / 1000).toFixed(2),
-          clock(elapsed),
-          clock(elapsed + delta),
-          (Math.round(delta) > 0 ? "+" : "") + Math.round(delta) + "s",
-        ]),
-        [
-          "Total",
-          clock(you.duration),
-          clock(ghost.duration),
-          Math.round(ghost.duration - you.duration) + "s",
-        ],
-      ].map((row, i) => (
-        <Row
-          key={i}
-          style={{
-            paddingVertical: 12,
-            borderBottomWidth: 1,
-            borderColor: c.line,
-          }}
-        >
-          {row.map((v, j) => (
-            <T
-              key={j}
-              size={14}
-              style={{ flex: 1, textAlign: j ? "right" : "left" }}
-              color={j === 1 ? c.you : j === 2 ? c.ghost : c.ink}
-            >
-              {v}
-            </T>
-          ))}
-        </Row>
-      ))}
+      <View style={{ marginTop: 16 }}>
+        <GapChart {...chart} />
+      </View>
     </>
   );
 }

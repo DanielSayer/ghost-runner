@@ -16,7 +16,9 @@ export function analyse(run: Run, gap: (d: number) => number) {
         to = Math.min(from + 1000, run.distance);
       const start = sample(run, "d", from).t,
         end = sample(run, "d", to).t;
-      const gain = gap(to) - gap(from);
+      const before = gap(from),
+        after = gap(to);
+      const gain = after - before;
       return {
         index,
         from,
@@ -24,6 +26,8 @@ export function analyse(run: Run, gap: (d: number) => number) {
         start,
         end,
         gain,
+        before,
+        after,
         elapsed: end - start,
         ghost: end - start + gain,
       };
@@ -49,4 +53,31 @@ export function sectionPoints(run: Run, split: Split) {
     ...run.points.filter((p) => p.d > split.from && p.d < split.to),
     sample(run, "d", split.to),
   ];
+}
+
+export function turningPoint(data: Analysis) {
+  const { best, worst } = data;
+  const split =
+    best && worst ? (best.gain >= -worst.gain ? best : worst) : (best ?? worst);
+  if (!split) return "All splits were level to the nearest second.";
+  const describe = (seconds: number) =>
+    Math.round(seconds) === 0
+      ? "level"
+      : duration(seconds) + (seconds > 0 ? " ahead" : " behind");
+  const where =
+    split.to - split.from < 999.99
+      ? "the final " + Math.round(split.to - split.from) + " m"
+      : "kilometre " + (split.index + 1);
+  return (
+    "You " +
+    (split.gain > 0 ? "gained " : "lost ") +
+    duration(split.gain) +
+    " in " +
+    where +
+    ", going from " +
+    describe(split.before) +
+    " to " +
+    describe(split.after) +
+    "."
+  );
 }
