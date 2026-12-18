@@ -1,0 +1,353 @@
+import { useState, useRef, useEffect, useMemo, memo, ReactNode } from "react";
+import {
+  Modal,
+  View,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import MapView, { Marker, Polyline, MapStyleElement } from "react-native-maps";
+import { useNetInfo } from "@react-native-community/netinfo";
+import {
+  Maximize2,
+  Minimize2,
+  Scan,
+  Focus,
+  Map as MapIcon,
+  Route,
+} from "lucide-react-native";
+import { Course } from "./Course";
+import { Run, Fix } from "./race";
+import { Button, T, Row, useTheme } from "./theme";
+import { coordinate, frame, pins } from "./camera";
+
+type Positions = { you: Fix; ghost: Fix; run: Run };
+type Mode = "overview" | "follow" | "manual";
+const basemap: MapStyleElement[] = [
+  { elementType: "geometry", stylers: [{ color: "#21282e" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#acb5bd" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#182025" }] },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#41494e" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ color: "#234436" }],
+  },
+  {
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#14364c" }],
+  },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+];
+// Let Google Maps capture the first native text layout before freezing marker bitmaps.
+function useMarkerLayout() {
+  const [tracking, setTracking] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setTracking(false), 900);
+    return () => clearTimeout(id);
+  }, []);
+  return tracking;
+}
+const Track = memo(function Track({ run }: { run: Run }) {
+  const c = useTheme();
+  const tracking = useMarkerLayout();
+  const line = useMemo(() => run.points.map(coordinate), [run]);
+  return (
+    <>
+      <Polyline coordinates={line} strokeColor={c.bg} strokeWidth={7} />
+      <Polyline
+        coordinates={line}
+        strokeColor={c.you}
+        strokeWidth={3.5}
+        zIndex={1}
+      />
+      {pins(run).map(({ point, label }) => (
+        <Marker
+          key={label}
+          coordinate={coordinate(point)}
+          anchor={{ x: label.length > 1 ? 1 : 0.5, y: 0.5 }}
+          title={label.length > 1 ? label : label + " km"}
+          zIndex={2}
+          tracksViewChanges={tracking}
+        >
+          <View
+            style={{
+              backgroundColor: c.bg,
+              borderWidth: 1,
+              borderColor: c.ink,
+              paddingHorizontal: 5,
+              borderRadius: 12,
+              minWidth: 21,
+              height: 21,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T size={10}>{label}</T>
+          </View>
+        </Marker>
+      ))}
+    </>
+  );
+});
+function Runner({ point, isYou }: { point: Fix; isYou: boolean }) {
+  const tracking = useMarkerLayout();
+  const c = useTheme(),
+    color = isYou ? c.you : c.ghost;
+  return (
+    <Marker
+      coordinate={coordinate(point)}
+      anchor={{ x: 0.5, y: isYou ? 0.84 : 0.16 }}
+      title={isYou ? "You" : "Ghost"}
+      zIndex={isYou ? 5 : 4}
+      tracksViewChanges={tracking}
+    >
+      <View
+        style={{
+          alignItems: "center",
+          flexDirection: isYou ? "column" : "column-reverse",
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: color,
+            paddingHorizontal: 8,
+            borderRadius: 8,
+            height: 23,
+            justifyContent: "center",
+            borderColor: c.bg,
+            borderWidth: 1,
+          }}
+        >
+          <T color={c.onAccent} size={12}>
+            {isYou ? "You" : "Ghost"}
+          </T>
+        </View>
+        <View
+          style={{
+            width: 13,
+            height: 13,
+            borderRadius: 7,
+            borderWidth: 2,
+            borderColor: c.bg,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+    </Marker>
+  );
+}
+function Geographic({
+  run,
+  you,
+  ghost,
+  mode,
+  manual,
+  failed,
+}: { mode: Mode; manual: () => void; failed: () => void } & Positions) {
+  const ref = useRef<MapView>(null);
+  const [size, resize] = useState({ width: 0, height: 0 });
+  const [ready, setReady] = useState(false),
+    [loaded, setLoaded] = useState(false);
+  const overview = useMemo(
+    () =>
+      size.width && size.height
+        ? frame(run.points, size.width, size.height)
+        : null,
+    [run, size],
+  );
+  const latest = useRef([you, ghost]);
+  latest.current = [you, ghost];
+  useEffect(() => {
+    if (loaded || Platform.OS !== "android") return;
+    const timer = setTimeout(failed, 15000);
+    return () => clearTimeout(timer);
+  }, [loaded, failed]);
+  useEffect(() => {
+    if (!ready || !overview || mode === "manual") return;
+    if (mode === "overview") {
+      ref.current?.animateToRegion(overview, 300);
+      return;
+    }
+    let previous: ReturnType<typeof frame> | undefined;
+    const follow = () => {
+      const target = frame(latest.current, size.width, size.height);
+      if (
+        previous &&
+        target.latitude === previous.latitude &&
+        target.longitude === previous.longitude &&
+        target.latitudeDelta === previous.latitudeDelta
+      )
+        return;
+      previous = target;
+      ref.current?.animateToRegion(target, 230);
+    };
+    follow();
+    const id = setInterval(follow, 280);
+    return () => clearInterval(id);
+  }, [mode, ready, overview, size]);
+  return (
+    <View
+      style={{ flex: 1 }}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        resize({ width, height });
+      }}
+    >
+      {overview && (
+        <MapView
+          ref={ref}
+          style={StyleSheet.absoluteFill}
+          initialRegion={overview}
+          customMapStyle={basemap}
+          userInterfaceStyle="dark"
+          toolbarEnabled={false}
+          showsCompass={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          moveOnMarkerPress={false}
+          onMapReady={() => setReady(true)}
+          onMapLoaded={() => setLoaded(true)}
+          onRegionChangeStart={(_, d) => {
+            if (d?.isGesture) manual();
+          }}
+          onPanDrag={manual}
+          onTouchStart={manual}
+        >
+          <Track run={run} />
+          <Runner point={ghost} isYou={false} />
+          <Runner point={you} isYou />
+        </MapView>
+      )}
+    </View>
+  );
+}
+export function ReplayMap({
+  children,
+  ...positions
+}: Positions & { children: ReactNode }) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale > 1.15;
+  const [map, toggle] = useState(false),
+    [full, expand] = useState(false),
+    [mode, change] = useState<Mode>("overview");
+  const [failed, fail] = useState(false);
+  const network = useNetInfo(),
+    offline =
+      network.isConnected === false || network.isInternetReachable === false;
+  const visible = map && !offline && !failed;
+  const unavailable = useMemo(() => () => fail(true), []);
+  useEffect(() => {
+    if (!visible) expand(false);
+  }, [visible]);
+  const body = (
+    <>
+      <Row style={{ paddingHorizontal: 8, backgroundColor: c.panel }}>
+        <Row style={{ gap: 2 }}>
+          {["Route", "Map"].map((s, i) => {
+            const active = visible === Boolean(i),
+              Icon = i ? MapIcon : Route;
+            return (
+              <Button
+                key={s}
+                label={s}
+                press={() => {
+                  if (offline) return;
+                  toggle(Boolean(i));
+                  change("overview");
+                  fail(false);
+                }}
+                style={{ paddingHorizontal: compact ? 5 : 9, minHeight: 48 }}
+              >
+                <Row style={{ gap: 5 }}>
+                  {!compact && (
+                    <Icon size={16} color={active ? c.you : c.sub} />
+                  )}
+                  <T color={active ? c.you : c.sub} size={13}>
+                    {s}
+                  </T>
+                </Row>
+              </Button>
+            );
+          })}
+        </Row>
+        {visible && (
+          <Row>
+            <Button
+              label="Whole course"
+              press={() => change("overview")}
+              style={{ width: 48, height: 48 }}
+            >
+              <Scan size={20} color={mode === "overview" ? c.you : c.sub} />
+            </Button>
+            <Button
+              label="Follow runners"
+              press={() => change("follow")}
+              style={{ width: 48, height: 48 }}
+            >
+              <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
+            </Button>
+            <Button
+              label={full ? "Exit full screen" : "Full screen"}
+              press={() => {
+                if (mode === "manual") change("overview");
+                expand(!full);
+              }}
+              style={{ width: 48, height: 48 }}
+            >
+              {full ? (
+                <Minimize2 size={19} color={c.ink} />
+              ) : (
+                <Maximize2 size={19} color={c.ink} />
+              )}
+            </Button>
+          </Row>
+        )}
+      </Row>
+      {visible ? (
+        <View style={full ? { flex: 1 } : { height: 320 }}>
+          <Geographic
+            {...positions}
+            mode={mode}
+            manual={() => change("manual")}
+            failed={unavailable}
+          />
+        </View>
+      ) : (
+        <>
+          <View style={{ aspectRatio: 360 / 232, width: "100%" }}>
+            <Course {...positions} />
+          </View>
+          <T
+            size={11}
+            color={c.sub}
+            style={{ marginHorizontal: 16, marginTop: 10 }}
+          >
+            {offline
+              ? "Offline · Route only"
+              : failed
+                ? "Map unavailable. Tap Map to retry."
+                : "Map shares the viewed area with the map provider."}
+          </T>
+        </>
+      )}
+      {children}
+    </>
+  );
+  if (!full || !visible) return body;
+  return (
+    <Modal visible onRequestClose={() => expand(false)}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.panel }}>
+        {body}
+      </SafeAreaView>
+    </Modal>
+  );
+}

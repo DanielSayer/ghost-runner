@@ -10,7 +10,7 @@ import {
 import Slider from "@react-native-community/slider";
 import Svg, { Line, Polyline } from "react-native-svg";
 import { Run, sample, compare, clock } from "./race";
-import { Course } from "./Course";
+import { ReplayMap } from "./ReplayMap";
 import { T, Row, Button, useTheme } from "./theme";
 
 export function Replay({
@@ -85,82 +85,83 @@ export function Replay({
           backgroundColor: c.panel,
         }}
       >
-        <View style={{ width: "100%", aspectRatio: 360 / 232 }}>
-          <Course
-            run={you}
-            you={p}
-            ghost={sample(you, "d", race.courseDistance(g.d))}
-          />
-        </View>
-        <View style={{ padding: 18, paddingTop: 12 }}>
-          <Row>
-            <T display size={40} color={ahead ? c.you : c.ghost}>
-              {lead === 0
-                ? "Level"
-                : Math.abs(lead) + "s " + (ahead ? "ahead" : "behind")}
-            </T>
-            <T size={18}>{(p.d / 1000).toFixed(2)} km</T>
-          </Row>
-          <Slider
-            step={0.1}
-            style={{ height: 38 }}
-            accessibilityLabel="Replay time"
-            value={time}
-            maximumValue={end}
-            onSlidingStart={() => play(false)}
-            onValueChange={set}
-            onSlidingComplete={set}
-            minimumTrackTintColor={c.you}
-            maximumTrackTintColor={c.contour}
-            thumbTintColor={c.you}
-          />
-          <Row>
-            <T size={12}>{clock(time)}</T>
-            <T size={12} color={c.sub}>
-              {clock(end)}
-            </T>
-          </Row>
-          <Row style={{ paddingHorizontal: 18, marginTop: 4 }}>
-            <Button
-              label="Restart"
-              press={() => {
-                play(false);
-                set(0);
-              }}
-            >
-              <SkipBack fill={c.ink} color={c.ink} size={21} />
-            </Button>
-            <Button
-              label={playing ? "Pause" : time === end ? "Replay" : "Play"}
-              style={{
-                backgroundColor: c.you,
-                width: 62,
-                height: 62,
-                borderRadius: 32,
-              }}
-              press={() => {
-                if (time === end) set(0);
-                play(!playing);
-              }}
-            >
-              {playing ? (
-                <Pause fill={c.onAccent} color={c.onAccent} />
-              ) : time === end ? (
-                <RotateCcw color={c.onAccent} />
-              ) : (
-                <Play fill={c.onAccent} color={c.onAccent} />
-              )}
-            </Button>
-            <Button
-              label="Playback speed"
-              press={() =>
-                rate(speed === 1 ? 5 : speed === 5 ? 20 : speed === 20 ? 60 : 1)
-              }
-            >
-              <T size={16}>{speed}×</T>
-            </Button>
-          </Row>
-        </View>
+        <ReplayMap
+          run={you}
+          you={p}
+          ghost={sample(you, "d", race.courseDistance(g.d))}
+        >
+          <View style={{ padding: 18, paddingTop: 12 }}>
+            <Row>
+              <T display size={40} color={ahead ? c.you : c.ghost}>
+                {lead === 0
+                  ? "Level"
+                  : Math.abs(lead) + "s " + (ahead ? "ahead" : "behind")}
+              </T>
+              <T size={18}>{(p.d / 1000).toFixed(2)} km</T>
+            </Row>
+            <Slider
+              step={0.1}
+              style={{ height: 38 }}
+              accessibilityLabel="Replay time"
+              value={time}
+              maximumValue={end}
+              onSlidingStart={() => play(false)}
+              onValueChange={set}
+              onSlidingComplete={set}
+              minimumTrackTintColor={c.you}
+              maximumTrackTintColor={c.contour}
+              thumbTintColor={c.you}
+            />
+            <Row>
+              <T size={12}>{clock(time)}</T>
+              <T size={12} color={c.sub}>
+                {clock(end)}
+              </T>
+            </Row>
+            <Row style={{ paddingHorizontal: 18, marginTop: 4 }}>
+              <Button
+                label="Restart"
+                press={() => {
+                  play(false);
+                  set(0);
+                }}
+              >
+                <SkipBack fill={c.ink} color={c.ink} size={21} />
+              </Button>
+              <Button
+                label={playing ? "Pause" : time === end ? "Replay" : "Play"}
+                style={{
+                  backgroundColor: c.you,
+                  width: 62,
+                  height: 62,
+                  borderRadius: 32,
+                }}
+                press={() => {
+                  if (time === end) set(0);
+                  play(!playing);
+                }}
+              >
+                {playing ? (
+                  <Pause fill={c.onAccent} color={c.onAccent} />
+                ) : time === end ? (
+                  <RotateCcw color={c.onAccent} />
+                ) : (
+                  <Play fill={c.onAccent} color={c.onAccent} />
+                )}
+              </Button>
+              <Button
+                label="Playback speed"
+                press={() =>
+                  rate(
+                    speed === 1 ? 5 : speed === 5 ? 20 : speed === 20 ? 60 : 1,
+                  )
+                }
+              >
+                <T size={16}>{speed}×</T>
+              </Button>
+            </Row>
+          </View>
+        </ReplayMap>
       </View>
       <Row style={{ marginTop: 22 }}>
         <T size={25} display>

@@ -1,0 +1,46 @@
+import { Fix, Run, sample, offset } from "./race";
+export const coordinate = (p: Fix) => ({ latitude: p.lat, longitude: p.lon });
+
+// Convert viewport padding in logical pixels to a geographic span.
+// Local running courses are small enough for a constant longitude scale.
+export function frame(points: Fix[], width: number, height: number) {
+  let north = -90,
+    south = 90,
+    east = -180,
+    west = 180;
+  for (const { lat, lon } of points) {
+    north = Math.max(north, lat);
+    south = Math.min(south, lat);
+    east = Math.max(east, lon);
+    west = Math.min(west, lon);
+  }
+  const latitude = (north + south) / 2,
+    longitude = (east + west) / 2;
+  const cos = Math.max(0.01, Math.cos((latitude * Math.PI) / 180));
+  const perPixel = Math.max(
+    (north - south) / Math.max(1, height - 126),
+    ((east - west) * cos) / Math.max(1, width - 100),
+    0.0016 / Math.min(width, height),
+  );
+  return {
+    latitude,
+    longitude,
+    latitudeDelta: height * perPixel,
+    longitudeDelta: (width * perPixel) / cos,
+  };
+}
+export function pins(run: Run) {
+  const start = run.points[0],
+    finish = run.points[run.points.length - 1];
+  const { x, y } = offset(start, finish);
+  const marks =
+    Math.hypot(x, y) < 50
+      ? [{ point: start, label: "Start / finish" }]
+      : [
+          { point: start, label: "Start" },
+          { point: finish, label: "Finish" },
+        ];
+  for (let d = 1000; d < run.distance - 50; d += 1000)
+    marks.push({ point: sample(run, "d", d), label: String(d / 1000) });
+  return marks;
+}
