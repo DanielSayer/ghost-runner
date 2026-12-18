@@ -1,6 +1,6 @@
 # Ghost Runner roadmap
 
-Status: proposed. Nothing below is built yet. The repo is a fresh Expo SDK 58 template. Scope, order and estimates may change.
+Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Share-sheet entry, extra sensor data, partial matches, a geographic basemap and device validation remain open. Phases 2 and 3 are planned.
 
 Ghost Runner lets you race a "ghost" of a past effort (yours or someone else's) on the same route.
 
@@ -25,7 +25,7 @@ Goal: load two activities, line them up on the same route and replay them side b
 
 Open risks:
 
-- FIT parsing in JS needs a suitable library or a custom decoder; size and accuracy to be checked.
+- Validate the Garmin FIT decoder against watch exports and measure bundle size.
 - Matching quality on real-world, noisy tracks. Needs a test set of sample files.
 - Map rendering performance with long tracks on low-end Android.
 
