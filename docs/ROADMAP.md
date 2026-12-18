@@ -31,6 +31,10 @@ Open risks:
 
 Done when: a user can import two GPX or FIT files of the same route, fully offline, and scrub a replay that shows an accurate gap.
 
+## Phase 1.5: replay refinement
+
+[Refinement plan and acceptance checks](PHASE-1-REFINEMENT.md) before Phase 2. Prioritise geographic mapping in Expo Go, trustworthy timing, interactive split analysis and a library that remembers the last race.
+
 ## Phase 2: live racing
 
 Goal: run against a ghost in real time.
