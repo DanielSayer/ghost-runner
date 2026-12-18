@@ -5,7 +5,8 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { Ghost, FolderOpen, X, Upload, Trash2 } from "lucide-react-native";
 import { T, Row, Button, useTheme } from "./src/theme";
-import { demo } from "./src/demo";
+import { Terrain } from "./src/Course";
+import Svg from "react-native-svg";
 import { Run, compare, clock } from "./src/race";
 import { Replay } from "./src/Replay";
 import { pick, readRuns, saveRuns } from "./src/library";
@@ -16,7 +17,7 @@ export default function App() {
     Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
   });
   const [runs, store] = useState<Run[]>([]),
-    [pair, select] = useState(demo),
+    [pair, select] = useState<[Run, Run]>(),
     [open, show] = useState(false),
     [first, choose] = useState<Run>(),
     [message, say] = useState(""),
@@ -42,7 +43,7 @@ export default function App() {
         const next = runs.filter((r) => r !== deleting);
         await saveRuns(next);
         store(next);
-        if (pair.includes(deleting)) select(demo);
+        if (pair?.includes(deleting)) select(undefined);
         if (first === deleting) choose(undefined);
         confirm(undefined);
         return;
@@ -102,49 +103,111 @@ export default function App() {
                   GHOST RUNNER
                 </T>
               </Row>
-              <Button
-                label={open ? "Close library" : "Runs"}
-                press={() => {
-                  show(!open);
-                  choose(undefined);
-                  confirm(undefined);
-                  say("");
-                }}
-              >
-                <Row style={{ gap: 7 }}>
-                  {open ? (
-                    <X color={c.ink} />
-                  ) : (
-                    <>
-                      <FolderOpen size={18} color={c.ink} />
-                      <T>Runs</T>
-                    </>
-                  )}
-                </Row>
-              </Button>
+              {pair && (
+                <Button
+                  label={open ? "Close library" : "Runs"}
+                  press={() => {
+                    show(!open);
+                    choose(undefined);
+                    confirm(undefined);
+                    say("");
+                  }}
+                >
+                  <Row style={{ gap: 7 }}>
+                    {open ? (
+                      <X color={c.ink} />
+                    ) : (
+                      <>
+                        <FolderOpen size={18} color={c.ink} />
+                        <T>Runs</T>
+                      </>
+                    )}
+                  </Row>
+                </Button>
+              )}
             </Row>
-            {!open ? (
+            {pair && !open ? (
               <Replay
-                key={
-                  pair[0].name +
-                  pair[0].duration +
-                  pair[0].start +
-                  demo.indexOf(pair[0])
-                }
+                key={pair[0].name + pair[0].duration + pair[0].start}
                 you={pair[0]}
                 ghost={pair[1]}
                 swap={() => select([pair[1], pair[0]])}
               />
             ) : (
               <>
-                <T display size={38}>
-                  Your runs
-                </T>
-                <T color={c.sub} style={{ marginVertical: 12 }}>
-                  {first
-                    ? "Choose a ghost for " + first.name
-                    : "Choose your run, then a ghost on the same course."}
-                </T>
+                {!runs.length ? (
+                  <View style={{ marginTop: 36, marginBottom: 16 }}>
+                    <View
+                      style={{
+                        borderRadius: c.radius,
+                        aspectRatio: 360 / 205,
+                        overflow: "hidden",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Svg
+                        style={{ position: "absolute" }}
+                        width="100%"
+                        height="100%"
+                        viewBox="0 0 360 205"
+                      >
+                        <Terrain />
+                      </Svg>
+                      <View
+                        style={{
+                          transform: [{ rotate: "12deg" }, { translateX: 22 }],
+                        }}
+                      >
+                        <Ghost
+                          color={c.ghost}
+                          fill={c.panel}
+                          size={76}
+                          strokeWidth={1.6}
+                        />
+                      </View>
+                      <View
+                        style={{
+                          position: "absolute",
+                          transform: [
+                            { translateX: -20 },
+                            { translateY: 8 },
+                            { rotate: "-12deg" },
+                          ],
+                        }}
+                      >
+                        <Ghost
+                          color={c.you}
+                          fill={c.bg}
+                          size={88}
+                          strokeWidth={1.6}
+                        />
+                      </View>
+                    </View>
+                    <T display size={44} style={{ marginTop: 24 }}>
+                      Race your past self
+                    </T>
+                    <T
+                      size={16}
+                      color={c.sub}
+                      style={{ lineHeight: 24, marginTop: 10 }}
+                    >
+                      Import two runs from the same course to replay them
+                      together and see where you gained time.
+                    </T>
+                  </View>
+                ) : (
+                  <>
+                    <T display size={38}>
+                      Your runs
+                    </T>
+                    <T color={c.sub} style={{ marginVertical: 12 }}>
+                      {first
+                        ? "Choose a ghost for " + first.name
+                        : "Choose your run, then a ghost on the same course."}
+                    </T>
+                  </>
+                )}
                 <Button
                   label="Import GPX or FIT"
                   press={() => {
@@ -166,6 +229,15 @@ export default function App() {
                     </Row>
                   )}
                 </Button>
+                {!runs.length && (
+                  <T
+                    color={c.sub}
+                    size={12}
+                    style={{ textAlign: "center", marginTop: 6 }}
+                  >
+                    Your recordings stay on this device.
+                  </T>
+                )}
                 {message ? (
                   <T
                     style={{ paddingVertical: 10 }}
@@ -246,13 +318,6 @@ export default function App() {
                     </Row>
                   );
                 })}
-                <Button
-                  label="Open demo race"
-                  press={() => start(demo[0], demo[1])}
-                  style={{ marginTop: 20 }}
-                >
-                  <T color={c.you}>Open demo race</T>
-                </Button>
               </>
             )}
           </ScrollView>

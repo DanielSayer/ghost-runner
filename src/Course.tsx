@@ -33,7 +33,7 @@ const contours = [
     }).join("");
   }),
 );
-const Terrain = memo(function Terrain() {
+export const Terrain = memo(function Terrain() {
   const c = useTheme();
   return (
     <G>

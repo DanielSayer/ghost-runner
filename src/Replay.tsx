@@ -12,7 +12,7 @@ import Svg, { Line, Polyline } from "react-native-svg";
 import { Run, sample, compare, clock } from "./race";
 import { Course } from "./Course";
 import { T, Row, Button, useTheme } from "./theme";
-import { demo } from "./demo";
+
 export function Replay({
   you,
   ghost,
@@ -24,7 +24,7 @@ export function Replay({
 }) {
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
-  const [time, set] = useState(demo.includes(you) ? 863 : 0),
+  const [time, set] = useState(0),
     [playing, play] = useState(false),
     [speed, rate] = useState(20);
   const end = Math.max(you.duration, ghost.duration);
@@ -67,8 +67,7 @@ export function Replay({
             {you.name}
           </T>
           <T size={13} color={c.sub}>
-            {(you.distance / 1000).toFixed(2)} km ·{" "}
-            {demo.includes(you) ? "Demo race" : "vs " + ghost.name}
+            {(you.distance / 1000).toFixed(2)} km · {"vs " + ghost.name}
           </T>
         </View>
         <Button
