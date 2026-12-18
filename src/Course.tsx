@@ -1,0 +1,34 @@
+import {memo,useMemo} from 'react'
+import Svg,{Path,Circle,G,Rect,Text as Label,Polyline} from 'react-native-svg'
+import {Fix,Run,offset} from './race'
+import {useTheme} from './theme'
+
+// Decorative contours only. The route itself uses projected track coordinates.
+const contours=[[48,36],[267,208],[376,-60],[-32,244]].flatMap(([x,y],k)=>Array.from({length:25},(_,i)=>{
+ const r=6+7*i
+ return Array.from({length:91},(_,j)=>{
+ const a=j*Math.PI/45,b=r*(1+.14*Math.sin(a*3+k+r*.006)+.06*Math.cos(a*5))
+ return (j?'L':'M')+(x+Math.cos(a)*b*1.35).toFixed(1)+' '+(y+Math.sin(a)*b*.84).toFixed(1)
+ }).join('')
+}))
+const Terrain=memo(function Terrain(){
+ const c=useTheme()
+ return <G><Rect width={360} height={232} fill={c.terrain}/>{contours.map((d,i)=><Path key={i} d={d} fill="none" stroke={c.contour} opacity={i%5===0?.68:.38} strokeWidth={.8}/>)}</G>
+})
+export function Course({run,you,ghost}:{run:Run,you:Fix,ghost:Fix}){
+ const c=useTheme()
+ const {line,xy}=useMemo(()=>{
+ const origin=run.points[0]
+ let left=0,right=0,top=0,bottom=0
+ for(const p of run.points){const {x,y}=offset(origin,p);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}
+ const scale=Math.min(286/(right-left),154/(bottom-top))
+ const xy=(p:Fix)=>{const {x,y}=offset(origin,p);return [180+(x-(left+right)/2)*scale,116+(y-(top+bottom)/2)*scale]}
+ const line=run.points.filter((_,i)=>i%Math.ceil(run.points.length/1200)===0||i===run.points.length-1).map(p=>xy(p).join(',')).join(' ')
+ return {line,xy}
+ },[run])
+ function marker(p:Fix,name:string,color:string,above:boolean){
+ const [x,y]=xy(p),dy=above?-31:11
+ return <G x={x} y={y}><Circle r={13} fill={color} opacity={.2}/><Circle r={6} fill={color} stroke={c.bg} strokeWidth={2}/><Rect x={-23} y={dy} width={46} height={20} rx={7} fill={color}/><Label x={0} y={dy+14} fontWeight="bold" fontSize={11} textAnchor="middle" fill={c.onAccent}>{name}</Label></G>
+ }
+ return <Svg width="100%" height="100%" viewBox="0 0 360 232"><Terrain/><Polyline points={line} fill="none" stroke={c.bg} strokeWidth={8} strokeLinejoin="round"/><Polyline points={line} fill="none" stroke={c.you} strokeWidth={3.5} strokeLinejoin="round"/>{marker(ghost,'Ghost',c.ghost,false)}{marker(you,'You',c.you,true)}</Svg>
+}
