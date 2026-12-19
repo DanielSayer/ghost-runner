@@ -36,17 +36,10 @@ type Props = {
   gap: number;
   seek: (d: number) => void;
 };
-function GapChart({
-  analysis,
-  run,
-  distance,
-  gap,
-  seek,
-  compact,
-}: Props & { compact?: boolean }) {
+function GapChart({ analysis, run, distance, gap, seek }: Props) {
   const c = useTheme();
   const [width, resize] = useState(1);
-  const h = compact ? 56 : 84;
+  const h = 84;
   const gradient = "gap" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const { line, y, top, bottom } = useMemo(() => {
     const top = Math.max(5, Math.ceil(Math.max(...analysis.values))),
@@ -56,7 +49,7 @@ function GapChart({
       .map((v, i) => (width * i) / (analysis.values.length - 1) + "," + y(v))
       .join(" ");
     return { line, y, top, bottom };
-  }, [analysis, width, h]);
+  }, [analysis, width]);
   const x = (distance / run.distance) * width;
   const colour = gap < 0 ? c.ghost : c.you;
   const toDistance = (px: number) =>

@@ -13,12 +13,7 @@ import { Run, clock } from "./race";
 import { mismatch, suggestions } from "./catalog";
 import { Row, T, Button, useTheme } from "./theme";
 
-export const date = (run: Run) =>
-  new Date(run.start * 1000).toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+import { date, runLabel } from "./runLabel";
 function Summary({ run }: { run: Run }) {
   const c = useTheme();
   const title = date(run);
@@ -30,7 +25,7 @@ function Summary({ run }: { run: Run }) {
           {clock(run.duration)}
         </T>
       </Row>
-      {run.name.replace(/^0/, "") !== title && (
+      {runLabel(run) !== title && (
         <T color={c.sub} size={13}>
           {run.name}
         </T>
@@ -75,13 +70,14 @@ export function ComparisonSheet({
         style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}
       >
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Dismiss"
           style={{
             ...StyleSheet.absoluteFill,
             backgroundColor: c.bg,
             opacity: 0.72,
           }}
-          onPress={close}
+          onPress={cancel}
         />
         <View
           style={{
@@ -100,7 +96,7 @@ export function ComparisonSheet({
             <T display size={32}>
               {confirm ? "Delete run?" : "Compare run"}
             </T>
-            <Button label="Close" press={close}>
+            <Button label="Close" press={cancel}>
               <X size={21} color={c.sub} />
             </Button>
           </Row>
@@ -161,7 +157,7 @@ export function ComparisonSheet({
                       accessibilityState={{ checked: selected }}
                       accessibilityLabel={[
                         date(r),
-                        r.name.replace(/^0/, "") !== date(r) && r.name,
+                        runLabel(r) !== date(r) && r.name,
                         clock(r.duration),
                         tags,
                       ]
@@ -218,10 +214,10 @@ export function ComparisonSheet({
           {confirm ? (
             <>
               <Button
-                label="Confirm delete"
+                label="Delete run"
                 press={remove}
                 style={{
-                  backgroundColor: c.warning,
+                  backgroundColor: c.destructive,
                   borderRadius: 16,
                   minHeight: 54,
                 }}

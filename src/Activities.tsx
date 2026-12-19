@@ -4,7 +4,8 @@ import { ChevronRight, Trash2, Trophy } from "lucide-react-native";
 import { T, Row, Button, useTheme } from "./theme";
 import { Run, clock } from "./race";
 import { courses } from "./catalog";
-import { ComparisonSheet, date } from "./ComparisonSheet";
+import { date, runLabel } from "./runLabel";
+import { ComparisonSheet } from "./ComparisonSheet";
 
 const reveal = 88;
 function SwipeRow({
@@ -49,9 +50,9 @@ function SwipeRow({
             importantForAccessibility={open ? "auto" : "no-hide-descendants"}
           >
             <Button
-              label="Delete run"
+              label="Delete"
               press={remove}
-              style={{ flex: 1, backgroundColor: c.warning, gap: 5 }}
+              style={{ flex: 1, backgroundColor: c.destructive, gap: 5 }}
             >
               <Trash2 size={19} color={c.onAccent} />
               <T size={13} color={c.onAccent}>
@@ -69,15 +70,18 @@ export function Activities({
   start,
   remove,
   busy,
+  swiped,
+  swipe,
 }: {
   runs: Run[];
   start: (you: Run, ghost: Run) => void;
   remove: (run: Run) => void;
   busy: boolean;
+  swiped?: Run;
+  swipe: React.Dispatch<React.SetStateAction<Run | undefined>>;
 }) {
   const c = useTheme();
   const groups = useMemo(() => courses(runs), [runs]);
-  const [swiped, swipe] = useState<Run>();
   const [sheet, show] = useState<{ run: Run; deleting: boolean }>();
   function open(run: Run, deleting = false) {
     if (busy) return;
@@ -107,7 +111,7 @@ export function Activities({
             {members.map((r, i) => {
               const pb = members.length > 1 && best === r.duration;
               const title = date(r);
-              const showName = r.name.replace(/^0/, "") !== title;
+              const showName = runLabel(r) !== title;
               const time = clock(r.duration);
               return (
                 <View
@@ -141,7 +145,9 @@ export function Activities({
                         if (e.nativeEvent.actionName === "delete")
                           open(r, true);
                       }}
-                      onPress={() => (swiped ? swipe(undefined) : open(r))}
+                      onPress={() =>
+                        swiped === r ? swipe(undefined) : open(r)
+                      }
                       style={({ pressed }) => ({
                         padding: 16,
                         opacity: pressed ? 0.7 : 1,

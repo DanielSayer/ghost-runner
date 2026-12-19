@@ -1,3 +1,5 @@
+import { useState } from "react";
+import type { Run } from "../race";
 import {
   View,
   ScrollView,
@@ -6,13 +8,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ghost, X, Upload } from "lucide-react-native";
-import { T, Row, Button, useTheme } from "../theme";
+import { Loading, T, Row, Button, useTheme } from "../theme";
 import { Terrain } from "../Course";
 import Svg from "react-native-svg";
 import { Activities } from "../Activities";
 import { useSession, SaveWarning } from "../session";
 export default function Runs() {
   const c = useTheme();
+  const [swiped, swipe] = useState<Run>();
   const { width } = useWindowDimensions();
   const {
     runs,
@@ -25,10 +28,12 @@ export default function Runs() {
     update,
     retry,
   } = useSession();
+  if (busy && !runs.length) return <Loading />;
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
+        onScrollBeginDrag={() => swipe(undefined)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           width: "100%",
@@ -61,8 +66,6 @@ export default function Runs() {
               <T color={c.you}>Retry</T>
             </Button>
           </View>
-        ) : busy && !runs.length ? (
-          <ActivityIndicator color={c.you} />
         ) : (
           <>
             {!runs.length ? (
@@ -234,7 +237,14 @@ export default function Runs() {
                 ))}
               </View>
             )}
-            <Activities runs={runs} start={start} remove={update} busy={busy} />
+            <Activities
+              swiped={swiped}
+              swipe={swipe}
+              runs={runs}
+              start={start}
+              remove={update}
+              busy={busy}
+            />
           </>
         )}
       </ScrollView>

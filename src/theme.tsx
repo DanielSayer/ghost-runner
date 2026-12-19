@@ -1,5 +1,12 @@
 import { createContext, useContext } from "react";
-import { Text, TextStyle, View, ViewStyle, Pressable } from "react-native";
+import {
+  ActivityIndicator,
+  Text,
+  TextStyle,
+  View,
+  ViewStyle,
+  Pressable,
+} from "react-native";
 import type { ReactNode } from "react";
 export const night = {
   bg: "#0D0F11",
@@ -12,6 +19,7 @@ export const night = {
   onAccent: "#11140C",
   terrain: "#172421",
   contour: "#415950",
+  destructive: "#FF8077",
   warning: "#FFAD94",
   radius: 22,
   body: "Inter",
@@ -83,5 +91,21 @@ export function Button({
     >
       {children}
     </Pressable>
+  );
+}
+
+export function Loading() {
+  const c = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.bg,
+      }}
+    >
+      <ActivityIndicator color={c.you} />
+    </View>
   );
 }

@@ -1,14 +1,9 @@
 import { useEffect } from "react";
 import { router, Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  ActivityIndicator,
-  ScrollView,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { ChevronLeft } from "lucide-react-native";
-import { T, Button, Row, useTheme } from "../theme";
+import { T, Button, Row, Loading, useTheme } from "../theme";
 import { Replay } from "../Replay";
 import { SaveWarning, useSession } from "../session";
 
@@ -22,8 +17,7 @@ export default function Race() {
     },
     [pair, persist],
   );
-  if (!pair)
-    return busy ? <ActivityIndicator color={c.you} /> : <Redirect href="/" />;
+  if (!pair) return busy ? <Loading /> : <Redirect href="/" />;
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView

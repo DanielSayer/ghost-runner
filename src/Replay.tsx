@@ -17,6 +17,7 @@ import Slider from "@react-native-community/slider";
 import { AnalysisSheet, GapChart } from "./AnalysisSheet";
 import { analyse, Split, duration, sectionPoints, signed } from "./analysis";
 import { Run, sample, compare, clock } from "./race";
+import { runLabel } from "./runLabel";
 import { ReplayMap } from "./ReplayMap";
 import { T, Row, Button, useTheme } from "./theme";
 
@@ -116,7 +117,7 @@ export function Replay({
             YOU
           </T>
           <T display size={width < 360 ? 20 : width < 390 ? 23 : 27}>
-            {you.name}
+            {runLabel(you)}
           </T>
         </View>
         <Button
@@ -144,7 +145,7 @@ export function Replay({
             size={width < 360 ? 20 : width < 390 ? 23 : 27}
             style={{ textAlign: "right" }}
           >
-            {ghost.name}
+            {runLabel(ghost)}
           </T>
         </View>
       </Row>
@@ -277,7 +278,7 @@ export function Replay({
         </ReplayMap>
       </View>
       <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
-        <GapChart {...chart} compact />
+        <GapChart {...chart} />
       </View>
     </>
   );

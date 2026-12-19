@@ -1,9 +1,9 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
-import { ActivityIndicator } from "react-native";
+
 import { SessionProvider } from "../session";
-import { useTheme } from "../theme";
+import { Loading, useTheme } from "../theme";
 
 export const unstable_settings = { anchor: "index" };
 export default function Layout() {
@@ -13,7 +13,7 @@ export default function Layout() {
     Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
   });
 
-  if (!fonts && !error) return <ActivityIndicator color={c.you} />;
+  if (!fonts && !error) return <Loading />;
   return (
     <SessionProvider>
       <StatusBar style="light" />
