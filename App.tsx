@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   ScrollView,
@@ -8,13 +8,21 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
-import { Ghost, FolderOpen, X, Upload, Trash2 } from "lucide-react-native";
+import { Ghost, FolderOpen, X, Upload } from "lucide-react-native";
 import { T, Row, Button, useTheme } from "./src/theme";
 import { Terrain } from "./src/Course";
 import Svg from "react-native-svg";
-import { Run, compare, clock, mergeRuns } from "./src/race";
+import { Run } from "./src/race";
 import { Replay } from "./src/Replay";
-import { pick, readRuns, saveRuns } from "./src/library";
+import {
+  pick,
+  readRuns,
+  saveRuns,
+  readBookmark,
+  saveBookmark,
+} from "./src/library";
+import { Activities } from "./src/Activities";
+import { batch, bookmark, restore, Pair, Outcome } from "./src/catalog";
 export default function App() {
   const c = useTheme();
   const { width } = useWindowDimensions();
@@ -23,58 +31,110 @@ export default function App() {
     Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
   });
   const [runs, store] = useState<Run[]>([]),
+    [initialTime, setInitialTime] = useState(0),
     [pair, select] = useState<[Run, Run]>(),
     [open, show] = useState(false),
     [first, choose] = useState<Run>(),
     [message, say] = useState(""),
     [busy, wait] = useState(true),
-    [remove, confirm] = useState<Run>();
-  useEffect(() => {
-    readRuns()
-      .then(store)
-      .catch(() => say("Could not load saved runs."))
-      .finally(() => wait(false));
+    [failed, fail] = useState(false),
+    [outcomes, report] = useState<Outcome[]>([]),
+    [unsaved, warn] = useState(false);
+  const elapsed = useRef(0),
+    lastWrite = useRef(0);
+  const persist = useCallback((current?: Pair) => {
+    lastWrite.current = Date.now();
+    void saveBookmark(
+      current ? bookmark(current, elapsed.current) : undefined,
+    ).then(
+      () => warn(false),
+      () => warn(true),
+    );
   }, []);
+  const progress = useCallback(
+    (time: number, paused: boolean) => {
+      elapsed.current = time;
+      if (paused || Date.now() - lastWrite.current >= 1000) persist(pair);
+    },
+    [pair, persist],
+  );
+  const load = useCallback(
+    () =>
+      readRuns()
+        .then(async (saved) => {
+          try {
+            const value = await readBookmark();
+            const resume = restore(saved, value);
+            if (resume) {
+              elapsed.current = resume.time;
+              setInitialTime(resume.time);
+              select(resume.pair);
+            } else if (value !== undefined) persist();
+          } catch {
+            say("Couldn’t restore the replay. Choose two runs to start again.");
+          }
+          store(saved);
+        })
+        .catch(() => fail(true))
+        .finally(() => wait(false)),
+    [persist],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
   function start(a: Run, b: Run) {
+    elapsed.current = 0;
+    setInitialTime(0);
     select([a, b]);
     choose(undefined);
     show(false);
     say("");
+    report([]);
   }
   async function update(deleting?: Run) {
+    if (busy) return;
     wait(true);
     say("");
+    report([]);
     try {
-      if (deleting) {
-        const next = runs.filter((r) => r !== deleting);
-        await saveRuns(next);
+      const files = deleting ? [] : await pick();
+      if (!deleting && !files.length) return;
+      const { runs: next, outcomes: results } = deleting
+        ? { runs: runs.filter((r) => r !== deleting), outcomes: [] }
+        : batch(runs, files);
+      if (next !== runs) {
+        try {
+          await saveRuns(next);
+        } catch {
+          report(
+            results.map((o) =>
+              o.status === "Imported" || o.status === "Refreshed"
+                ? { ...o, status: "Failed", error: "Not saved." }
+                : o,
+            ),
+          );
+          say("Couldn’t save changes. Check device storage and try again.");
+          return;
+        }
         store(next);
-        if (pair?.includes(deleting)) select(undefined);
-        if (first === deleting) choose(undefined);
-        confirm(undefined);
-        return;
+        if (pair) {
+          const resumed = restore(next, bookmark(pair, elapsed.current));
+          select(resumed?.pair);
+          elapsed.current = resumed?.time ?? 0;
+          persist(resumed?.pair);
+        }
+        if (deleting) {
+          if (first === deleting) choose(undefined);
+        } else {
+          const added = next
+            .filter((r) => !runs.includes(r))
+            .sort((a, b) => b.start - a.start);
+          choose(first && next.includes(first) ? first : added[0]);
+        }
       }
-      const added = await pick();
-      if (!added.length) return;
-      const next = mergeRuns(runs, added);
-      const a = next.find((r) => !runs.includes(r));
-      if (!a) {
-        say("Already in your library.");
-        return;
-      }
-      await saveRuns(next);
-      store(next);
-      if (pair?.some((r) => !next.includes(r))) select(undefined);
-      confirm(undefined);
-      const b = next.find((r) => r !== a && compare(a, r).matches);
-      choose(a);
-      say(
-        b
-          ? "Matching route found. Select a ghost below."
-          : "Import another run on this course to compare.",
-      );
-    } catch (e) {
-      say(e instanceof Error ? e.message : "Unable to update your runs.");
+      report(results);
+    } catch {
+      say("Couldn’t open the file picker. Try again.");
     } finally {
       wait(false);
     }
@@ -105,9 +165,12 @@ export default function App() {
                 <Button
                   label={open ? "Close library" : "Runs"}
                   press={() => {
+                    if (busy) return;
+                    if (!open) persist(pair);
+                    else setInitialTime(elapsed.current);
                     show(!open);
                     choose(undefined);
-                    confirm(undefined);
+                    report([]);
                     say("");
                   }}
                 >
@@ -124,8 +187,36 @@ export default function App() {
                 </Button>
               )}
             </Row>
-            {pair && !open ? (
+            {unsaved && (
+              <Button label="Retry saving progress" press={() => persist(pair)}>
+                <T color={c.warning}>
+                  Replay progress wasn’t saved. Tap to retry.
+                </T>
+              </Button>
+            )}
+            {failed ? (
+              <View style={{ gap: 16 }}>
+                <T>
+                  Couldn’t load your runs. Your saved library hasn’t been
+                  changed.
+                </T>
+                <Button
+                  label="Retry"
+                  press={() => {
+                    wait(true);
+                    fail(false);
+                    void load();
+                  }}
+                >
+                  <T color={c.you}>Retry</T>
+                </Button>
+              </View>
+            ) : busy && !runs.length ? (
+              <ActivityIndicator color={c.you} />
+            ) : pair && !open ? (
               <Replay
+                initialTime={initialTime}
+                progress={progress}
                 you={pair[0]}
                 ghost={pair[1]}
                 swap={() => select([pair[1], pair[0]])}
@@ -202,11 +293,11 @@ export default function App() {
                     <T display size={38}>
                       Your runs
                     </T>
-                    <T color={c.sub} style={{ marginVertical: 12 }}>
-                      {first
-                        ? "Choose a ghost for " + first.name
-                        : "Choose your run, then a ghost on the same course."}
-                    </T>
+                    {!first && (
+                      <T color={c.sub} style={{ marginVertical: 10 }}>
+                        Choose your run, then a ghost on the same course.
+                      </T>
+                    )}
                   </>
                 )}
                 <Button
@@ -239,110 +330,55 @@ export default function App() {
                     Your recordings stay on this device.
                   </T>
                 )}
-                {message ? (
-                  <T
-                    style={{ paddingVertical: 10 }}
-                    color={message.startsWith("Matching") ? c.you : c.warning}
-                  >
+                {!!message && (
+                  <T style={{ paddingVertical: 10 }} color={c.warning}>
                     {message}
                   </T>
-                ) : null}
-                {runs.map((r, i) => {
-                  const selected = r === first,
-                    reason =
-                      first && !selected ? compare(first, r).reason : undefined,
-                    match = first && !selected && !reason;
-                  return (
-                    <Row
-                      key={i}
-                      style={{
-                        paddingVertical: 14,
-                        borderBottomWidth: 1,
-                        borderColor: c.line,
-                      }}
-                    >
+                )}
+                {!!outcomes.length && (
+                  <View style={{ gap: 8, marginBottom: 12 }}>
+                    <Row>
+                      <T>Import results</T>
                       <Button
-                        label={r.name}
-                        style={{ flex: 1, alignItems: "flex-start", gap: 6 }}
-                        press={() => {
-                          say("");
-                          if (selected) choose(undefined);
-                          else if (first && match) start(first, r);
-                          else if (first)
-                            say(reason + " Tap the selected run to reset.");
-                          else choose(r);
-                        }}
+                        label="Dismiss import results"
+                        press={() => report([])}
                       >
-                        <T color={selected ? c.you : match ? c.ghost : c.ink}>
-                          {r.name}
-                        </T>
-                        <T size={12} color={c.sub}>
-                          {(r.distance / 1000).toFixed(2)} km GPS ·{" "}
-                          {clock(r.duration)} {r.watchTime ? "elapsed" : "GPS"}{" "}
-                          ·{" "}
-                          {new Date(r.start * 1000).toLocaleDateString("en-AU")}
-                        </T>
-                        {r.session && (
-                          <T size={12} color={c.sub}>
-                            {[
-                              r.session.distance &&
-                                (r.session.distance / 1000).toFixed(3) +
-                                  " km watch",
-                              r.session.timer &&
-                                clock(r.session.timer) + " timer",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </T>
-                        )}
-                        {r.gpsStart == null && (
-                          <T size={12} color={c.sub}>
-                            Import the original again to refresh watch totals.
-                          </T>
-                        )}
-                        {r.warning && (
-                          <T size={12} color={c.warning}>
-                            {r.warning}
-                          </T>
-                        )}
-                        {first ? (
-                          <T
-                            size={12}
-                            color={selected ? c.you : match ? c.ghost : c.sub}
-                          >
-                            {selected
-                              ? "You"
-                              : match
-                                ? "Race this ghost →"
-                                : reason}
-                          </T>
-                        ) : null}
+                        <X size={18} color={c.sub} />
                       </Button>
-                      {remove === r ? (
-                        <>
-                          <Button
-                            label="Cancel"
-                            press={() => confirm(undefined)}
-                          >
-                            <X size={18} color={c.ink} />
-                          </Button>
-                          <Button
-                            label="Confirm delete"
-                            press={() => {
-                              if (!busy) void update(r);
-                            }}
-                          >
-                            <T color={c.warning}>Delete</T>
-                          </Button>
-                        </>
-                      ) : (
-                        <Button label="Delete run" press={() => confirm(r)}>
-                          <Trash2 size={18} color={c.sub} />
-                        </Button>
-                      )}
                     </Row>
-                  );
-                })}
+                    {outcomes.map((o, i) => (
+                      <View key={i}>
+                        <Row style={{ gap: 10 }}>
+                          <T style={{ flex: 1 }}>{o.name}</T>
+                          <T
+                            color={
+                              o.error
+                                ? c.warning
+                                : o.status === "Already saved"
+                                  ? c.sub
+                                  : c.you
+                            }
+                          >
+                            {o.status}
+                          </T>
+                        </Row>
+                        {o.error && (
+                          <T color={c.warning} size={13}>
+                            {o.error}
+                          </T>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                )}
+                <Activities
+                  runs={runs}
+                  first={first}
+                  choose={choose}
+                  start={start}
+                  remove={update}
+                  busy={busy}
+                />
               </>
             )}
           </ScrollView>

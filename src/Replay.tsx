@@ -24,18 +24,25 @@ export function Replay({
   you,
   ghost,
   swap,
+  initialTime,
+  progress,
 }: {
   you: Run;
   ghost: Run;
   swap: () => void;
+  initialTime: number;
+  progress: (time: number, paused: boolean) => void;
 }) {
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
-  const [time, set] = useState(0),
+  const [time, set] = useState(initialTime),
     [playing, play] = useState(false),
     [speed, rate] = useState(20);
   const [open, expand] = useState(false);
   const [clip, select] = useState<Split>();
+  useEffect(() => {
+    progress(time, !playing);
+  }, [progress, time, playing, you, ghost]);
   const end = Math.max(you.duration, ghost.duration);
   const stop = clip?.end ?? end;
   const analysis = useMemo(() => analyse(you, race.gap), [you, race]);

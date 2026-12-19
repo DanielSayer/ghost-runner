@@ -4,14 +4,28 @@ import { File } from "expo-file-system";
 import { Platform } from "react-native";
 import { fit, gpx } from "./import";
 import { Run } from "./race";
+import { bookmark, decodeRuns, orderedWriter, Picked } from "./catalog";
+
 const key = "ghost-runs-v1";
-export async function readRuns(): Promise<Run[]> {
-  return JSON.parse((await Storage.getItem(key)) ?? "[]");
+const replay = "ghost-replay-v1";
+export async function readRuns() {
+  return decodeRuns(await Storage.getItem(key));
 }
 export async function saveRuns(runs: Run[]) {
   await Storage.setItem(key, JSON.stringify(runs));
 }
-export async function pick() {
+export async function readBookmark() {
+  const raw = await Storage.getItem(replay);
+  return raw === null ? undefined : JSON.parse(raw);
+}
+export const saveBookmark = orderedWriter(
+  (value: ReturnType<typeof bookmark> | undefined) =>
+    value
+      ? Storage.setItem(replay, JSON.stringify(value))
+      : Storage.removeItem(replay),
+);
+
+export async function pick(): Promise<Picked[]> {
   const result = await Picker.getDocumentAsync({
     multiple: true,
     // Read the picker-granted content URI directly in Android Expo Go.
@@ -19,15 +33,28 @@ export async function pick() {
     type: "*/*",
   });
   if (result.canceled) return [];
-  return Promise.all(
-    result.assets.map(async (asset) => {
-      const name = asset.name.replace(/\.[^.]+$/, "");
-      if (!/\.(fit|gpx)$/i.test(asset.name))
-        throw Error("Choose GPX or FIT files.");
+  const files: Picked[] = [];
+  for (const asset of result.assets) {
+    const { name } = asset;
+    if (!/\.(fit|gpx)$/i.test(name)) {
+      files.push({ name, error: "Choose a GPX or FIT file." });
+      continue;
+    }
+    try {
+      const title = name.replace(/\.[^.]+$/, "");
       const file = Platform.OS === "web" ? asset.file! : new File(asset.uri);
-      return /\.fit$/i.test(asset.name)
-        ? fit(name, new Uint8Array(await file.arrayBuffer()))
-        : gpx(name, await file.text());
-    }),
-  );
+      const run = /\.fit$/i.test(name)
+        ? fit(title, new Uint8Array(await file.arrayBuffer()))
+        : gpx(title, await file.text());
+      files.push({ name, run });
+    } catch (e) {
+      const reason =
+        e instanceof Error &&
+        /^(Choose |Check GPS|Invalid |Could not decode)/.test(e.message)
+          ? e.message
+          : "Could not read this recording. Check the file and try again.";
+      files.push({ name, error: reason });
+    }
+  }
+  return files;
 }
