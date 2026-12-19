@@ -101,7 +101,7 @@ export function Replay({
             {you.name}
           </T>
           <T size={13} color={c.sub}>
-            {(you.distance / 1000).toFixed(2)} km · {"vs " + ghost.name}
+            {(you.distance / 1000).toFixed(2)} km GPS · {"vs " + ghost.name}
           </T>
         </View>
         <Button

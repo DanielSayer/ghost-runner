@@ -327,7 +327,7 @@ export function AnalysisSheet({
                 Change shows time gained or lost in that split.
               </T>
               <Row style={{ paddingVertical: 12, paddingHorizontal: 9 }}>
-                {["km", "You", "Ghost", "Change"].map((v, j) => (
+                {["GPS km", "You", "Ghost", "Change"].map((v, j) => (
                   <T
                     key={v}
                     size={12}

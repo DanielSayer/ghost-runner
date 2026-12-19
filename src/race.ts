@@ -221,3 +221,32 @@ export function clock(t: number) {
   const s = Math.round(t);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
+
+// Older saves have only fix-relative timestamps. Identify the original recording
+// by every timed coordinate, never just the filename or rounded totals.
+export function mergeRuns(saved: Run[], added: Run[]) {
+  const runs = [...saved];
+  for (const run of added) {
+    const index = runs.findIndex(
+      (old) =>
+        (old.gpsStart ?? old.start) === run.gpsStart &&
+        old.points.length === run.points.length &&
+        old.points.every((p, i) => {
+          const q = run.points[i];
+          return (
+            p.lat === q.lat &&
+            p.lon === q.lon &&
+            old.start + p.t === run.start + q.t
+          );
+        }),
+    );
+    if (index < 0) runs.unshift(run);
+    else if (
+      runs[index].gpsStart == null ||
+      (!runs[index].session && run.session)
+    ) {
+      runs[index] = { ...runs[index], ...run, name: runs[index].name };
+    }
+  }
+  return runs;
+}

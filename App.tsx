@@ -12,7 +12,7 @@ import { Ghost, FolderOpen, X, Upload, Trash2 } from "lucide-react-native";
 import { T, Row, Button, useTheme } from "./src/theme";
 import { Terrain } from "./src/Course";
 import Svg from "react-native-svg";
-import { Run, compare, clock } from "./src/race";
+import { Run, compare, clock, mergeRuns } from "./src/race";
 import { Replay } from "./src/Replay";
 import { pick, readRuns, saveRuns } from "./src/library";
 export default function App() {
@@ -56,25 +56,17 @@ export default function App() {
       }
       const added = await pick();
       if (!added.length) return;
-      const next = [...runs];
-      for (const r of added)
-        if (
-          !next.some(
-            (x) =>
-              x.start === r.start &&
-              x.duration === r.duration &&
-              x.distance === r.distance,
-          )
-        )
-          next.unshift(r);
-      if (next.length === runs.length) {
+      const next = mergeRuns(runs, added);
+      const a = next.find((r) => !runs.includes(r));
+      if (!a) {
         say("Already in your library.");
         return;
       }
       await saveRuns(next);
       store(next);
-      const a = next[0],
-        b = next.find((r) => r !== a && compare(a, r).matches);
+      if (pair?.some((r) => !next.includes(r))) select(undefined);
+      confirm(undefined);
+      const b = next.find((r) => r !== a && compare(a, r).matches);
       choose(a);
       say(
         b
@@ -257,7 +249,9 @@ export default function App() {
                 ) : null}
                 {runs.map((r, i) => {
                   const selected = r === first,
-                    match = first && !selected && compare(first, r).matches;
+                    reason =
+                      first && !selected ? compare(first, r).reason : undefined,
+                    match = first && !selected && !reason;
                   return (
                     <Row
                       key={i}
@@ -275,9 +269,7 @@ export default function App() {
                           if (selected) choose(undefined);
                           else if (first && match) start(first, r);
                           else if (first)
-                            say(
-                              "Courses differ. Tap the selected run to reset.",
-                            );
+                            say(reason + " Tap the selected run to reset.");
                           else choose(r);
                         }}
                       >
@@ -285,10 +277,34 @@ export default function App() {
                           {r.name}
                         </T>
                         <T size={12} color={c.sub}>
-                          {(r.distance / 1000).toFixed(2)} km ·{" "}
-                          {clock(r.duration)} ·{" "}
+                          {(r.distance / 1000).toFixed(2)} km GPS ·{" "}
+                          {clock(r.duration)} {r.watchTime ? "elapsed" : "GPS"}{" "}
+                          ·{" "}
                           {new Date(r.start * 1000).toLocaleDateString("en-AU")}
                         </T>
+                        {r.session && (
+                          <T size={12} color={c.sub}>
+                            {[
+                              r.session.distance &&
+                                (r.session.distance / 1000).toFixed(3) +
+                                  " km watch",
+                              r.session.timer &&
+                                clock(r.session.timer) + " timer",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </T>
+                        )}
+                        {r.gpsStart == null && (
+                          <T size={12} color={c.sub}>
+                            Import the original again to refresh watch totals.
+                          </T>
+                        )}
+                        {r.warning && (
+                          <T size={12} color={c.warning}>
+                            {r.warning}
+                          </T>
+                        )}
                         {first ? (
                           <T
                             size={12}
@@ -298,7 +314,7 @@ export default function App() {
                               ? "You"
                               : match
                                 ? "Race this ghost →"
-                                : "Different course"}
+                                : reason}
                           </T>
                         ) : null}
                       </Button>
