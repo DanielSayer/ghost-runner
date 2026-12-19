@@ -1,4 +1,4 @@
-﻿import { Run, compare, mergeRuns } from "./race";
+import { Run, compare, mergeRuns } from "./race";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
