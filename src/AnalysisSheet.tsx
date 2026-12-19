@@ -19,7 +19,7 @@ import Svg, {
   LinearGradient,
   Stop,
 } from "react-native-svg";
-import { Analysis, Split, signed, turningPoint } from "./analysis";
+import { Analysis, Split, signed, splitClocks, turningPoint } from "./analysis";
 import { Run, clock } from "./race";
 import { Button, T, Row, useTheme } from "./theme";
 
@@ -354,8 +354,7 @@ export function AnalysisSheet({
                   <Row>
                     {[
                       (s.to / 1000).toFixed(2),
-                      clock(s.elapsed),
-                      clock(s.ghost),
+                      ...splitClocks(s),
                       signed(s.gain),
                     ].map((v, j) => (
                       <T

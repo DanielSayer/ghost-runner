@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   turningPoint,
+  splitClocks,
   analyse,
   sectionPoints,
   signed,
@@ -58,4 +59,16 @@ test("turning point explains a change of lead and handles a tie", () => {
     turningPoint(analyse(run, () => 0)),
     "All splits were level to the nearest second.",
   );
+});
+
+test("displayed split clocks balance fractional finish times", () => {
+  const fractional = track(
+    "test",
+    [0, 1000, 2000].map((m, i) => ({ lat: 0, lon: m / 111195, t: i * 300.4 })),
+  );
+  const data = analyse(fractional, (d) => d * 0.0002);
+  assert.deepEqual(data.splits.map(splitClocks), [
+    ["5:00", "5:01"],
+    ["5:01", "5:00"],
+  ]);
 });

@@ -48,6 +48,13 @@ export function analyse(run: Run, gap: (d: number) => number) {
 }
 export type Analysis = ReturnType<typeof analyse>;
 export type Split = Analysis["splits"][number];
+// Round cumulative boundaries so displayed rows add up to each watch finish.
+export function splitClocks(s: Split) {
+  return [
+    clock(Math.round(s.end) - Math.round(s.start)),
+    clock(Math.round(s.end + s.after) - Math.round(s.start + s.before)),
+  ];
+}
 export function sectionPoints(run: Run, split: Split) {
   return [
     sample(run, "d", split.from),
