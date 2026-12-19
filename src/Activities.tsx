@@ -33,7 +33,14 @@ export function Activities({
   return (
     <>
       {first && (
-        <Row style={{ gap: 10, marginTop: 8 }}>
+        <Row
+          style={{
+            gap: 10,
+            padding: 14,
+            backgroundColor: c.terrain,
+            borderRadius: 16,
+          }}
+        >
           <View style={{ flex: 1, gap: 4 }}>
             <T color={c.you}>
               You · {date(first)} · {clock(first.duration)}
@@ -46,18 +53,19 @@ export function Activities({
           </View>
           <Button
             label="Change your run"
+            style={{ paddingHorizontal: 6 }}
             press={() => {
               confirm(undefined);
               choose();
             }}
           >
-            <T>Change</T>
+            <T color={c.you}>Change</T>
           </Button>
         </Row>
       )}
       {groups.map(({ runs: members, best }, index) => (
-        <View key={index} style={{ marginTop: 22, gap: 10 }}>
-          <Row>
+        <View key={index} style={{ marginTop: 24, gap: 12 }}>
+          <Row style={{ alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
             <T display size={23}>
               Course {index + 1} · {(members[0].distance / 1000).toFixed(2)} km
             </T>
@@ -69,7 +77,8 @@ export function Activities({
             style={{
               backgroundColor: c.panel,
               borderRadius: c.radius,
-              paddingHorizontal: 16,
+              paddingLeft: 16,
+              paddingRight: 6,
             }}
           >
             {members.map((r, i) => {
@@ -78,11 +87,15 @@ export function Activities({
                 first && !selected ? mismatch(first, r) : undefined;
               const role = selected
                 ? "You"
-                : first && !reason
-                  ? [r === fastest && "Fastest", r === previous && "Previous"]
-                      .filter(Boolean)
-                      .join(" · ") || "Race ghost"
-                  : "";
+                : !first || reason
+                  ? ""
+                  : r === fastest && r === previous
+                    ? "Fastest & previous ghost"
+                    : r === fastest
+                      ? "Fastest ghost"
+                      : r === previous
+                        ? "Previous ghost"
+                        : "Race ghost";
               const pb = members.length > 1 && best === r.duration;
               const title = date(r);
               const time = clock(r.duration);
@@ -91,12 +104,12 @@ export function Activities({
                 <View
                   key={i}
                   style={{
-                    paddingVertical: 14,
+                    paddingVertical: 16,
                     borderTopWidth: i ? 1 : 0,
                     borderColor: c.line,
                   }}
                 >
-                  <Row style={{ gap: 6 }}>
+                  <Row style={{ gap: 6, alignItems: "flex-start" }}>
                     <Button
                       label={[
                         title,
@@ -118,12 +131,11 @@ export function Activities({
                       }}
                     >
                       <Row style={{ flexWrap: "wrap", gap: 5 }}>
-                        <T size={16} color={selected ? c.you : c.ink}>
+                        <T size={17} color={c.ink}>
                           {title}
                         </T>
                         <Row style={{ gap: 6 }}>
-                          {pb && <Trophy color={c.you} size={15} />}
-                          <T display size={26}>
+                          <T display size={29}>
                             {time}
                           </T>
                         </Row>
@@ -135,7 +147,7 @@ export function Activities({
                       )}
                       <T color={c.sub} size={12}>
                         {(r.distance / 1000).toFixed(2)} km GPS ·{" "}
-                        {r.watchTime ? "Elapsed time" : "GPS time"}
+                        {r.watchTime ? "Elapsed" : "GPS time"}
                       </T>
                       {r.session && (r.session.distance || r.session.timer) ? (
                         <T color={c.sub} size={12}>
@@ -164,17 +176,22 @@ export function Activities({
                         <Row
                           style={{
                             justifyContent: "flex-start",
-                            gap: 10,
+                            columnGap: 12,
+                            rowGap: 6,
+                            marginTop: 4,
                             flexWrap: "wrap",
                           }}
                         >
                           {pb && (
-                            <T size={13} color={c.you}>
-                              Personal best
-                            </T>
+                            <Row style={{ gap: 5 }}>
+                              <Trophy size={14} color={c.you} />
+                              <T size={12} color={c.you}>
+                                Personal best
+                              </T>
+                            </Row>
                           )}
                           {!!role && (
-                            <T size={13} color={selected ? c.you : c.ghost}>
+                            <T size={12} color={selected ? c.you : c.ghost}>
                               {role}
                             </T>
                           )}
@@ -186,12 +203,16 @@ export function Activities({
                         </T>
                       )}
                     </Button>
-                    <Button label={"Delete " + r.name} press={() => confirm(r)}>
-                      <Trash2 size={18} color={c.sub} />
+                    <Button
+                      style={{ marginTop: -5 }}
+                      label={"Delete " + r.name}
+                      press={() => confirm(r)}
+                    >
+                      <Trash2 size={17} color={c.sub} />
                     </Button>
                   </Row>
                   {deleting === r && (
-                    <View style={{ marginTop: 12 }}>
+                    <View style={{ marginTop: 12, paddingRight: 10 }}>
                       <T>
                         Remove {r.name} from this device’s library? The original
                         file stays intact.
