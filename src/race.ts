@@ -136,28 +136,64 @@ function project(p: Point, expected: number, ghost: Run) {
   return { d, error };
 }
 export function compare(you: Run, ghost: Run) {
-  const n = Math.min(2000, Math.max(50, Math.ceil(you.distance / 10)));
+  const n = Math.min(
+    2000,
+    Math.max(50, Math.ceil(Math.max(you.distance, ghost.distance) / 10)),
+  );
   let last = 0,
-    bad = 0;
+    bad = 0,
+    streak = 0,
+    longest = 0;
   const aligned = Array.from({ length: n + 1 }, (_, i) => {
     const f = i / n,
       p = sample(you, "d", f * you.distance);
     const match = project(p, f * ghost.distance, ghost);
-    if (match.error > 35) bad++;
+    const reverse = project(
+      sample(ghost, "d", f * ghost.distance),
+      f * you.distance,
+      you,
+    );
+    if (Math.max(match.error, reverse.error) > 35) {
+      bad++;
+      longest = Math.max(longest, ++streak);
+    } else streak = 0;
     last = i === 0 ? 0 : i === n ? ghost.distance : Math.max(last, match.d);
     return last;
   });
-  const matches =
-    bad / n < 0.08 &&
-    Math.abs(you.distance / ghost.distance - 1) < 0.12 &&
-    [0, 1].every(
-      (f) =>
-        metres(
-          sample(you, "d", f * you.distance),
-          sample(ghost, "d", f * ghost.distance),
-        ) < 60,
-    );
+  function mismatch() {
+    if (metres(you.points[0], ghost.points[0]) > 35)
+      return "Start points are too far apart.";
+    if (
+      metres(
+        you.points[you.points.length - 1],
+        ghost.points[ghost.points.length - 1],
+      ) > 35
+    )
+      return "Finish points are too far apart.";
+    if (
+      Math.min(you.distance, ghost.distance) /
+        Math.max(you.distance, ghost.distance) <
+      0.9
+    )
+      return "GPS distances differ by more than 10%. Check lap counts.";
+    for (const run of [you, ghost]) {
+      if (
+        run.points[0].t > 30 ||
+        run.duration - run.points[run.points.length - 1].t > 30 ||
+        run.points.some((p, i) => i && p.d - run.points[i - 1].d > 250)
+      )
+        return "Too much of the route is missing GPS coverage.";
+    }
+    if (
+      bad / n >= 0.05 ||
+      (longest / n) * Math.max(you.distance, ghost.distance) > 100
+    )
+      return "Routes diverge or follow a different direction.";
+  }
+  const reason = mismatch();
+  const matches = !reason;
   function ghostDistance(d: number) {
+    if (d >= you.distance) return ghost.distance;
     const x = Math.min(n, (d / you.distance) * n),
       i = Math.min(n - 1, Math.floor(x));
     return aligned[i] + (aligned[i + 1] - aligned[i]) * (x - i);
@@ -179,7 +215,7 @@ export function compare(you: Run, ghost: Run) {
       (you.distance * (l + (d - aligned[l]) / (aligned[r] - aligned[l]))) / n
     );
   }
-  return { matches, ghostDistance, courseDistance, gap };
+  return { matches, reason, ghostDistance, courseDistance, gap };
 }
 export function clock(t: number) {
   const s = Math.round(t);
