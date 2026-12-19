@@ -73,3 +73,44 @@ test("stay on the correct leg over repeated out-and-back laps", () => {
     near(observe(fix(x, t)).progress, t * 3);
   }
 });
+
+test("confirmed finishes use both session clocks, including missing GPS tails", () => {
+  const course = track("tail", [fix(0, 0), fix(300, 100)], {
+    start: 0,
+    elapsed: 102,
+  });
+  const { observe, finish } = createLiveRace(course);
+  assert.equal(finish(0), null);
+  observe(fix(0, 0));
+  observe(fix(150, 50));
+  assert.equal(finish(50), null);
+  const last = observe(fix(297, 98));
+  near(last.secondsAhead, 1);
+  assert.throws(() => finish(97));
+  assert.equal(finish(130), null);
+  const result = finish(101);
+  assert.ok(result);
+  near(result.secondsAhead, 1);
+  near(result.progress, 300);
+  assert.throws(() => observe(fix(300, 102)));
+  assert.throws(() => finish(102));
+});
+
+test("no confirmed finish on a rejected observation", () => {
+  const { observe, finish } = createLiveRace(ghost);
+  observe(fix(0, 0));
+  observe(fix(150, 50));
+  observe(fix(290, 95));
+  observe(fix(300, 100, 80));
+  assert.equal(finish(100), null);
+});
+
+test("a dropout reduces confidence on reacquisition and does not pause time", () => {
+  const { observe } = createLiveRace(ghost);
+  observe(fix(0, 0));
+  const recovered = observe(fix(45, 20));
+  assert.equal(recovered.confidence, "low");
+  near(recovered.secondsAhead, -5);
+  assert.equal(observe(fix(48, 21)).confidence, "high");
+  assert.equal(observe({ ...fix(51, 22), accuracy: 20 }).confidence, "low");
+});

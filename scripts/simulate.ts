@@ -11,7 +11,7 @@ function load(path: string) {
 function simulate(runner: Run, ghost: Run) {
   const replay = compare(runner, ghost);
   if (!replay.matches) throw Error(replay.reason);
-  const { observe } = createLiveRace(ghost);
+  const { observe, finish } = createLiveRace(ghost);
   const errors: number[] = [];
   let low = 0,
     off = 0,
@@ -46,6 +46,8 @@ function simulate(runner: Run, ghost: Run) {
     worstAt,
     lastFixLeadSeconds: last?.secondsAhead?.toFixed(2) ?? "n/a",
     lastFixElapsed: last?.elapsed,
+    confirmedFinishLeadSeconds:
+      finish(runner.duration)?.secondsAhead.toFixed(2) ?? "n/a",
     replayFinishLeadSeconds: replay.gap(runner.distance).toFixed(2),
   });
 }

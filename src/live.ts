@@ -28,8 +28,10 @@ export function createLiveRace(ghost: Run) {
   let progress = 0;
   let speed = 0;
   let misses = 0;
+  let finished = false;
 
   function observe(fix: Observation): LiveReading {
+    if (finished) throw Error("Race already finished.");
     const { lat, lon, t, accuracy = 0 } = fix;
     if (
       ![lat, lon, t, accuracy].every(Number.isFinite) ||
@@ -99,5 +101,29 @@ export function createLiveRace(ghost: Run) {
     };
   }
 
-  return { observe };
+  // Only the caller can confirm a finish. Proximity alone is ambiguous on laps.
+  function finish(elapsed: number) {
+    if (finished) throw Error("Race already finished.");
+    if (!Number.isFinite(elapsed) || elapsed < received)
+      throw Error("Finish must be at or after the last observation.");
+    if (
+      !anchor ||
+      anchor.t !== received ||
+      elapsed - received > 30 ||
+      ghost.distance - progress > 35
+    )
+      return null;
+    finished = true;
+    const ghostProgress = sample(ghost, "t", elapsed).d;
+    return {
+      status: "finished" as const,
+      elapsed,
+      progress: ghost.distance,
+      ghostProgress,
+      secondsAhead: ghost.duration - elapsed,
+      metresAhead: ghost.distance - ghostProgress,
+    };
+  }
+
+  return { observe, finish };
 }
