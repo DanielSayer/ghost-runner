@@ -1,4 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  useState,
+  useEffectEvent,
+  useEffect,
+  useMemo,
+  useCallback,
+} from "react";
 import { View, AppState } from "react-native";
 import {
   Pause,
@@ -67,9 +73,10 @@ export function Replay({
     });
     return () => sub.remove();
   }, []);
+  const playhead = useEffectEvent(() => time);
   useEffect(() => {
     if (!playing) return;
-    const from = time,
+    const from = playhead(),
       start = performance.now();
     let id: number;
     function tick() {

@@ -165,7 +165,9 @@ function Geographic({
     [run, size],
   );
   const latest = useRef([you, ghost]);
-  latest.current = [you, ghost];
+  useEffect(() => {
+    latest.current = [you, ghost];
+  }, [you, ghost]);
   useEffect(() => {
     if (loaded || Platform.OS !== "android") return;
     const timer = setTimeout(failed, 15000);
@@ -247,19 +249,19 @@ export function ReplayMap({
   const [map, toggle] = useState(false),
     [full, expand] = useState(false),
     [mode, change] = useState<Mode>("overview");
-  useEffect(() => {
+  const [previousSection, rememberSection] = useState(positions.section);
+  if (previousSection !== positions.section) {
+    rememberSection(positions.section);
     if (positions.section) change("section");
     else change((prev) => (prev === "section" ? "overview" : prev));
-  }, [positions.section]);
+  }
   const [failed, fail] = useState(false);
   const network = useNetInfo(),
     offline =
       network.isConnected === false || network.isInternetReachable === false;
   const visible = map && !offline && !failed;
   const unavailable = useMemo(() => () => fail(true), []);
-  useEffect(() => {
-    if (!visible) expand(false);
-  }, [visible]);
+  if (!visible && full) expand(false);
   const body = (
     <>
       <Row style={{ paddingHorizontal: 8, backgroundColor: c.panel }}>
