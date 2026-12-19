@@ -104,6 +104,16 @@ export function sample(run: Run, key: "t" | "d", value: number): Point {
 // Constrain projection by course progress to disambiguate nearby laps and returns.
 function project(p: Point, expected: number, ghost: Run) {
   const window = Math.min(150, ghost.distance * 0.05);
+  return projectNear(p, expected, ghost, expected - window, expected + window);
+}
+
+export function projectNear(
+  p: Fix,
+  expected: number,
+  ghost: Run,
+  from: number,
+  to: number,
+) {
   let score = Infinity,
     d = expected,
     error = Infinity;
@@ -112,10 +122,10 @@ function project(p: Point, expected: number, ghost: Run) {
     r = pts.length - 1;
   while (l + 1 < r) {
     const m = (l + r) >> 1;
-    if (pts[m].d < expected - window) l = m;
+    if (pts[m].d < from) l = m;
     else r = m;
   }
-  for (let i = l; i < pts.length - 1 && pts[i].d <= expected + window; i++) {
+  for (let i = l; i < pts.length - 1 && pts[i].d <= to; i++) {
     const a = pts[i],
       b = pts[i + 1],
       v = offset(a, b),
