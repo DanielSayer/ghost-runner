@@ -44,7 +44,8 @@
     "web": "expo start --web",
     "test": "tsx --test tests/*.test.ts",
     "lint": "expo lint",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "simulate": "tsx scripts/simulate.ts"
   },
   "private": true
 }
