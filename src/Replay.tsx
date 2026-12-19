@@ -5,7 +5,7 @@ import {
   useMemo,
   useCallback,
 } from "react";
-import { View, AppState } from "react-native";
+import { View, AppState, useWindowDimensions } from "react-native";
 import {
   Pause,
   Play,
@@ -33,6 +33,7 @@ export function Replay({
   initialTime: number;
   progress: (time: number, paused: boolean) => void;
 }) {
+  const { width } = useWindowDimensions();
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
   const [time, set] = useState(initialTime),
@@ -109,13 +110,13 @@ export function Replay({
   };
   return (
     <>
-      <Row style={{ marginBottom: 10 }}>
-        <View style={{ flex: 1 }}>
-          <T display size={34}>
-            {you.name}
+      <Row style={{ gap: 10, marginBottom: 10 }}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
+            YOU
           </T>
-          <T size={13} color={c.sub}>
-            {(you.distance / 1000).toFixed(2)} km GPS · {"vs " + ghost.name}
+          <T display size={width < 360 ? 20 : width < 390 ? 23 : 27}>
+            {you.name}
           </T>
         </View>
         <Button
@@ -124,10 +125,28 @@ export function Replay({
             select(undefined);
             swap();
           }}
-          style={{ backgroundColor: c.panel, borderRadius: 24 }}
+          style={{
+            backgroundColor: c.panel,
+            borderRadius: 24,
+            width: 44,
+            height: 44,
+            flexShrink: 0,
+          }}
         >
           <ArrowLeftRight size={19} color={c.ink} />
         </Button>
+        <View style={{ flex: 1, gap: 3, alignItems: "flex-end" }}>
+          <T color={c.ghost} size={12} style={{ letterSpacing: 1 }}>
+            GHOST
+          </T>
+          <T
+            display
+            size={width < 360 ? 20 : width < 390 ? 23 : 27}
+            style={{ textAlign: "right" }}
+          >
+            {ghost.name}
+          </T>
+        </View>
       </Row>
       <View
         style={{
@@ -142,18 +161,29 @@ export function Replay({
           you={p}
           ghost={sample(you, "d", race.courseDistance(g.d))}
         >
-          <View style={{ padding: 18, paddingTop: 12 }}>
-            <Row>
-              <T display size={36} color={ahead ? c.you : c.ghost}>
+          <View
+            style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}
+          >
+            <Row style={{ flexWrap: "wrap", gap: 4 }}>
+              <T
+                display
+                size={width < 360 ? 29 : 34}
+                color={ahead ? c.you : c.ghost}
+              >
                 {lead === 0
                   ? "Level"
                   : duration(lead) + " " + (ahead ? "ahead" : "behind")}
               </T>
-              <T size={18}>{(p.d / 1000).toFixed(2)} km</T>
+              <Row style={{ gap: 5, alignItems: "baseline" }}>
+                <T size={16}>{(p.d / 1000).toFixed(2)}</T>
+                <T color={c.sub} size={12}>
+                  / {(you.distance / 1000).toFixed(2)} km GPS
+                </T>
+              </Row>
             </Row>
             <Slider
               step={0.1}
-              style={{ height: 32 }}
+              style={{ height: 44, marginHorizontal: -10, marginVertical: -5 }}
               accessibilityLabel="Replay time"
               value={time}
               maximumValue={end}
@@ -170,7 +200,7 @@ export function Replay({
                 {clock(end)}
               </T>
             </Row>
-            <Row style={{ paddingHorizontal: 18, marginTop: 4 }}>
+            <Row style={{ paddingHorizontal: 22, marginTop: 2 }}>
               <Button
                 label="Restart"
                 press={() => {
@@ -184,8 +214,8 @@ export function Replay({
                 label={playing ? "Pause" : time === stop ? "Replay" : "Play"}
                 style={{
                   backgroundColor: c.you,
-                  width: 62,
-                  height: 62,
+                  width: 56,
+                  height: 56,
                   borderRadius: 32,
                 }}
                 press={() => {
@@ -203,13 +233,14 @@ export function Replay({
               </Button>
               <Button
                 label="Playback speed"
+                style={{ backgroundColor: c.line, borderRadius: 22 }}
                 press={() =>
                   rate(
                     speed === 1 ? 5 : speed === 5 ? 20 : speed === 20 ? 60 : 1,
                   )
                 }
               >
-                <T size={16}>{speed}×</T>
+                <T size={14}>{speed}×</T>
               </Button>
             </Row>
           </View>
@@ -230,7 +261,7 @@ export function Replay({
           )}
           <View
             style={{
-              marginHorizontal: 18,
+              marginHorizontal: 16,
               borderTopWidth: 1,
               borderColor: c.line,
             }}
@@ -245,8 +276,8 @@ export function Replay({
           </View>
         </ReplayMap>
       </View>
-      <View style={{ marginTop: 16 }}>
-        <GapChart {...chart} />
+      <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
+        <GapChart {...chart} compact />
       </View>
     </>
   );

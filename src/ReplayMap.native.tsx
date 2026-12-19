@@ -245,7 +245,7 @@ export function ReplayMap({
 }: Positions & { children: ReactNode }) {
   const c = useTheme();
   const { width, fontScale, height } = useWindowDimensions();
-  const compact = width < 360 || fontScale > 1.15;
+  const compact = width < 385 || fontScale > 1.15;
   const [map, toggle] = useState(false),
     [full, expand] = useState(false),
     [mode, change] = useState<Mode>("overview");
@@ -264,8 +264,14 @@ export function ReplayMap({
   if (!visible && full) expand(false);
   const body = (
     <>
-      <Row style={{ paddingHorizontal: 8, backgroundColor: c.panel }}>
-        <Row style={{ gap: 2 }}>
+      <Row
+        style={{
+          paddingHorizontal: 10,
+          backgroundColor: c.panel,
+          minHeight: 54,
+        }}
+      >
+        <Row style={{ gap: 2, backgroundColor: c.bg, borderRadius: 14 }}>
           {["Route", "Map"].map((s, i) => {
             const active = visible === Boolean(i),
               Icon = i ? MapIcon : Route;
@@ -279,7 +285,12 @@ export function ReplayMap({
                   change("overview");
                   fail(false);
                 }}
-                style={{ paddingHorizontal: compact ? 5 : 9, minHeight: 48 }}
+                style={{
+                  paddingHorizontal: compact ? 7 : 12,
+                  minHeight: 44,
+                  backgroundColor: active ? c.terrain : undefined,
+                  borderRadius: 14,
+                }}
               >
                 <Row style={{ gap: 5 }}>
                   {!compact && (
@@ -349,13 +360,13 @@ export function ReplayMap({
           <T
             size={11}
             color={c.sub}
-            style={{ marginHorizontal: 16, marginTop: 10 }}
+            style={{ marginHorizontal: 16, marginTop: 6 }}
           >
             {offline
               ? "Offline · Route only"
               : failed
                 ? "Map unavailable. Tap Map to retry."
-                : "Map shares the viewed area with the map provider."}
+                : "Map shares this area with the map provider."}
           </T>
         </>
       )}

@@ -9,7 +9,12 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronDown, ChevronUp, Play } from "lucide-react-native";
+import {
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronUp,
+  Play,
+} from "lucide-react-native";
 import Svg, {
   Line,
   Polyline,
@@ -31,10 +36,17 @@ type Props = {
   gap: number;
   seek: (d: number) => void;
 };
-function GapChart({ analysis, run, distance, gap, seek }: Props) {
+function GapChart({
+  analysis,
+  run,
+  distance,
+  gap,
+  seek,
+  compact,
+}: Props & { compact?: boolean }) {
   const c = useTheme();
   const [width, resize] = useState(1);
-  const h = 84;
+  const h = compact ? 56 : 84;
   const gradient = "gap" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const { line, y, top, bottom } = useMemo(() => {
     const top = Math.max(5, Math.ceil(Math.max(...analysis.values))),
@@ -44,7 +56,7 @@ function GapChart({ analysis, run, distance, gap, seek }: Props) {
       .map((v, i) => (width * i) / (analysis.values.length - 1) + "," + y(v))
       .join(" ");
     return { line, y, top, bottom };
-  }, [analysis, width]);
+  }, [analysis, width, h]);
   const x = (distance / run.distance) * width;
   const colour = gap < 0 ? c.ghost : c.you;
   const toDistance = (px: number) =>
@@ -52,7 +64,9 @@ function GapChart({ analysis, run, distance, gap, seek }: Props) {
   return (
     <View>
       <Row>
-        <T size={13}>Time gap</T>
+        <T display size={22}>
+          Time gap
+        </T>
         <T size={12} color={colour}>
           {signed(gap)} at {(distance / 1000).toFixed(2)} km
         </T>
@@ -60,7 +74,7 @@ function GapChart({ analysis, run, distance, gap, seek }: Props) {
       <Row style={{ marginTop: 6 }}>
         <View
           style={{
-            width: 46,
+            width: 50,
             height: h,
             justifyContent: "space-between",
             paddingVertical: 2,
@@ -164,7 +178,7 @@ function GapChart({ analysis, run, distance, gap, seek }: Props) {
           </View>
         </View>
       </Row>
-      <Row style={{ marginLeft: 46 }}>
+      <Row style={{ marginLeft: 50 }}>
         <T color={c.sub} size={11}>
           0 km
         </T>
@@ -193,7 +207,7 @@ export function AnalysisSheet({
   const { analysis, run, distance } = props;
   const c = useTheme(),
     insets = useSafeAreaInsets(),
-    { height } = useWindowDimensions();
+    { height, width: screenWidth, fontScale } = useWindowDimensions();
   const active =
     props.clip ??
     analysis.splits.find((s) => distance < s.to) ??
@@ -217,7 +231,7 @@ export function AnalysisSheet({
         press={() => replay(s)}
         style={{
           backgroundColor: c.bg,
-          flex: 1,
+          flex: screenWidth / fontScale < 340 ? undefined : 1,
           borderRadius: 16,
           padding: 12,
           alignItems: "stretch",
@@ -243,15 +257,16 @@ export function AnalysisSheet({
         <Button
           label="Race analysis"
           press={show}
-          style={{ alignItems: "stretch", height: 54 }}
+          style={{ alignItems: "stretch", minHeight: 48 }}
         >
           <Row>
-            <T display size={24}>
-              Race analysis
-            </T>
+            <Row style={{ gap: 8 }}>
+              <ChartNoAxesColumn size={19} color={c.you} />
+              <T size={15}>Race analysis</T>
+            </Row>
             <Row style={{ gap: 6 }}>
               <T color={c.sub} size={12}>
-                KM {active.index + 1}
+                Split {active.index + 1}
               </T>
               <ChevronUp size={18} color={c.ink} />
             </Row>
@@ -280,26 +295,28 @@ export function AnalysisSheet({
             style={{
               width: "100%",
               maxWidth: 540,
-              maxHeight: height - insets.top - 32,
+              maxHeight: height - insets.top - 8,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               backgroundColor: c.panel,
-              paddingHorizontal: 20,
-              paddingBottom: insets.bottom + 10,
+              paddingHorizontal: 16,
+              paddingBottom: insets.bottom + 4,
             }}
           >
             <View {...pan.panHandlers} style={{ paddingTop: 10 }}>
               <View
                 style={{
-                  width: 40,
+                  width: 36,
                   height: 4,
                   alignSelf: "center",
                   borderRadius: 4,
                   backgroundColor: c.sub,
+                  opacity: 0.5,
+                  marginBottom: 6,
                 }}
               />
               <Row>
-                <T display size={30}>
+                <T display size={32}>
                   Race analysis
                 </T>
                 <Button label="Collapse analysis" press={close}>
@@ -307,7 +324,10 @@ export function AnalysisSheet({
                 </Button>
               </Row>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+              contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
+              indicatorStyle="white"
+            >
               <GapChart {...props} />
               <T
                 color={c.ink}
@@ -316,7 +336,15 @@ export function AnalysisSheet({
               >
                 {turningPoint(analysis)}
               </T>
-              <Row style={{ gap: 10, marginVertical: 16 }}>
+              <Row
+                style={{
+                  gap: 14,
+                  marginVertical: 16,
+                  flexDirection:
+                    screenWidth / fontScale < 340 ? "column" : "row",
+                  alignItems: "stretch",
+                }}
+              >
                 {analysis.best && highlight(analysis.best, "Biggest gain")}
                 {analysis.worst && highlight(analysis.worst, "Biggest loss")}
               </Row>
@@ -326,13 +354,17 @@ export function AnalysisSheet({
               <T color={c.sub} size={12} style={{ marginTop: 3 }}>
                 Change shows time gained or lost in that split.
               </T>
-              <Row style={{ paddingVertical: 12, paddingHorizontal: 9 }}>
+              <Row style={{ paddingVertical: 10, paddingHorizontal: 9 }}>
                 {["GPS km", "You", "Ghost", "Change"].map((v, j) => (
                   <T
                     key={v}
                     size={12}
                     color={j === 1 ? c.you : j === 2 ? c.ghost : c.sub}
-                    style={{ flex: 1, textAlign: j ? "right" : "left" }}
+                    style={{
+                      flex: 1,
+                      textAlign: j ? "right" : "left",
+                      fontVariant: ["tabular-nums"],
+                    }}
                   >
                     {v}
                   </T>
@@ -344,11 +376,14 @@ export function AnalysisSheet({
                   label={"Replay split " + (s.index + 1)}
                   press={() => replay(s)}
                   style={{
-                    height: 48,
+                    minHeight: 44,
                     alignItems: "stretch",
                     paddingHorizontal: 9,
                     borderRadius: 10,
-                    backgroundColor: s === active ? c.line : undefined,
+                    backgroundColor: s === active ? c.terrain : undefined,
+                    borderLeftWidth: 3,
+                    borderLeftColor: s === active ? c.you : "transparent",
+                    paddingLeft: 6,
                   }}
                 >
                   <Row>
@@ -360,7 +395,11 @@ export function AnalysisSheet({
                       <T
                         key={j}
                         size={14}
-                        style={{ flex: 1, textAlign: j ? "right" : "left" }}
+                        style={{
+                          flex: 1,
+                          textAlign: j ? "right" : "left",
+                          fontVariant: ["tabular-nums"],
+                        }}
                         color={j === 3 ? (s.gain < 0 ? c.ghost : c.you) : c.ink}
                       >
                         {v}
@@ -374,7 +413,7 @@ export function AnalysisSheet({
                   borderTopWidth: 1,
                   borderColor: c.line,
                   padding: 9,
-                  paddingVertical: 16,
+                  paddingVertical: 12,
                 }}
               >
                 {[
@@ -387,7 +426,11 @@ export function AnalysisSheet({
                 ].map((v, i) => (
                   <T
                     key={i}
-                    style={{ flex: 1, textAlign: i ? "right" : "left" }}
+                    style={{
+                      flex: 1,
+                      textAlign: i ? "right" : "left",
+                      fontVariant: ["tabular-nums"],
+                    }}
                   >
                     {v}
                   </T>
