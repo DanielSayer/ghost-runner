@@ -10,6 +10,12 @@ The GPX files in [fixtures](fixtures/README.md) are synthetic inputs for automat
 
 Scripts: `npm run check` (TypeScript), `npm test` (engine and parser tests), `npx expo export --platform all` (bundling).
 
+## Simulating a live race
+
+Run `npm run simulate -- fixtures/loop-run-a.gpx fixtures/loop-run-b.gpx` or supply two local GPX or FIT paths for the same course. The command streams each recording against the other, one fix at a time. It reports suppressed readings and absolute time-gap differences from completed replay. Both engines share projection geometry, so agreement measures consistency and cannot establish real GPS accuracy.
+
+The engine is available in [src/live.ts](src/live.ts). Phone GPS, audio and a live race screen are still future work. See [live tracking](docs/ARCHITECTURE.md#live-tracking) for the input contract and limitations.
+
 ## Course view
 
 - **Native (Expo Go):** the course can be shown on a [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) map. A Map / Route switch makes the map an explicit opt-in. **Route** is an offline SVG diagram that requests no tiles and no location.

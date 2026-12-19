@@ -13,6 +13,16 @@ One Expo TypeScript app is enough for the import and replay workflow. No server 
 - On native (including Expo Go) a react-native-maps view renders the same points. The runner opts in with a Map / Route switch; Route stays offline and requests no tiles or location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
 - The app contains no demo or sample data. The library starts empty until the runner imports two real runs. GPX files in fixtures/ exist only for automated tests.
 
+## Live tracking
+
+Create one `createLiveRace(ghost)` per attempt, starting at the beginning of a complete ghost route. Call `observe({lat, lon, t, accuracy})` with coordinates in degrees, strictly increasing elapsed seconds since the start signal (including stops) and optional horizontal accuracy in metres. Filter duplicate or out-of-order samples before calling. Invalid observations throw without moving the clock.
+
+Progress is monotonic and measured in ghost GPS metres. The engine searches near the last accepted position, using recent speed and displacement to separate overlapping legs. The forward allowance is 12 m plus 9 m per elapsed second, capped at 250 m. A runner who moves farther during a dropout can lose tracking. Nearby parallel paths and missed turns on overlapping legs can produce plausible but incorrect matches.
+
+While tracking, positive values mean ahead. Seconds compare the ghost's arrival time at current progress with elapsed time. Metres compare both positions at the same instant. Confidence drops after a gap over 10 seconds, on recovery, or when reported accuracy or route error exceeds 15 m. Accuracy worse than 35 m suppresses gaps. Three consecutive failed projections among usable observations signal off-course. During uncertainty or off-course tracking, progress holds and both gaps are null. No readings are emitted between observations, so consumers must expire stale readings themselves.
+
+Call `finish(elapsed)` only on an explicit finish signal. It returns null unless the latest observation was accepted, is at most 30 seconds old and reached the final 35 m of route progress. A confirmed finish uses session clocks and closes the attempt. The simulator supplies the recorded duration only after all fixes have been processed.
+
 ## Repeat visits
 
 - src/catalog.ts groups runs that are pairwise compatible under the race.ts checks. Groups and runs appear newest first. All runs tied for the shortest duration in a group of two or more receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.

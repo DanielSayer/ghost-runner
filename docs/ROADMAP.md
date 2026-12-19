@@ -37,6 +37,8 @@ Done when: a user can import two GPX or FIT files of the same route, fully offli
 
 ## Phase 2: live racing
 
+The standalone [live engine](../src/live.ts) and [recording simulator](../scripts/simulate.ts) support offline development. Physical phone replay validation remains open before live GPS integration.
+
 Goal: run against a ghost in real time.
 
 - Pick a ghost (past activity) and a start point on its route.

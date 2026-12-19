@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createLiveRace } from "../src/live";
-import { track } from "../src/race";
+import { readFileSync } from "node:fs";
+import { gpx } from "../src/import";
+import { compare, track } from "../src/race";
 
 const fix = (x: number, t: number, y = 0) => ({
   lon: x / 111195,
@@ -113,4 +115,23 @@ test("a dropout reduces confidence on reacquisition and does not pause time", ()
   near(recovered.secondsAhead, -5);
   assert.equal(observe(fix(48, 21)).confidence, "high");
   assert.equal(observe({ ...fix(51, 22), accuracy: 20 }).confidence, "low");
+});
+
+test("stream drifted GPX loops in both directions against completed replay", () => {
+  const [a, b] = ["a", "b"].map((id) =>
+    gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
+  );
+  for (const [runner, course] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const replay = compare(runner, course);
+    const { observe, finish } = createLiveRace(course);
+    for (const { lat, lon, t, d } of runner.points) {
+      const reading = observe({ lat, lon, t });
+      near(reading.secondsAhead, replay.gap(d), 0.5);
+      near(reading.progress, replay.ghostDistance(d), 2);
+    }
+    near(finish(runner.duration)!.secondsAhead, replay.gap(runner.distance));
+  }
 });
