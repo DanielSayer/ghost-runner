@@ -1,6 +1,17 @@
 export type Fix = { lat: number; lon: number; t: number };
 export type Point = Fix & { d: number };
+type Session = {
+  start?: number;
+  elapsed?: number;
+  timer?: number;
+  distance?: number;
+};
 export type Run = {
+  gpsStart?: number;
+  gpsEnd?: number;
+  session?: Session;
+  watchTime?: boolean;
+  warning?: string;
   name: string;
   points: Point[];
   distance: number;
@@ -17,8 +28,19 @@ function metres(a: Fix, b: Fix) {
   const { x, y } = offset(a, b);
   return Math.hypot(x, y);
 }
-export function track(name: string, fixes: Fix[]): Run {
-  const start = fixes[0]?.t;
+export function track(name: string, fixes: Fix[], session?: Session): Run {
+  const gpsStart = fixes[0]?.t,
+    gpsEnd = fixes[fixes.length - 1]?.t;
+  const startTime = session?.start,
+    elapsed = session?.elapsed;
+  const watchTime =
+    startTime != null &&
+    elapsed != null &&
+    startTime <= gpsStart &&
+    elapsed >= gpsEnd - startTime;
+  const start = watchTime ? startTime : gpsStart;
+  const duration = watchTime ? elapsed : gpsEnd - gpsStart;
+  let gap = Math.max(gpsStart - start, duration - (gpsEnd - start));
   let distance = 0;
   const points = fixes.map((p, i) => {
     if (
@@ -28,7 +50,10 @@ export function track(name: string, fixes: Fix[]): Run {
       (i && p.t <= fixes[i - 1].t)
     )
       throw Error("Check GPS coordinates and recording times.");
-    if (i) distance += metres(fixes[i - 1], p);
+    if (i) {
+      distance += metres(fixes[i - 1], p);
+      gap = Math.max(gap, p.t - fixes[i - 1].t);
+    }
     return { ...p, d: distance, t: p.t - start };
   });
   if (distance < 50)
@@ -40,15 +65,31 @@ export function track(name: string, fixes: Fix[]): Run {
     start,
     distance,
     points,
-    duration: points[points.length - 1].t,
+    duration,
+    gpsStart,
+    gpsEnd,
+    session,
+    watchTime,
+    warning:
+      gap > 10
+        ? "GPS gap of " +
+          clock(gap) +
+          ". Positions between fixes are estimates."
+        : undefined,
   };
 }
 export function sample(run: Run, key: "t" | "d", value: number): Point {
   const p = run.points;
   let l = 0,
     r = p.length - 1;
-  if (value >= p[r][key]) return p[r];
-  if (value <= 0) return p[0];
+  // Preserve real fix bounds. Hold the endpoints on the session clock.
+  if (value <= p[0][key])
+    return { ...p[0], t: key === "t" ? Math.max(0, value) : 0 };
+  if (value >= p[r][key])
+    return {
+      ...p[r],
+      t: key === "t" ? Math.min(run.duration, value) : run.duration,
+    };
   while (l + 1 < r) {
     const mid = (l + r) >> 1;
     if (p[mid][key] < value) l = mid;

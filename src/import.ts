@@ -29,6 +29,10 @@ export function fit(name: string, bytes: Uint8Array) {
   if (!decoder.checkIntegrity()) throw Error("Invalid or incomplete FIT file.");
   const { messages, errors } = decoder.read({ convertDateTimesToDates: true });
   if (errors.length) throw Error("Could not decode this FIT activity.");
+  const sessions = messages.sessionMesgs ?? [];
+  const s = sessions.length === 1 ? sessions[0] : undefined;
+  const positive = (v?: number) =>
+    v != null && Number.isFinite(v) && v > 0 ? v : undefined;
   const deg = 180 / 2 ** 31;
   return track(
     name,
@@ -44,5 +48,16 @@ export function fit(name: string, bytes: Uint8Array) {
             ]
           : [],
     ),
+    s
+      ? {
+          start:
+            s.startTime instanceof Date
+              ? s.startTime.getTime() / 1000
+              : undefined,
+          elapsed: positive(s.totalElapsedTime),
+          timer: positive(s.totalTimerTime),
+          distance: positive(s.totalDistance),
+        }
+      : undefined,
   );
 }

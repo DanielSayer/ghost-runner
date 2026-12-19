@@ -9,32 +9,33 @@ export function signed(seconds: number) {
   return (v === 0 ? "" : v > 0 ? "+" : "−") + duration(v);
 }
 export function analyse(run: Run, gap: (d: number) => number) {
-  const splits = Array.from(
-    { length: Math.ceil(run.distance / 1000) },
-    (_, index) => {
-      const from = index * 1000,
-        to = Math.min(from + 1000, run.distance);
-      const start = sample(run, "d", from).t,
-        end = sample(run, "d", to).t;
-      const before = gap(from),
-        after = gap(to);
-      const gain = after - before;
-      return {
-        index,
-        from,
-        to,
-        start,
-        end,
-        gain,
-        before,
-        after,
-        elapsed: end - start,
-        ghost: end - start + gain,
-      };
-    },
+  const count = Math.max(
+    1,
+    Math.floor(run.distance / 1000) + Number(run.distance % 1000 >= 50),
   );
+  const splits = Array.from({ length: count }, (_, index) => {
+    const from = index * 1000,
+      to = index === count - 1 ? run.distance : from + 1000;
+    const start = sample(run, "d", from).t,
+      end = sample(run, "d", to).t;
+    const before = gap(from),
+      after = gap(to);
+    const gain = after - before;
+    return {
+      index,
+      from,
+      to,
+      start,
+      end,
+      gain,
+      before,
+      after,
+      elapsed: end - start,
+      ghost: end - start + gain,
+    };
+  });
   const values = Array.from({ length: 201 }, (_, i) =>
-    gap((run.distance * i) / 200),
+    gap(run.distance * (i / 200)),
   );
   const best = splits.reduce((a, b) => (a.gain >= b.gain ? a : b));
   const worst = splits.reduce((a, b) => (a.gain <= b.gain ? a : b));
@@ -65,7 +66,7 @@ export function turningPoint(data: Analysis) {
       ? "level"
       : duration(seconds) + (seconds > 0 ? " ahead" : " behind");
   const where =
-    split.to - split.from < 999.99
+    Math.round(split.to - split.from) !== 1000
       ? "the final " + Math.round(split.to - split.from) + " m"
       : "kilometre " + (split.index + 1);
   return (
