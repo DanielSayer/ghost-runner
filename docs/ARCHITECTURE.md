@@ -2,7 +2,7 @@
 
 ## Keep the first version local
 
-One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. App.tsx owns the library and current pair. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
+One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at the library in src/app/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
 - src/library.ts handles the document picker and versioned AsyncStorage key. This first pass serialises the library together. Move to indexed storage with per-activity track data before supporting large libraries. GPS data is sensitive and the store is not separately encrypted.
 - src/import.ts retains single-session FIT start, elapsed seconds, timer seconds and device metres separately from the timed GPS bounds. A session clock must encompass every fix. Otherwise replay uses the first and last fixes, as for GPX and multi-session files. Elapsed includes pauses. Stationary samples hold position. Between observations the engine interpolates, so the exact location of a pause without fixes is unknown. The first and last positions hold across missing session edges.

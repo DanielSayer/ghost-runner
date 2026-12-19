@@ -1,6 +1,6 @@
 {
   "extends": "expo/tsconfig.base",
-  "include": ["App.tsx", "index.ts", "src", "tests"],
+  "include": ["src", "tests"],
   "compilerOptions": {
     "strict": true,
     "types": ["node", "react"]
