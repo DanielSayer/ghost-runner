@@ -306,3 +306,7 @@ test("restore: bookmark survives legacy refresh", () => {
   const after = restore(refreshed, roundTrip(bookmark([updated, loopOld], 60)));
   assert.equal(after?.pair[0], updated);
 });
+
+test("a recording cannot race itself after restore", () => {
+  assert.equal(restore(all, bookmark([loopMid, loopMid], 5)), undefined);
+});

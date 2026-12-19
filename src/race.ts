@@ -135,6 +135,32 @@ function project(p: Point, expected: number, ghost: Run) {
   }
   return { d, error };
 }
+export function coverageMismatch(you: Run, ghost: Run) {
+  if (metres(you.points[0], ghost.points[0]) > 35)
+    return "Start points are too far apart.";
+  if (
+    metres(
+      you.points[you.points.length - 1],
+      ghost.points[ghost.points.length - 1],
+    ) > 35
+  )
+    return "Finish points are too far apart.";
+  if (
+    Math.min(you.distance, ghost.distance) /
+      Math.max(you.distance, ghost.distance) <
+    0.9
+  )
+    return "GPS distances differ by more than 10%. Check lap counts.";
+  for (const run of [you, ghost]) {
+    if (
+      run.points[0].t > 30 ||
+      run.duration - run.points[run.points.length - 1].t > 30 ||
+      run.points.some((p, i) => i && p.d - run.points[i - 1].d > 250)
+    )
+      return "Too much of the route is missing GPS coverage.";
+  }
+}
+
 export function compare(you: Run, ghost: Run) {
   const n = Math.min(
     2000,
@@ -161,29 +187,8 @@ export function compare(you: Run, ghost: Run) {
     return last;
   });
   function mismatch() {
-    if (metres(you.points[0], ghost.points[0]) > 35)
-      return "Start points are too far apart.";
-    if (
-      metres(
-        you.points[you.points.length - 1],
-        ghost.points[ghost.points.length - 1],
-      ) > 35
-    )
-      return "Finish points are too far apart.";
-    if (
-      Math.min(you.distance, ghost.distance) /
-        Math.max(you.distance, ghost.distance) <
-      0.9
-    )
-      return "GPS distances differ by more than 10%. Check lap counts.";
-    for (const run of [you, ghost]) {
-      if (
-        run.points[0].t > 30 ||
-        run.duration - run.points[run.points.length - 1].t > 30 ||
-        run.points.some((p, i) => i && p.d - run.points[i - 1].d > 250)
-      )
-        return "Too much of the route is missing GPS coverage.";
-    }
+    const reason = coverageMismatch(you, ghost);
+    if (reason) return reason;
     if (
       bad / n >= 0.05 ||
       (longest / n) * Math.max(you.distance, ghost.distance) > 100

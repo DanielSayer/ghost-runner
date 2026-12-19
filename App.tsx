@@ -4,6 +4,7 @@ import {
   ScrollView,
   ActivityIndicator,
   useWindowDimensions,
+  Platform,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -154,10 +155,16 @@ export default function App() {
               paddingBottom: 40,
             }}
           >
-            <Row style={{ paddingVertical: 12 }}>
+            {/* Leave room for Expo Go?s floating tools control. */}
+            <Row
+              style={{
+                paddingVertical: 12,
+                paddingRight: __DEV__ && Platform.OS === "android" ? 54 : 0,
+              }}
+            >
               <Row style={{ gap: 7 }}>
                 <Ghost size={25} strokeWidth={2.5} color={c.you} />
-                <T display size={24}>
+                <T display size={width < 360 ? 20 : 24}>
                   GHOST RUNNER
                 </T>
               </Row>
