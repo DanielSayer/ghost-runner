@@ -26,22 +26,26 @@ function line(distance: number, span: number, step = 10): Fix[] {
 }
 function encode(fixes: Fix[], sessions: Session[]) {
   const e = new Encoder();
-  for (const f of fixes)
-    e.writeMesg({
+  for (const f of fixes) {
+    const record = {
       mesgNum: 20,
       timestamp: new Date((T0 + f.t) * 1000),
       positionLat: 0,
       positionLong: semi(f.d / 111195),
-    });
-  for (const s of sessions)
-    e.writeMesg({
+    };
+    e.writeMesg(record);
+  }
+  for (const s of sessions) {
+    const session = {
       mesgNum: 18,
       timestamp: new Date((T0 + fixes[fixes.length - 1].t) * 1000),
       startTime: new Date((s.start ?? T0) * 1000),
       ...(s.elapsed != null && { totalElapsedTime: s.elapsed }),
       ...(s.timer != null && { totalTimerTime: s.timer }),
       ...(s.distance != null && { totalDistance: s.distance }),
-    });
+    };
+    e.writeMesg(session);
+  }
   return e.close();
 }
 const finish = (run: ReturnType<typeof fit>) =>
