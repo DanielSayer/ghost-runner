@@ -36,3 +36,7 @@ Open **Race analysis** to see where the gap changed most. The summary compares y
 - [TODO](TODO.md)
 
 This is an early Phase 1 build with no location recording, accounts or backend. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections.
+
+## Updating saved runs
+
+Use **Import GPX or FIT** and select the original FIT files again. Identical timed GPS tracks refresh in place. Keep the existing entries until the import completes. The library shows watch distance and timer time separately from GPS distance and elapsed time. Replay includes pauses and uses GPS distance for splits. A GPS time label means session timing was unavailable or inconsistent. These are recording times, not official results.
