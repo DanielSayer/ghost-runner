@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/import";
-import { compare, track, sample } from "../src/race";
+import { compare, track, sample, mergeRuns } from "../src/race";
 const [a, b] = ["a", "b"].map((id) =>
   gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
 );
@@ -58,4 +58,40 @@ test("ghost marker maps back to the aligned position", () => {
     const d = a.distance * f;
     assert.ok(Math.abs(race.courseDistance(race.ghostDistance(d)) - d) < 1);
   }
+});
+
+test("refresh upgrades only identical timed fixes and preserves saved names", () => {
+  const old = { ...a, gpsStart: undefined, gpsEnd: undefined };
+  const updated = track(
+    "renamed",
+    a.points.map((p) => ({ ...p, t: p.t + a.start })),
+    {
+      start: a.start - 1,
+      elapsed: 303,
+      timer: 300,
+    },
+  );
+  const saved = [old, b];
+  const next = mergeRuns(saved, [updated, updated]);
+  assert.equal(next.length, 2);
+  assert.equal(next[0].name, a.name);
+  assert.equal(next[0].duration, 303);
+  assert.equal(next[1], b);
+  assert.equal(old.duration, 300);
+  const changed = {
+    ...updated,
+    points: updated.points.map((p, i) =>
+      i === 2 ? { ...p, lat: p.lat + 0.00001 } : p,
+    ),
+  };
+  assert.equal(mergeRuns(saved, [changed]).length, 3);
+});
+
+test("unobserved session edges are flagged and long tails prevent matching", () => {
+  const extended = track("tail", a.points, {
+    start: 0,
+    elapsed: a.duration + 45,
+  });
+  assert.match(extended.warning ?? "", /GPS gap/);
+  assert.equal(compare(a, extended).matches, false);
 });
