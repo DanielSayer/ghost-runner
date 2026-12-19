@@ -28,6 +28,12 @@ Open **Race analysis** to see where the gap changed most. The summary compares y
 - Swapping you and the ghost keeps the current elapsed time.
 - Playback pauses when the app goes to the background.
 
+## Repeat visits
+
+Open **Runs** to see each course and its personal best. Choose your run, then tap any matching ghost. **Fastest** marks the quickest compatible alternative. **Previous** marks the most recent compatible run before yours. One run can earn both labels.
+
+Reopening the app restores the last valid comparison paused. If either run is missing, the library opens instead. You can select multiple files at once. Each file gets a result, and a bad file leaves valid imports intact. Confirming deletion removes the saved activity and leaves the original file alone.
+
 ## Project guide
 
 - [Architecture and design](docs/ARCHITECTURE.md)

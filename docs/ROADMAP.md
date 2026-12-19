@@ -33,7 +33,7 @@ Done when: a user can import two GPX or FIT files of the same route, fully offli
 
 ## Phase 1.5: replay refinement
 
-[Refinement plan and acceptance checks](PHASE-1-REFINEMENT.md) before Phase 2. Prioritise geographic mapping in Expo Go, trustworthy timing, interactive split analysis and a library that remembers the last race.
+[Refinement plan and acceptance checks](PHASE-1-REFINEMENT.md) before Phase 2. Prioritise geographic mapping in Expo Go, trustworthy timing, interactive split analysis and a library that remembers the last race. The [activity library](ARCHITECTURE.md#repeat-visits) now groups courses, suggests ghosts and restores the last valid comparison paused. Physical phone validation remains open.
 
 ## Phase 2: live racing
 

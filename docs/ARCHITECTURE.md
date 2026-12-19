@@ -13,6 +13,14 @@ One Expo TypeScript app is enough for the import and replay workflow. No server 
 - On native (including Expo Go) a react-native-maps view renders the same points. The runner opts in with a Map / Route switch; Route stays offline and requests no tiles or location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
 - The app contains no demo or sample data. The library starts empty until the runner imports two real runs. GPX files in fixtures/ exist only for automated tests.
 
+## Repeat visits
+
+- src/catalog.ts groups runs that are pairwise compatible under the race.ts checks. Groups and runs appear newest first. All runs tied for the shortest duration in a group of two or more receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.
+- Suggestions span all compatible runs: the fastest other run and the latest run strictly earlier than the selected one. Manual choice and swapping remain.
+- A separate AsyncStorage key, ghost-replay-v1, bookmarks the last pair with a fingerprint of each timed trace and the elapsed time. On launch the pair is validated against the library and restored paused. A stale bookmark (missing or changed run) returns to the library.
+- The ghost-runs-v1 runs key and its format stay unchanged. Failed library reads block writes until a successful retry. Bookmark writes run in order, once per second during playback and on pause or exit to the library. Abrupt termination can lose progress since the last write.
+- Imports report an outcome per file, including duplicates and corrupt files, and keep valid files from a mixed batch. Deletion is an explicit confirmed action.
+
 ## Replay analysis
 
 A final remainder under 50 m joins the preceding kilometre. Split clocks are differences of rounded cumulative boundaries so each column sums to its finish. Changes and highlights use unrounded gaps and may differ by a second from subtracting displayed times.
