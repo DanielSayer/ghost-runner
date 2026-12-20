@@ -28,12 +28,16 @@ export function Progression({ runs }: { runs: Run[] }) {
   const label = `${date(run)}, ${clock(run.duration)}, ${data.tied(run) ? "tied " : ""}rank ${data.rank(run)} of ${runs.length}`;
   return (
     <View style={{ gap: 10 }}>
-      <T display size={26}>
-        Finish progression
-      </T>
-      <T color={c.sub} size={12}>
-        Faster ↑ · Recorded finish times · Tap a point
-      </T>
+      <Row style={{ flexWrap: "wrap", gap: 6 }}>
+        <T display size={26}>
+          Finish times
+        </T>
+        {run !== data.latest && (
+          <T size={13} color={c.you}>
+            {date(run)} · {clock(run.duration)}
+          </T>
+        )}
+      </Row>
       <View
         accessible
         accessibilityRole="adjustable"
@@ -69,8 +73,8 @@ export function Progression({ runs }: { runs: Run[] }) {
       >
         <Svg
           width="100%"
-          height={166}
-          viewBox="0 0 320 166"
+          height={132}
+          viewBox="0 6 320 144"
           preserveAspectRatio="none"
         >
           {[24, 132].map((v, i) => (
@@ -121,11 +125,6 @@ export function Progression({ runs }: { runs: Run[] }) {
           {date(data.latest)}
         </T>
       </Row>
-      <T color={c.you} size={13}>
-        {label}
-        {run === data.latest ? " · Latest" : ""}
-        {Math.round(run.duration) === low ? " · PB" : ""}
-      </T>
     </View>
   );
 }
@@ -169,11 +168,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
       }}
     >
       <T display size={26}>
-        {runs.length === 1 ? "Recorded splits" : "Fastest recorded splits"}
-      </T>
-      <T size={12} color={c.sub}>
-        Same GPS sections for every attempt. Final remainder included. Splits
-        with GPS gaps over 10s are excluded from bests.
+        {runs.length === 1 ? "Splits" : "Best splits"}
       </T>
       {!rows ? (
         <T color={c.sub}>Calculating recorded splits…</T>
@@ -185,36 +180,46 @@ export function BestSplits({ runs }: { runs: Run[] }) {
             : undefined;
           const owners = eligible.filter((s) => s.seconds === best);
           return (
-            <View
+            <Row
               key={i}
               style={{
                 borderTopWidth: 1,
                 borderColor: c.line,
                 paddingTop: 10,
-                gap: 4,
+                gap: 8,
+                flexWrap: "wrap",
               }}
             >
-              <Row style={{ gap: 12, flexWrap: "wrap" }}>
-                <T>
-                  {(section.from / 1000).toFixed(0)}–
-                  {(section.to / 1000).toFixed(2)} km
-                </T>
-                <T display color={c.you} size={26}>
-                  {best === undefined ? "—" : clock(best)}
-                </T>
-              </Row>
-              <T color={c.sub} size={12}>
-                {owners.length
-                  ? `${date(owners[0].run)}${owners.length > 1 ? ` · Tied across ${owners.length} attempts` : ""}`
-                  : "No gap-free recording for this section"}
+              <T size={13} style={{ minWidth: 82 }}>
+                {section.from / 1000}–{Number((section.to / 1000).toFixed(2))}{" "}
+                km
               </T>
-            </View>
+              <T
+                size={12}
+                style={{ flex: 1, textAlign: "center" }}
+                color={c.sub}
+              >
+                {owners.length
+                  ? date(owners[0].run) + (owners.length > 1 ? " · Tied" : "")
+                  : "GPS gap"}
+              </T>
+              <T
+                display
+                size={24}
+                style={{ minWidth: 60, textAlign: "right" }}
+                color={c.you}
+              >
+                {best === undefined ? "—" : clock(best)}
+              </T>
+            </Row>
           );
         })
       )}
-      <T size={11} color={c.sub}>
-        Each section may come from a different attempt.
-      </T>
+      {rows?.some((row) => row.some((split) => split.gap)) && (
+        <T size={12} color={c.sub}>
+          GPS gaps over 10s excluded.
+        </T>
+      )}
     </View>
   );
 }

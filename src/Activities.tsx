@@ -190,12 +190,12 @@ export function Activities({
                             )}
                             <T color={c.sub} size={12}>
                               {onlyCourse
-                                ? `${stats.tied(r) ? "Tied " : ""}#${stats.rank(r)} of ${members.length} · `
-                                : ""}
-                              {(r.distance / 1000).toFixed(2)} km GPS ·{" "}
-                              {r.watchTime ? "Elapsed" : "GPS time"}
+                                ? `${stats.tied(r) ? "Tied " : ""}#${stats.rank(r)}${pb ? " · PB" : ""}`
+                                : `${(r.distance / 1000).toFixed(2)} km GPS`}{" "}
+                              · {r.watchTime ? "Elapsed" : "GPS time"}
                             </T>
-                            {r.session &&
+                            {!onlyCourse &&
+                            r.session &&
                             (r.session.distance || r.session.timer) ? (
                               <T color={c.sub} size={12}>
                                 {[
@@ -209,7 +209,7 @@ export function Activities({
                                   .join(" · ")}
                               </T>
                             ) : null}
-                            {r.gpsStart == null && (
+                            {!onlyCourse && r.gpsStart == null && (
                               <T color={c.sub} size={12}>
                                 Import the original again to refresh watch
                                 totals.
@@ -221,7 +221,7 @@ export function Activities({
                               </T>
                             )}
 
-                            {pb && (
+                            {!onlyCourse && pb && (
                               <Row
                                 style={{
                                   justifyContent: "flex-start",
