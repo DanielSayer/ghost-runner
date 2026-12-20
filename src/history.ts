@@ -73,6 +73,15 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
     entry.members = [...new Set([...entry.members, ...members])];
     return { ...g, id: entry.id, name: entry.name || entry.fallback };
   });
+  // A regrouped attempt belongs to exactly one active record. Retain only
+  // deleted fingerprints elsewhere, so a split cannot reclaim another name.
+  const owners = new Map(
+    resolved.flatMap((g) => g.runs.map((r) => [identity(r), g.id] as const)),
+  );
+  for (const entry of next)
+    entry.members = entry.members.filter(
+      (m) => !owners.has(m) || owners.get(m) === entry.id,
+    );
   return { records: next, groups: resolved };
 }
 export function statistics(runs: Run[]) {
@@ -81,13 +90,19 @@ export function statistics(runs: Run[]) {
   );
   const latest = chronological[chronological.length - 1];
   const best = Math.min(...runs.map((r) => Math.round(r.duration)));
-  const rank = (run: Run) =>
-    1 +
-    runs.filter((r) => Math.round(r.duration) < Math.round(run.duration))
-      .length;
-  const tied = (run: Run) =>
-    runs.filter((r) => Math.round(r.duration) === Math.round(run.duration))
-      .length > 1;
+  const counts = new Map<number, number>();
+  for (const r of runs) {
+    const t = Math.round(r.duration);
+    counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  const ranks = new Map<number, number>();
+  let position = 1;
+  for (const t of [...counts.keys()].sort((a, b) => a - b)) {
+    ranks.set(t, position);
+    position += counts.get(t)!;
+  }
+  const rank = (run: Run) => ranks.get(Math.round(run.duration))!;
+  const tied = (run: Run) => counts.get(Math.round(run.duration))! > 1;
   return {
     chronological,
     latest,

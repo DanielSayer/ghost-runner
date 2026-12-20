@@ -86,3 +86,47 @@ test("invalid course metadata is rejected instead of overwritten", () => {
   for (const raw of ["{}", "null", '[{"id":"x"}]'])
     assert.throws(() => decodeCourses(raw));
 });
+
+test("regrouping assigns a name once and remains stable on subsequent loads", () => {
+  const a = run(0),
+    b = run(1, 600, 1);
+  const initial = reconcile([a], []);
+  initial.records[0].name = "Original course";
+  const both = reconcile([b], []);
+  // Simulate a prior grouping whose members now separate after a refresh.
+  initial.records[0].members.push(...both.records[0].members);
+  const split = reconcile([a, b], initial.records);
+  const again = reconcile([b, a], decodeCourses(JSON.stringify(split.records)));
+  assert.deepEqual(
+    again.groups.map((g) => [g.id, g.name]),
+    split.groups.map((g) => [g.id, g.name]),
+  );
+  assert.equal(
+    again.groups.filter((g) => g.name === "Original course").length,
+    1,
+  );
+  assert.equal(
+    new Set(again.records.flatMap((r) => r.members)).size,
+    again.records.flatMap((r) => r.members).length,
+  );
+});
+
+test("aligned splits compare GPS sections when recorded route distances differ", () => {
+  const a = run(0),
+    raw = run(1, 630);
+  const b = track(
+    "synthetic variation",
+    raw.points.map((p) => ({
+      lat: p.lat,
+      lon: p.lon * 1.005,
+      t: raw.start + p.t,
+    })),
+  );
+  const splits = recordedSplits(a, b);
+  assert.ok(splits.length > 1);
+  assert.equal(splits.at(-1)?.to, a.distance);
+  assert.equal(
+    splits.reduce((sum, s) => sum + s.seconds, 0),
+    Math.round(b.duration),
+  );
+});

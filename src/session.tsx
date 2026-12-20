@@ -5,21 +5,27 @@ import {
   useState,
   useRef,
   useCallback,
+  useMemo,
   ReactNode,
 } from "react";
 import { router } from "expo-router";
 import { Run } from "./race";
 import { batch, bookmark, restore, Pair, Outcome } from "./catalog";
+import { CourseRecord, reconcile } from "./history";
 import {
   pick,
   readRuns,
   saveRuns,
   readBookmark,
   saveBookmark,
+  readCourses,
+  saveCourses,
 } from "./library";
 import { Button, T, useTheme } from "./theme";
 
 function useLibrary() {
+  const [records, setRecords] = useState<CourseRecord[]>([]);
+  const [courseId, setCourseId] = useState<string>();
   const [runs, store] = useState<Run[]>([]),
     [initialTime, setInitialTime] = useState(0),
     [pair, select] = useState<[Run, Run]>(),
@@ -30,6 +36,10 @@ function useLibrary() {
     [unsaved, warn] = useState(false);
   const elapsed = useRef(0),
     lastWrite = useRef(0);
+  const groups = useMemo(
+    () => reconcile(runs, records).groups,
+    [runs, records],
+  );
   const persist = useCallback((current?: Pair) => {
     lastWrite.current = Date.now();
     void saveBookmark(
@@ -50,6 +60,9 @@ function useLibrary() {
     () =>
       readRuns()
         .then(async (saved) => {
+          const history = reconcile(saved, await readCourses());
+          await saveCourses(history.records);
+          setRecords(history.records);
           try {
             const value = await readBookmark();
             const resume = restore(saved, value);
@@ -92,7 +105,10 @@ function useLibrary() {
         : batch(runs, files);
       if (next !== runs) {
         try {
+          const history = reconcile(next, records);
+          await saveCourses(history.records);
           await saveRuns(next);
+          setRecords(history.records);
         } catch {
           report(
             results.map((o) =>
@@ -121,6 +137,28 @@ function useLibrary() {
   }
 
   return {
+    groups,
+    courseId,
+    openCourse: (id: string) => {
+      setCourseId(id);
+      router.push("/course");
+    },
+    rename: async (id: string, name: string) => {
+      if (busy || failed) return false;
+      wait(true);
+      try {
+        const next = records.map((r) =>
+          r.id === id ? { ...r, name: name.trim().slice(0, 40) } : r,
+        );
+        await saveCourses(next);
+        setRecords(next);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        wait(false);
+      }
+    },
     runs,
     initialTime,
     pair,

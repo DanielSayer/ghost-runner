@@ -35,6 +35,10 @@ Done when: a user can import two GPX or FIT files of the same route, fully offli
 
 [Refinement plan and acceptance checks](PHASE-1-REFINEMENT.md). Prioritise geographic mapping in Expo Go, trustworthy timing, interactive split analysis and a library that remembers the last race. The [activity library](ARCHITECTURE.md#repeat-visits) now groups courses, suggests ghosts and restores the last valid comparison paused. Physical phone validation remains open.
 
+## Course History milestone
+
+Implemented: local course names with stable identity, PB/average/latest times and tied ranks, a finish progression chart, aligned fastest recorded splits and all attempts linked to existing comparison and replay. Engine regressions, lint, TypeScript and Android bundling pass. Native UI validation remains open: the Pixel 9 Pro emulator reported offline after ADB recovery; physical phones and iOS were not tested.
+
 ## Phase 2: live racing (deferred)
 
 The standalone [live engine](../src/live.ts) and [recording simulator](../scripts/simulate.ts) support offline development. Keep live racing as a future option. Revisit GPS integration, audio cues and the live race screen when there is a clear need to race during a run. Finishing replay refinement does not automatically start this work.

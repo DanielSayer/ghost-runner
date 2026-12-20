@@ -25,11 +25,20 @@ Call `finish(elapsed)` only on an explicit finish signal. It returns null unless
 
 ## Repeat visits
 
-- src/catalog.ts groups runs that are pairwise compatible under the race.ts checks. Groups and runs appear newest first. All runs tied for the shortest duration in a group of two or more receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.
+- src/catalog.ts groups runs that are pairwise compatible under the race.ts checks. Groups and runs appear newest first. All runs tied for the shortest displayed finish receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.
 - Suggestions span all compatible runs: the fastest other run and the latest run strictly earlier than the selected one. Manual choice and swapping remain.
 - A separate AsyncStorage key, ghost-replay-v1, bookmarks the last pair with a fingerprint of each timed trace and the elapsed time. On launch the pair is validated against the library and restored paused. A stale bookmark (missing or changed run) returns to the library.
 - The ghost-runs-v1 runs key and its format stay unchanged. Failed library reads block writes until a successful retry. Bookmark writes run in order, once per second during playback and on pause or exit to the library. Abrupt termination can lose progress since the last write.
 - Imports report an outcome per file, including duplicates and corrupt files, and keep valid files from a mixed batch. Deletion is an explicit confirmed action.
+
+## Course history
+
+- `src/history.ts` reconciles the automatic pairwise groups with `ghost-courses-v1` metadata. IDs and names follow timed-trace fingerprints rather than display order. Largest overlap wins when groups change; ties favour the earlier metadata record. Each active fingerprint belongs to one record. Historical fingerprints and names remain locally after deletion so an original re-import can restore its name; no coordinates are duplicated into this key. Clearing app data removes both runs and metadata.
+- Metadata is saved before a changed run library, so deleting a course anchor cannot lose its name. Failed reads block changes; failed writes keep the visible library and names unchanged. The original run and replay keys remain intact.
+- The library opens `src/app/course.tsx` through a session-held course ID; no names, GPS data or fingerprints enter route URLs. Library, history, comparison and replay resolve names from the same session groups.
+- PB and competition ranks use rounded finish seconds (1, tied 1, 3). Average is the arithmetic mean of all saved elapsed/GPS finish times. The progression chart uses actual recording dates, supports touch selection and accessible increment/decrement actions.
+- Best splits align every attempt to the oldest currently saved reference trace using replay projection. They share kilometre boundaries and the existing 50 m remainder rule, and rounded boundary differences sum to each recorded finish. Gaps over 10 seconds exclude the affected section from bests. Changing the oldest saved trace may slightly change the common GPS boundaries. Each winning section shows its source date and ties.
+- Split calculation is deferred one attempt per animation frame and caches compact results by reference and attempt. History draws no map and makes no network or location requests.
 
 ## Replay analysis
 

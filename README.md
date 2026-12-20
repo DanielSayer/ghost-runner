@@ -36,7 +36,11 @@ Open **Race analysis** to see where the gap changed most. The summary compares y
 
 ## Repeat visits
 
-Tap a run to open **Compare run**. The fastest compatible ghost is selected. Pick another ghost if you prefer, then tap **Start replay**. Use the **Runs** arrow to return to the library. **Fastest** marks the quickest compatible alternative. **Previous** marks the most recent compatible run before yours. One run can earn both labels.
+Tap a course heading to open **Course History** and rename it with the pencil. Names stay on this device and follow the saved course across imports, reordering and deleting individual attempts. The library shows the three newest attempts; history shows them all. Tap any attempt to choose any compatible ghost using the existing comparison picker.
+
+History shows personal best, arithmetic average, latest rank (including ties), finish times plotted by recording date and fastest recorded splits over shared GPS sections. Times and ranks use rounded seconds. Recording times include pauses when available and are not official results. Splits with observation gaps over 10 seconds cannot establish a recorded best. A single attempt shows its stats and splits with an invitation to import another.
+
+Tap a run to open **Compare run**. The fastest compatible ghost is selected. Pick another ghost if you prefer, then tap **Start replay**. Use **Back** to return to the screen you opened it from. **Fastest** marks the quickest compatible alternative. **Previous** marks the most recent compatible run before yours. One run can earn both labels.
 
 Reopening the app restores the last valid comparison paused. If either run is missing, the library opens instead. You can select multiple files at once. Each file gets a result, and a bad file leaves valid imports intact. Swipe left on a run to reveal **Delete**, or open the comparison sheet for the same action. Confirming deletion removes the saved activity and leaves the original file alone.
 

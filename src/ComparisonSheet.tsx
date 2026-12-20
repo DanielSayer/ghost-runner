@@ -12,6 +12,7 @@ import { ArrowRight, Check, Ghost, X } from "lucide-react-native";
 import { Run, clock } from "./race";
 import { mismatch, suggestions } from "./catalog";
 import { Row, T, Button, useTheme } from "./theme";
+import { useSession } from "./session";
 
 import { date, runLabel } from "./runLabel";
 function Summary({ run }: { run: Run }) {
@@ -53,6 +54,8 @@ export function ComparisonSheet({
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets();
+  const { groups } = useSession();
+  const courseName = groups.find((g) => g.runs.includes(you))?.name;
   const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
   const [ghost, choose] = useState(fastest);
@@ -104,6 +107,11 @@ export function ComparisonSheet({
             style={{ flexShrink: 1 }}
             contentContainerStyle={{ paddingBottom: 12 }}
           >
+            {!!courseName && (
+              <T color={c.sub} style={{ marginBottom: 12 }}>
+                {courseName}
+              </T>
+            )}
             {!confirm && (
               <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
                 YOU
