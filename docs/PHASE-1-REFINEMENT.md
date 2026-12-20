@@ -1,6 +1,6 @@
 # Phase 1.5 — Replay refinement
 
-**In progress before live racing.** A runner can open two past runs, recognise the course and find the exact stretch where the race changed. The comparison should be useful even if we never record a live run.
+**In progress.** A runner can open two past runs, recognise the course and find the exact stretch where the race changed. The comparison should be useful even if we never record a live run.
 
 ## 1. Make the course recognisable
 
@@ -44,8 +44,8 @@ Native builds, including Expo Go, use [react-native-maps](https://docs.expo.dev/
 
 **Verified in Expo Go on the Pixel 9 Pro emulator.** Two real FIT recordings grouped together. Swapping and relaunching preserved the paused position. With isolated storage, deleting a run returned to the library after relaunch. A single batch restored the missing run, detected the duplicate and rejected a malformed GPX. The replacement comparison opened successfully. Storage failures and legacy metadata refresh have automated coverage.
 
-## Phase 2 entry criteria
+## Replay acceptance criteria
 
-Complete the four checks above, pass TypeScript and regression tests, and run a full replay on a physical phone to assess motion and responsiveness. Record any untested platforms. Review the result before starting live GPS work.
+Complete the four checks above, pass TypeScript and regression tests, and run a full replay on a physical phone to assess motion and responsiveness. Record any untested platforms.
 
 Defer cinematic 3D terrain, offline tile downloads, social features and watch integrations. Share-sheet import, extra sensor metrics and partial-course racing remain separate backlog candidates. Revisit the map renderer if the Expo Go experiment exposes a concrete limitation.

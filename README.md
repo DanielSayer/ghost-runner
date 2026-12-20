@@ -14,7 +14,7 @@ Scripts: `npm run check` (TypeScript), `npm test` (engine and parser tests), `np
 
 Run `npm run simulate -- fixtures/loop-run-a.gpx fixtures/loop-run-b.gpx` or supply two local GPX or FIT paths for the same course. The command streams each recording against the other, one fix at a time. It reports suppressed readings and absolute time-gap differences from completed replay. Both engines share projection geometry, so agreement measures consistency and cannot establish real GPS accuracy.
 
-The engine is available in [src/live.ts](src/live.ts). Phone GPS, audio and a live race screen are still future work. See [live tracking](docs/ARCHITECTURE.md#live-tracking) for the input contract and limitations.
+The engine is available in [src/live.ts](src/live.ts). [Live racing is deferred](docs/ROADMAP.md#phase-2-live-racing-deferred) while we focus on comparing and replaying saved runs. See [live tracking](docs/ARCHITECTURE.md#live-tracking) for the input contract and limitations.
 
 ## Course view
 
