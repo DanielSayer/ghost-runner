@@ -1,0 +1,140 @@
+import { courses, identity } from "./catalog";
+import { analyse } from "./analysis";
+import { Run, compare, sample } from "./race";
+
+export type CourseRecord = {
+  id: string;
+  name: string;
+  members: string[];
+  fallback: string;
+};
+export function decodeCourses(raw: string | null): CourseRecord[] {
+  if (raw === null) return [];
+  const value = JSON.parse(raw);
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (r) =>
+        r &&
+        typeof r.id === "string" &&
+        typeof r.name === "string" &&
+        typeof r.fallback === "string" &&
+        Array.isArray(r.members) &&
+        r.members.every((m: unknown) => typeof m === "string"),
+    ) ||
+    new Set(value.map((r) => r.id)).size !== value.length
+  )
+    throw Error("Unreadable saved courses");
+  return value;
+}
+
+// Membership fingerprints survive metadata refresh. Keep historical membership,
+// including deleted attempts, so deleting an anchor never changes a course name.
+export function reconcile(runs: Run[], records: CourseRecord[]) {
+  const groups = courses(runs);
+  const next = records.map((r) => ({ ...r, members: [...r.members] }));
+  const assigned = new Map<number, number>();
+  const used = new Set<number>();
+  const candidates = groups
+    .flatMap((g, group) =>
+      next.map((r, record) => ({
+        group,
+        record,
+        overlap: g.runs.filter((run) => r.members.includes(identity(run)))
+          .length,
+      })),
+    )
+    .filter((c) => c.overlap > 0)
+    .sort(
+      (a, b) =>
+        b.overlap - a.overlap || a.record - b.record || a.group - b.group,
+    );
+  for (const c of candidates)
+    if (!assigned.has(c.group) && !used.has(c.record)) {
+      assigned.set(c.group, c.record);
+      used.add(c.record);
+    }
+  const resolved = groups.map((g, index) => {
+    let record = assigned.get(index);
+    const members = g.runs.map(identity);
+    if (record === undefined) {
+      const anchor = [...members].sort()[0];
+      let id = `course:${anchor}`;
+      while (next.some((r) => r.id === id)) id += ":new";
+      record = next.length;
+      next.push({
+        id,
+        name: "",
+        members: [],
+        fallback: `${(g.runs[g.runs.length - 1].distance / 1000).toFixed(2)} km course`,
+      });
+    }
+    const entry = next[record];
+    entry.members = [...new Set([...entry.members, ...members])];
+    return { ...g, id: entry.id, name: entry.name || entry.fallback };
+  });
+  return { records: next, groups: resolved };
+}
+export function statistics(runs: Run[]) {
+  const chronological = [...runs].sort(
+    (a, b) => a.start - b.start || identity(a).localeCompare(identity(b)),
+  );
+  const latest = chronological[chronological.length - 1];
+  const best = Math.min(...runs.map((r) => Math.round(r.duration)));
+  const rank = (run: Run) =>
+    1 +
+    runs.filter((r) => Math.round(r.duration) < Math.round(run.duration))
+      .length;
+  const tied = (run: Run) =>
+    runs.filter((r) => Math.round(r.duration) === Math.round(run.duration))
+      .length > 1;
+  return {
+    chronological,
+    latest,
+    best,
+    average: runs.reduce((sum, r) => sum + r.duration, 0) / runs.length,
+    rank,
+    tied,
+  };
+}
+
+const splitCache = new WeakMap<
+  Run,
+  WeakMap<Run, ReturnType<typeof alignedSplits>>
+>();
+function alignedSplits(reference: Run, run: Run) {
+  const alignment = reference === run ? undefined : compare(reference, run);
+  if (alignment && !alignment.matches) return [];
+  return analyse(reference, () => 0).splits.map((s) => {
+    const from = alignment ? alignment.ghostDistance(s.from) : s.from;
+    const to = alignment ? alignment.ghostDistance(s.to) : s.to;
+    const start = sample(run, "d", from).t,
+      end = sample(run, "d", to).t;
+    // A missing observation cannot establish a best recorded section.
+    const gap =
+      run.points.some(
+        (p, i) =>
+          i > 0 &&
+          p.t - run.points[i - 1].t > 10 &&
+          p.t > start &&
+          run.points[i - 1].t < end,
+      ) ||
+      (start === 0 && run.points[0].t > 10) ||
+      (end === run.duration &&
+        run.duration - run.points[run.points.length - 1].t > 10);
+    return {
+      from: s.from,
+      to: s.to,
+      seconds: Math.round(end) - Math.round(start),
+      run,
+      gap,
+    };
+  });
+}
+export function recordedSplits(reference: Run, run: Run) {
+  let row = splitCache.get(reference);
+  if (!row) splitCache.set(reference, (row = new WeakMap()));
+  let result = row.get(run);
+  if (!result) row.set(run, (result = alignedSplits(reference, run)));
+  return result;
+}

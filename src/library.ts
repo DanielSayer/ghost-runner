@@ -5,9 +5,16 @@ import { Platform } from "react-native";
 import { fit, gpx } from "./import";
 import { Run } from "./race";
 import { bookmark, decodeRuns, orderedWriter, Picked } from "./catalog";
+import { CourseRecord, decodeCourses } from "./history";
 
 const key = "ghost-runs-v1";
 const replay = "ghost-replay-v1";
+export async function readCourses() {
+  return decodeCourses(await Storage.getItem("ghost-courses-v1"));
+}
+export async function saveCourses(records: CourseRecord[]) {
+  await Storage.setItem("ghost-courses-v1", JSON.stringify(records));
+}
 export async function readRuns() {
   return decodeRuns(await Storage.getItem(key));
 }

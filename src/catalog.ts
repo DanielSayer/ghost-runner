@@ -46,7 +46,7 @@ export function suggestions(you: Run, runs: Run[]) {
 }
 
 const fingerprints = new WeakMap<Run, string>();
-function identity(run: Run) {
+export function identity(run: Run) {
   let id = fingerprints.get(run);
   if (id) return id;
   // Use absolute fix times so refreshing a legacy run keeps its bookmark.
