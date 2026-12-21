@@ -4,8 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { createMcp, reconnect, unavailable } from "./corosMcp";
 import { ProviderError, type ActivityProvider } from "./activityProvider";
 
-const port = 48965;
-const redirectUri = "http://127.0.0.1:" + port + "/coros";
+import { callback, port, redirectUri, finish } from "./corosCallback";
 const scopes = ["openid", "mcp.tools", "offline_access"];
 const key = "coros.session.v1";
 type Client = { issuer: string; clientId: string };
@@ -90,8 +89,7 @@ async function authorise(client: Client) {
   const url = await request.makeAuthUrlAsync({
     authorizationEndpoint: client.issuer + "/oauth2/authorize",
   });
-  const finish = "ghost-runner://import";
-  let code: string | undefined;
+  let result: ReturnType<typeof callback>;
   const server = tcp.createServer((socket) => {
     let buffer = "";
     socket.on("error", () => socket.destroy());
@@ -100,17 +98,12 @@ async function authorise(client: Client) {
       buffer += chunk.toString();
       if (buffer.length > 8192) return socket.destroy();
       if (!buffer.includes("\r\n")) return;
-      const path = /^GET (\/coros\?[^ ]+) HTTP\/1\.[01]\r\n/.exec(buffer)?.[1];
-      if (!path)
-        return socket.end(
-          "HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n",
-        );
-      const callback = new URL(path, redirectUri);
-      if (callback.searchParams.get("state") !== request.state || code)
+      const response = callback(buffer, request.state);
+      if (!response || result)
         return socket.end(
           "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n",
         );
-      code = callback.searchParams.get("code") ?? undefined;
+      result = response;
       socket.end(
         "HTTP/1.1 302 Found\r\nLocation: " +
           finish +
@@ -145,10 +138,14 @@ async function authorise(client: Client) {
     } finally {
       clearTimeout(timer);
     }
-    if (!code || !request.codeVerifier) return false;
+    if (result?.denied)
+      throw new ProviderError(
+        "COROS access was declined. You can still choose files.",
+      );
+    if (!result || !request.codeVerifier) return false;
     await exchange(client, {
       grant_type: "authorization_code",
-      code,
+      code: result.code,
       code_verifier: request.codeVerifier,
       redirect_uri: redirectUri,
     });

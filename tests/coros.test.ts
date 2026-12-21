@@ -1,8 +1,70 @@
 import { test } from "node:test";
+import { Encoder } from "@garmin/fitsdk";
+import { callback } from "../src/corosCallback";
+import { batch, courses } from "../src/catalog";
 import assert from "node:assert/strict";
 import { activities, createMcp, recording } from "../src/corosMcp";
 import { selectedSources } from "../src/activityProvider";
 import { readSources } from "../src/importFiles";
+
+test("authorisation accepts only a single matching state on the callback path", () => {
+  const read = (path: string) =>
+    callback("GET " + path + " HTTP/1.1\r\n", "expected");
+  assert.equal(read("/coros?state=foreign&code=abc"), undefined);
+  assert.equal(read("/other?state=expected&code=abc"), undefined);
+  assert.equal(read("/coros?state=expected&state=foreign&code=abc"), undefined);
+  assert.deepEqual(read("/coros?state=expected&error=access_denied"), {
+    denied: true,
+  });
+  assert.deepEqual(read("/coros?state=expected&code=a%2Bb"), {
+    denied: false,
+    code: "a+b",
+  });
+});
+
+test("selected FIT resources become replayable runs and duplicate imports are skipped", async () => {
+  const provider = {
+    name: "COROS",
+    connect: async () => true,
+    connected: async () => true,
+    disconnect: async () => {},
+    list: async () => [],
+    async recording(activity: { id: string }) {
+      const encoder = new Encoder();
+      for (let i = 0; i < 100; i++) {
+        const record = {
+          mesgNum: 20,
+          timestamp: new Date(
+            1700000000000 + Number(activity.id) * 86400000 + i * 5000,
+          ),
+          positionLat: 0,
+          positionLong: i * 1500,
+        };
+        encoder.writeMesg(record);
+      }
+      return recording({
+        content: [
+          {
+            type: "resource",
+            resource: { blob: Buffer.from(encoder.close()).toString("base64") },
+          },
+        ],
+      });
+    },
+  };
+  const runs = [1, 2].map((n) => ({
+    id: String(n),
+    date: "2026-01-0" + n,
+    description: "Run",
+  }));
+  const files = await readSources(selectedSources(provider, runs));
+  const first = batch([], files);
+  assert.equal(courses(first.runs)[0].runs.length, 2);
+  assert.deepEqual(
+    batch(first.runs, files).outcomes.map((o) => o.status),
+    ["Already saved", "Already saved"],
+  );
+});
 
 const sample =
   "Sport Records — 2026-01-01 to 2026-01-07 (1 records)\n========================\n\n1. Outdoor Run — 2026-01-02\n   Location: Sample\n   Time Window: startTimestamp=123 | endTimestamp=456\n   Duration: 0:24:00 | Distance: 5.00 km\n   LabelId: 987654321011121314 | SportType: 100";
