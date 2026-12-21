@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { track, compare } from "../src/race";
+import { granular, stretch, changeLabel, preciseTime } from "../src/stretch";
+const make = (distances: number[], times: number[]) =>
+  track(
+    "synthetic",
+    distances.map((d, i) => ({ lat: 0, lon: d / 111195, t: times[i] })),
+  );
+test("fine splits retain every final metre, including short tracks", () => {
+  const run = make([0, 1040], [0, 300]);
+  for (const length of [100, 250, 500, 1000]) {
+    const a = granular(run, (d) => -d / 100, length);
+    assert.equal(a.splits.length, Math.ceil(run.distance / length));
+    assert.equal(a.splits.at(-1)!.to, run.distance);
+    assert.ok(Math.abs(a.splits.reduce((s, x) => s + x.gain, 0) + 10.4) < 1e-6);
+  }
+  assert.equal(granular(make([0, 70], [0, 30]), () => 0).splits.length, 1);
+});
+test("rolling loss spans a split boundary, ties choose earliest window", () => {
+  const run = make([0, 750, 1250, 2500], [0, 225, 400, 800]);
+  const gap = (d: number) => (d <= 750 ? 0 : d < 1250 ? -(d - 750) / 10 : -50);
+  const a = granular(run, gap, 1000, [0, 750, 1250, 2500]);
+  assert.equal(a.worst!.from, 250);
+  assert.equal(a.worst!.gain, -50);
+  assert.ok(a.splits.every((s) => s.gain > -50));
+  assert.equal(granular(run, () => 0).worst, undefined);
+  assert.equal(granular(run, (d) => d / 100).worst, undefined);
+});
+test("custom reversed/clamped endpoints, fractions and cumulative lead", () => {
+  const run = make([0, 2000], [0, 600]);
+  const s = stretch(run, (d) => 20 - d / 100, 1000, 500);
+  assert.equal(s.from, 500);
+  assert.equal(s.to, 1000);
+  assert.equal(s.before, 15);
+  assert.equal(s.after, 10);
+  assert.equal(s.gain, -5);
+  assert.equal(s.elapsed, 150);
+  assert.equal(s.ghost, 145);
+  assert.equal(stretch(run, () => 0, -10, 99999).to, run.distance);
+  assert.equal(changeLabel(-0.04), "Level");
+  assert.equal(changeLabel(-0.14), "0.1s lost");
+  assert.equal(preciseTime(59.96), "1:00.0");
+});
+test("aligned timing knots find extrema and swaps reverse changes", () => {
+  const a = make([0, 750, 1250, 2500], [0, 225, 425, 800]);
+  const b = make([0, 750, 1250, 2500], [0, 225, 375, 750]);
+  const ab = compare(a, b),
+    ba = compare(b, a);
+  const x = granular(a, ab.gap, 1000, ab.analysisKnots());
+  assert.ok(Math.abs(x.worst!.gain + 50) < 0.01);
+  assert.ok(
+    Math.abs(
+      stretch(a, ab.gap, 750, 1250).gain + stretch(b, ba.gap, 750, 1250).gain,
+    ) < 0.01,
+  );
+});

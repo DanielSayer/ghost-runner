@@ -230,7 +230,12 @@ export function compare(you: Run, ghost: Run) {
       (you.distance * (l + (d - aligned[l]) / (aligned[r] - aligned[l]))) / n
     );
   }
-  return { matches, reason, ghostDistance, courseDistance, gap };
+  const analysisKnots = () => [
+    ...you.points.map((p) => p.d),
+    ...ghost.points.map((p) => courseDistance(p.d)),
+    ...aligned.map((_, i) => (you.distance * i) / n),
+  ];
+  return { matches, reason, ghostDistance, courseDistance, gap, analysisKnots };
 }
 export function clock(t: number) {
   const s = Math.round(t);
