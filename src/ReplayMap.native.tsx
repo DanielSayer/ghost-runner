@@ -282,7 +282,10 @@ export function ReplayMap({
   const network = useNetInfo(),
     offline =
       network.isConnected === false || network.isInternetReachable === false;
-  const visible = !offline && !failed;
+  // The standalone Android preview has no Google Maps API key.
+  const diagramOnly =
+    Platform.OS === "android" && process.env.EXPO_PUBLIC_ROUTE_DIAGRAM === "1";
+  const visible = !diagramOnly && !offline && !failed;
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
   const body = (
@@ -361,16 +364,18 @@ export function ReplayMap({
           <View style={{ aspectRatio: 360 / 232, width: "100%" }}>
             <Course {...positions} />
           </View>
-          <Row style={{ paddingHorizontal: 16, minHeight: 44 }}>
-            <T size={12} color={c.sub} style={{ flex: 1 }}>
-              {offline ? "Showing route offline" : "Map unavailable"}
-            </T>
-            {!offline && (
-              <Button label="Retry map" press={() => fail(false)}>
-                <T color={c.you}>Retry map</T>
-              </Button>
-            )}
-          </Row>
+          {!diagramOnly && (
+            <Row style={{ paddingHorizontal: 16, minHeight: 44 }}>
+              <T size={12} color={c.sub} style={{ flex: 1 }}>
+                {offline ? "Showing route offline" : "Map unavailable"}
+              </T>
+              {!offline && (
+                <Button label="Retry map" press={() => fail(false)}>
+                  <T color={c.you}>Retry map</T>
+                </Button>
+              )}
+            </Row>
+          )}
         </>
       )}
       {children}

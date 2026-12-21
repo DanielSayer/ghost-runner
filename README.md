@@ -4,6 +4,8 @@ Replay two of your runs on the same course. On first launch the library is empty
 
 ## Get started
 
+For a standalone Android install, sign in to Expo and link this checkout to your Expo project. Run `npx eas-cli build --platform android --profile preview` and open the resulting APK link on your phone. This build runs without Metro and uses the route diagram because it has no Google Maps key.
+
 Use a recent Node.js version and npm. Run `npm ci`, then `npm start` for Expo or `npm run web` for a browser. Android and iOS use the same TypeScript sources. Imported runs are stored locally on the device and are cleared with app data.
 
 The GPX files in [fixtures](fixtures/README.md) are synthetic inputs for automated tests only. They are not offered in the app.

@@ -1,5 +1,12 @@
 {
   "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "env": { "EXPO_PUBLIC_ROUTE_DIAGRAM": "1" }
+      }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal"
