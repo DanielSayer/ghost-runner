@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
 import { View, ScrollView, Pressable } from "react-native";
 import {
   ChartNoAxesColumn,
+  TriangleAlert,
   ChevronRight,
   Trash2,
   Trophy,
@@ -107,25 +108,23 @@ export function Activities({
       {groups.map(({ runs: members, id, name }) => {
         const stats = statistics(members);
         return (
-          <View key={id} style={{ marginTop: 24, gap: 12 }}>
+          <View key={id} style={{ marginTop: 18, gap: 4 }}>
             {!onlyCourse && (
               <Button
                 label={`${name}, ${members.length} attempts, open course history`}
                 press={() => openCourse(id)}
-                style={{ alignItems: "stretch", minHeight: 56 }}
+                style={{ alignItems: "stretch", minHeight: 48 }}
               >
                 <Row style={{ gap: 12 }}>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <T display size={26}>
-                      {name}
+                  <T display size={26} style={{ flex: 1 }}>
+                    {name}
+                  </T>
+                  <Row style={{ gap: 4 }}>
+                    <T size={13} color={c.you}>
+                      History ({members.length})
                     </T>
-                    <T color={c.sub} size={13}>
-                      {members.length}{" "}
-                      {members.length === 1 ? "attempt" : "attempts"} · PB{" "}
-                      {clock(stats.best)} · Course history
-                    </T>
-                  </View>
-                  <ChevronRight size={22} color={c.you} />
+                    <ChevronRight size={16} color={c.you} />
+                  </Row>
                 </Row>
               </Button>
             )}
@@ -163,6 +162,7 @@ export function Activities({
                             showName && r.name,
                             time,
                             pb && "Personal best",
+                            r.warning,
                             "Choose ghost",
                           ]
                             .filter(Boolean)
@@ -184,68 +184,39 @@ export function Activities({
                             opacity: pressed ? 0.7 : 1,
                           })}
                         >
-                          <Row style={{ gap: 12 }}>
+                          <Row style={{ gap: 6 }}>
                             <View style={{ flex: 1, gap: 5 }}>
-                              <Row style={{ flexWrap: "wrap", gap: 5 }}>
-                                <T size={17}>{title}</T>
-                                <T display size={29}>
-                                  {time}
-                                </T>
-                              </Row>
+                              <T size={15}>{title}</T>
                               {showName && (
                                 <T size={13} color={c.sub}>
                                   {r.name}
                                 </T>
                               )}
-                              <T color={c.sub} size={12}>
-                                {onlyCourse
-                                  ? `${stats.tied(r) ? "Tied " : ""}#${stats.rank(r)}${pb ? " · PB" : ""}`
-                                  : `${(r.distance / 1000).toFixed(2)} km GPS`}{" "}
-                                · {r.watchTime ? "Elapsed" : "GPS time"}
-                              </T>
-                              {!onlyCourse &&
-                              r.session &&
-                              (r.session.distance || r.session.timer) ? (
+                              <Row
+                                style={{
+                                  justifyContent: "flex-start",
+                                  gap: 5,
+                                  flexWrap: "wrap",
+                                }}
+                              >
                                 <T color={c.sub} size={12}>
-                                  {[
-                                    r.session.distance &&
-                                      (r.session.distance / 1000).toFixed(3) +
-                                        " km watch",
-                                    r.session.timer &&
-                                      clock(r.session.timer) + " timer",
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
+                                  {onlyCourse
+                                    ? (stats.tied(r) ? "Tied " : "") +
+                                      "#" +
+                                      stats.rank(r)
+                                    : clock((r.duration * 1000) / r.distance) +
+                                      " /km"}
                                 </T>
-                              ) : null}
-                              {!onlyCourse && r.gpsStart == null && (
-                                <T color={c.sub} size={12}>
-                                  Import the original again to refresh watch
-                                  totals.
-                                </T>
-                              )}
-                              {r.warning && (
-                                <T color={c.warning} size={12}>
-                                  {r.warning}
-                                </T>
-                              )}
-
-                              {!onlyCourse && pb && (
-                                <Row
-                                  style={{
-                                    justifyContent: "flex-start",
-                                    gap: 5,
-                                    marginTop: 4,
-                                  }}
-                                >
-                                  <Trophy size={14} color={c.you} />
-                                  <T size={12} color={c.you}>
-                                    Personal best
-                                  </T>
-                                </Row>
-                              )}
+                                {r.warning && (
+                                  <TriangleAlert size={14} color={c.warning} />
+                                )}
+                              </Row>
                             </View>
-                            <ChevronRight size={20} color={c.sub} />
+                            {pb && <Trophy size={14} color={c.you} />}
+                            <T display size={30} color={pb ? c.you : c.ink}>
+                              {time}
+                            </T>
+                            <ChevronRight size={16} color={c.sub} />
                           </Row>
                         </Pressable>
                         <Button
@@ -259,7 +230,7 @@ export function Activities({
                             });
                           }}
                           style={{
-                            width: 82,
+                            width: 76,
                             gap: 4,
                             borderLeftWidth: 1,
                             borderColor: c.line,
@@ -276,14 +247,6 @@ export function Activities({
                 );
               })}
             </View>
-            {!onlyCourse && members.length > 3 && (
-              <Button
-                label={`All ${members.length} attempts`}
-                press={() => openCourse(id)}
-              >
-                <T color={c.you}>All {members.length} attempts →</T>
-              </Button>
-            )}
           </View>
         );
       })}

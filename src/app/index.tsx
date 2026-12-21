@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { isRunningInExpoGo } from "expo";
 import { importComparison } from "../catalog";
 import { importSummary } from "../importFiles";
 import { useState } from "react";
@@ -51,19 +52,21 @@ export default function Runs() {
           paddingBottom: 24,
         }}
       >
-        <Row
-          style={{
-            justifyContent: "flex-start",
-            gap: 7,
-            paddingTop: 12,
-            paddingBottom: 17,
-          }}
-        >
-          <Ghost size={21} strokeWidth={2.5} color={c.you} />
-          <T display size={21} style={{ letterSpacing: 0.6 }}>
-            GHOST RUNNER
-          </T>
-        </Row>
+        {!runs.length && (
+          <Row
+            style={{
+              justifyContent: "flex-start",
+              gap: 7,
+              paddingTop: 12,
+              paddingBottom: 17,
+            }}
+          >
+            <Ghost size={21} strokeWidth={2.5} color={c.you} />
+            <T display size={21} style={{ letterSpacing: 0.6 }}>
+              GHOST RUNNER
+            </T>
+          </Row>
+        )}
         <SaveWarning />
         {failed ? (
           <View style={{ gap: 16 }}>
@@ -142,10 +145,19 @@ export default function Runs() {
                 </T>
               </View>
             ) : (
-              <Row style={{ marginTop: 8, marginBottom: 16 }}>
-                <T display size={38}>
-                  Your runs
-                </T>
+              <Row
+                style={{
+                  marginTop: 8,
+                  marginBottom: 12,
+                  marginRight: isRunningInExpoGo() ? 52 : 0,
+                }}
+              >
+                <Row style={{ gap: 8 }}>
+                  <Ghost size={24} color={c.you} />
+                  <T display size={width < 360 ? 28 : 36}>
+                    Your runs
+                  </T>
+                </Row>
                 <Button
                   label="Import runs"
                   press={() => router.push("/import")}
@@ -187,12 +199,14 @@ export default function Runs() {
                 Tap a run to choose your ghost.
               </T>
             )}
-            <Button
-              label="How do I get runs off my watch?"
-              press={() => router.push("/import")}
-            >
-              <T color={c.you}>How do I get runs off my watch?</T>
-            </Button>
+            {!runs.length && (
+              <Button
+                label="How do I get runs off my watch?"
+                press={() => router.push("/import")}
+              >
+                <T color={c.you}>How do I get runs off my watch?</T>
+              </Button>
+            )}
             {!!importProgress && <T color={c.you}>{importProgress}</T>}
             {!runs.length && (
               <T
