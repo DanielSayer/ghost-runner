@@ -1,4 +1,11 @@
-import { Run, compare, coverageMismatch, mergeRuns } from "./race";
+import {
+  Run,
+  compare,
+  coverageMismatch,
+  mergeRuns,
+  validZoneTimes,
+  validBoundaries,
+} from "./race";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
@@ -162,6 +169,13 @@ export function decodeRuns(raw: string | null): Run[] {
         [r.session?.distance, r.session?.timer].every(
           (n) => n == null || Number.isFinite(n),
         ) &&
+        (r.session?.hrZones == null ||
+          (validZoneTimes(r.session.hrZones.seconds) &&
+            (r.session.hrZones.boundaries == null ||
+              validBoundaries(
+                r.session.hrZones.boundaries,
+                r.session.hrZones.seconds.length,
+              )))) &&
         [r.session?.avgHr, r.session?.maxHr].every(
           (n) => n == null || validHr(n),
         ),

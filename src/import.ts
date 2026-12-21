@@ -1,6 +1,6 @@
 import { Decoder, Stream } from "@garmin/fitsdk";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { heartRate, track } from "./race";
+import { heartRate, track, validZoneTimes, validBoundaries } from "./race";
 
 export function gpx(name: string, xml: string) {
   if (/<!DOCTYPE/i.test(xml) || XMLValidator.validate(xml) !== true)
@@ -54,6 +54,24 @@ export function fit(name: string, bytes: Uint8Array) {
   if (errors.length) throw Error("Could not decode this FIT activity.");
   const sessions = messages.sessionMesgs ?? [];
   const s = sessions.length === 1 ? sessions[0] : undefined;
+  // Lap messages also carry zone totals. Only use the whole session.
+  const zones = messages.timeInZoneMesgs?.find(
+    (z) =>
+      z.referenceMesg === "session" &&
+      (z.referenceIndex == null || z.referenceIndex === (s?.messageIndex ?? 0)),
+  );
+  const seconds = validZoneTimes(zones?.timeInHrZone)
+    ? zones.timeInHrZone
+    : s?.timeInHrZone;
+  const bounds = zones?.hrZoneHighBoundary;
+  const hrZones = validZoneTimes(seconds)
+    ? {
+        seconds,
+        ...(validBoundaries(bounds, seconds.length)
+          ? { boundaries: bounds }
+          : {}),
+      }
+    : undefined;
   const positive = (v?: number) =>
     v != null && Number.isFinite(v) && v > 0 ? v : undefined;
   const deg = 180 / 2 ** 31;
@@ -83,6 +101,7 @@ export function fit(name: string, bytes: Uint8Array) {
           distance: positive(s.totalDistance),
           avgHr: heartRate(s.avgHeartRate),
           maxHr: heartRate(s.maxHeartRate),
+          ...(hrZones ? { hrZones } : {}),
         }
       : undefined,
   );

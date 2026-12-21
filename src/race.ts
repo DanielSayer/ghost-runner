@@ -8,7 +8,30 @@ export type Session = {
   distance?: number;
   avgHr?: number;
   maxHr?: number;
+  hrZones?: { seconds: number[]; boundaries?: number[] };
 };
+export function validZoneTimes(values: unknown): values is number[] {
+  return (
+    Array.isArray(values) &&
+    values.length >= 2 &&
+    values.length <= 16 &&
+    values.every((v) => Number.isFinite(v) && v >= 0) &&
+    values.some((v) => v > 0)
+  );
+}
+export function validBoundaries(
+  values: unknown,
+  count: number,
+): values is number[] {
+  return (
+    Array.isArray(values) &&
+    values.length === count - 1 &&
+    values.every(
+      (v, i) =>
+        Number.isInteger(v) && v > 0 && v < 255 && (!i || v > values[i - 1]),
+    )
+  );
+}
 // Drop sensor dropouts and invalid markers instead of rejecting the run.
 export function heartRate(value: unknown) {
   const n = typeof value === "string" && value.trim() ? Number(value) : value;
@@ -306,6 +329,12 @@ function enrich(old: Run, run: Run): Run | undefined {
   let session = base.session;
   if (other.session) {
     const fill: Session = {};
+    const zones = other.session.hrZones;
+    if (
+      zones &&
+      (!session?.hrZones || (!session.hrZones.boundaries && zones.boundaries))
+    )
+      fill.hrZones = zones;
     for (const k of ["avgHr", "maxHr"] as const)
       if (session?.[k] == null && other.session[k] != null)
         fill[k] = other.session[k];
