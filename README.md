@@ -24,7 +24,7 @@ The engine is available in [src/live.ts](src/live.ts). [Live racing is deferred]
 
 - **Native (Expo Go):** replay opens on a [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) map. The route diagram appears automatically when offline or if the map times out.
 - **Map:** opens on the whole course. Follow mode frames both runners. Pinch or pan to look around. A manual gesture suspends following until you resume it.
-- **Privacy:** online map tiles come from the platform map provider, which can learn the area you are viewing. Open replay offline to avoid tile requests. The map loads automatically when connectivity returns.
+- **Privacy:** online map tiles come from the platform map provider, which can learn the area you are viewing. Open the activity map or replay offline to avoid tile requests. The map loads automatically when connectivity returns.
 - **Web:** SVG route only. No map.
 
 ## Replay analysis
@@ -59,4 +59,4 @@ Ghost Runner has no location recording or hosted backend. COROS sign-in is optio
 
 ## Updating saved runs
 
-Choose **Import → Choose files** and select the original FIT files again. Identical timed GPS tracks refresh in place. Keep the existing entries until the import completes. Tap a run for GPS distance, elapsed time, splits and heart rate. Expand **Watch details** for watch distance and timer time. Replay includes pauses and uses GPS distance for splits. A GPS time label means session timing was unavailable or inconsistent. Recording times may differ from official results.
+Choose **Import → Choose files** and select the original FIT files again. Identical timed GPS tracks refresh in place. Keep the existing entries until the import completes. Tap a run for GPS distance, elapsed time and pace. Switch between **Splits**, **Heart rate** and **Map** to explore the recording. Replay includes pauses and uses GPS distance for splits. A GPS time label means session timing was unavailable or inconsistent. Recording times may differ from official results.

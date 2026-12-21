@@ -1,6 +1,6 @@
 # Ghost Runner roadmap
 
-Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Native builds show a map by default with an offline route diagram as fallback. Web uses the diagram. The app has no demo data; the library starts empty. Share-sheet entry is configured for new installed builds; installed-build validation, extra sensor data, partial matches and physical-device validation remain open. Phase 1 acceptance checks remain open. The current priority is making saved runs easy to compare and replay smoothly on a phone.
+Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Native builds show a map in replay and on the activity Map tab, with an offline route diagram as fallback. Web uses the diagram. The app has no demo data; the library starts empty. Share-sheet entry is configured for new installed builds; installed-build validation, extra sensor data, partial matches and physical-device validation remain open. Phase 1 acceptance checks remain open. The current priority is making saved runs easy to compare and replay smoothly on a phone.
 
 Ghost Runner lets you race a "ghost" of a past effort (yours or someone else's) on the same route.
 

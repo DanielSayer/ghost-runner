@@ -5,8 +5,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ChevronLeft,
-  ChevronDown,
-  ChevronUp,
+  Map as MapIcon,
   HeartPulse,
   ChartNoAxesColumn,
 } from "lucide-react-native";
@@ -15,6 +14,7 @@ import { clock } from "../race";
 import { date, runLabel } from "../runLabel";
 import { useSession } from "../session";
 import { summarise, Split } from "../summary";
+import { ReplayMap } from "../ReplayMap";
 import { HeartChart } from "../HeartChart";
 import { Button, Loading, Row, T, useTheme } from "../theme";
 
@@ -92,16 +92,22 @@ function Splits({ splits }: { splits: Split[] }) {
   );
 }
 
+const tabs = [
+  ["Splits", ChartNoAxesColumn],
+  ["Heart rate", HeartPulse],
+  ["Map", MapIcon],
+] as const;
+
 export default function ActivitySummary() {
   const c = useTheme();
-  const [heart, setHeart] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [tab, setTab] = useState<(typeof tabs)[number][0]>("Splits");
+  const { width, fontScale } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { runs, busy } = useSession();
   const run = runs.find((r) => identity(r) === id);
   const data = useMemo(() => run && summarise(run), [run]);
   if (!run || !data) return busy ? <Loading /> : <Redirect href="/" />;
-  const watch = run.session;
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView
@@ -155,23 +161,18 @@ export default function ActivitySummary() {
         </Row>
 
         {run.warning && <T color={c.warning}>{run.warning}</T>}
-        {run.gpsStart == null && (
-          <T size={13} color={c.sub}>
-            Re-import the original for watch totals.
-          </T>
-        )}
         <View accessibilityRole="tablist">
           <Row>
-            {[false, true].map((isHeart) => {
-              const selected = isHeart === heart;
+            {tabs.map(([label, Icon]) => {
+              const selected = label === tab;
               const tint = selected ? c.you : c.sub;
-              const Icon = isHeart ? HeartPulse : ChartNoAxesColumn;
+
               return (
                 <Pressable
-                  key={String(isHeart)}
+                  key={label}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
-                  onPress={() => setHeart(isHeart)}
+                  onPress={() => setTab(label)}
                   style={{
                     flex: 1,
                     minHeight: 48,
@@ -181,15 +182,32 @@ export default function ActivitySummary() {
                   }}
                 >
                   <Row style={{ justifyContent: "center", gap: 7 }}>
-                    <Icon size={18} color={tint} />
-                    <T color={tint}>{isHeart ? "Heart rate" : "Splits"}</T>
+                    {width / fontScale >= 390 && (
+                      <Icon size={17} color={tint} />
+                    )}
+                    <T
+                      color={tint}
+                      style={{ flexShrink: 1, textAlign: "center" }}
+                    >
+                      {label}
+                    </T>
                   </Row>
                 </Pressable>
               );
             })}
           </Row>
         </View>
-        {heart ? (
+        {tab === "Map" ? (
+          <View
+            style={{
+              borderRadius: c.radius,
+              backgroundColor: c.panel,
+              overflow: "hidden",
+            }}
+          >
+            <ReplayMap run={run} />
+          </View>
+        ) : tab === "Heart rate" ? (
           <View style={{ gap: 14 }}>
             {data.avgHr || data.maxHr ? (
               <Row>
@@ -216,38 +234,6 @@ export default function ActivitySummary() {
           </View>
         ) : (
           <Splits splits={data.splits} />
-        )}
-        {!!(watch?.distance || watch?.timer) && (
-          <View style={{ borderTopWidth: 1, borderColor: c.line }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              onPress={() => setExpanded(!expanded)}
-              style={{ paddingVertical: 15 }}
-            >
-              <Row>
-                <T color={c.sub}>Watch details</T>
-                {expanded ? (
-                  <ChevronUp color={c.sub} size={18} />
-                ) : (
-                  <ChevronDown color={c.sub} size={18} />
-                )}
-              </Row>
-            </Pressable>
-            {expanded && (
-              <Row>
-                {!!watch.distance && (
-                  <Metric
-                    label="Watch km"
-                    value={(watch.distance / 1000).toFixed(3)}
-                  />
-                )}
-                {!!watch.timer && (
-                  <Metric label="Timer" value={clock(watch.timer)} />
-                )}
-              </Row>
-            )}
-          </View>
         )}
       </ScrollView>
     </SafeAreaView>
