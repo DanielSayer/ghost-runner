@@ -64,6 +64,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.danielsayer.ghostrunner",
+      "versionCode": 2,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -180,7 +181,16 @@
         }
       ],
       "expo-web-browser",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
