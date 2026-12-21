@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isRunningInExpoGo } from "expo";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -113,7 +114,14 @@ export default function ActivitySummary() {
           gap: 22,
         }}
       >
-        <Row style={{ justifyContent: "flex-start", gap: 8, marginLeft: -12 }}>
+        <Row
+          style={{
+            justifyContent: "flex-start",
+            gap: 8,
+            marginLeft: -12,
+            marginRight: isRunningInExpoGo() ? 52 : 0,
+          }}
+        >
           <Button label="Back" press={() => router.back()}>
             <ChevronLeft color={c.you} />
           </Button>

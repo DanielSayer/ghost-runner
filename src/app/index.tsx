@@ -21,7 +21,8 @@ export default function Runs() {
   const c = useTheme();
   const [details, showDetails] = useState(false);
   const [swiped, swipe] = useState<Run>();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 300;
   const {
     runs,
     groups,
@@ -147,14 +148,16 @@ export default function Runs() {
             ) : (
               <Row
                 style={{
-                  marginTop: 8,
+                  marginTop: compact && isRunningInExpoGo() ? 60 : 8,
                   marginBottom: 12,
-                  marginRight: isRunningInExpoGo() ? 52 : 0,
+                  gap: 8,
+                  flexWrap: "wrap",
+                  marginRight: !compact && isRunningInExpoGo() ? 52 : 0,
                 }}
               >
                 <Row style={{ gap: 8 }}>
                   <Ghost size={24} color={c.you} />
-                  <T display size={width < 360 ? 28 : 36}>
+                  <T display size={width / fontScale < 360 ? 28 : 36}>
                     Your runs
                   </T>
                 </Row>

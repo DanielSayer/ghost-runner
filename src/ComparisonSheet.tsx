@@ -33,7 +33,13 @@ function Summary({ run }: { run: Run }) {
       )}
       <T color={c.sub} size={13}>
         {(run.distance / 1000).toFixed(2)} km GPS
+        {!run.watchTime && " · GPS time"}
       </T>
+      {run.warning && (
+        <T color={c.warning} size={13}>
+          {run.warning}
+        </T>
+      )}
     </View>
   );
 }

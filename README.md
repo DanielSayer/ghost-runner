@@ -59,4 +59,4 @@ Ghost Runner has no location recording or hosted backend. COROS sign-in is optio
 
 ## Updating saved runs
 
-Use **Import GPX or FIT** and select the original FIT files again. Identical timed GPS tracks refresh in place. Keep the existing entries until the import completes. The library shows watch distance and timer time separately from GPS distance and elapsed time. Replay includes pauses and uses GPS distance for splits. A GPS time label means session timing was unavailable or inconsistent. These are recording times, not official results.
+Choose **Import → Choose files** and select the original FIT files again. Identical timed GPS tracks refresh in place. Keep the existing entries until the import completes. Open **Summary** for GPS distance, elapsed time, splits and heart rate. Expand **Watch details** for watch distance and timer time. Replay includes pauses and uses GPS distance for splits. A GPS time label means session timing was unavailable or inconsistent. Recording times may differ from official results.

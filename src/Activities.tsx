@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
-import { View, ScrollView, Pressable } from "react-native";
+import { View, ScrollView, Pressable, useWindowDimensions } from "react-native";
 import {
   ChartNoAxesColumn,
   TriangleAlert,
@@ -93,6 +93,8 @@ export function Activities({
 }) {
   const c = useTheme();
   const { groups: allGroups, openCourse } = useSession();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 360;
   const groups = useMemo(
     () => allGroups.filter((g) => !onlyCourse || g.id === onlyCourse),
     [allGroups, onlyCourse],
@@ -161,6 +163,7 @@ export function Activities({
                             title,
                             showName && r.name,
                             time,
+                            !r.watchTime && "GPS time",
                             pb && "Personal best",
                             r.warning,
                             "Choose ghost",
@@ -184,8 +187,21 @@ export function Activities({
                             opacity: pressed ? 0.7 : 1,
                           })}
                         >
-                          <Row style={{ gap: 6 }}>
-                            <View style={{ flex: 1, gap: 5 }}>
+                          <Row
+                            style={{
+                              gap: 6,
+                              flexWrap: "wrap",
+                              justifyContent: "flex-start",
+                            }}
+                          >
+                            <View
+                              style={{
+                                flexGrow: 1,
+                                flexBasis: 106 * fontScale,
+                                maxWidth: "100%",
+                                gap: 5,
+                              }}
+                            >
                               <T size={15}>{title}</T>
                               {showName && (
                                 <T size={13} color={c.sub}>
@@ -207,16 +223,29 @@ export function Activities({
                                     : clock((r.duration * 1000) / r.distance) +
                                       " /km"}
                                 </T>
+                                {!r.watchTime && (
+                                  <T size={12} color={c.sub}>
+                                    GPS time
+                                  </T>
+                                )}
                                 {r.warning && (
                                   <TriangleAlert size={14} color={c.warning} />
                                 )}
                               </Row>
                             </View>
-                            {pb && <Trophy size={14} color={c.you} />}
-                            <T display size={30} color={pb ? c.you : c.ink}>
-                              {time}
-                            </T>
-                            <ChevronRight size={16} color={c.sub} />
+                            <Row style={{ gap: 5 }}>
+                              {pb && <Trophy size={14} color={c.you} />}
+                              <T
+                                display
+                                size={compact || r.duration >= 3600 ? 25 : 30}
+                                color={pb ? c.you : c.ink}
+                              >
+                                {time}
+                              </T>
+                              {!compact && (
+                                <ChevronRight size={16} color={c.sub} />
+                              )}
+                            </Row>
                           </Row>
                         </Pressable>
                         <Button
@@ -230,7 +259,7 @@ export function Activities({
                             });
                           }}
                           style={{
-                            width: 76,
+                            width: Math.min(100, 76 * fontScale),
                             gap: 4,
                             borderLeftWidth: 1,
                             borderColor: c.line,
