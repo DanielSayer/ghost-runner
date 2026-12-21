@@ -1,4 +1,4 @@
-import type { Run } from "./race";
+import { heartRate, type Run } from "./race";
 
 export type Split = {
   distance: number;
@@ -14,10 +14,6 @@ export type Summary = {
 };
 
 const KM = 1000;
-const hrOf = (p: unknown) => bpm((p as { hr?: number }).hr);
-function bpm(v: unknown) {
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined;
-}
 const paceOf = (time: number, distance: number) =>
   distance > 0 ? time / (distance / KM) : 0;
 
@@ -55,21 +51,25 @@ export function summarise(run: Run): Summary {
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1],
       b = pts[i];
-    const ha = hrOf(a),
-      hb = hrOf(b);
-    const hr = ha != null && hb != null ? (ha + hb) / 2 : (ha ?? hb);
+    const ha = heartRate(a.hr),
+      hb = heartRate(b.hr);
     let from = a.t;
+    // Integrate the linear change over just the part inside this split.
+    const meanUntil = (to: number) =>
+      ha != null && hb != null
+        ? ha + ((hb - ha) * ((from + to) / 2 - a.t)) / (b.t - a.t)
+        : (ha ?? hb);
     while (b.d >= nextKm && b.d > a.d) {
       const at = a.t + ((nextKm - a.d) / (b.d - a.d)) * (b.t - a.t);
-      addHr(hr, at - from);
+      addHr(meanUntil(at), at - from);
       close(KM, at);
       from = at;
       nextKm += KM;
     }
-    addHr(hr, b.t - from);
+    addHr(meanUntil(b.t), b.t - from);
   }
   for (const p of pts) {
-    const h = hrOf(p);
+    const h = heartRate(p.hr);
     if (h != null && (maxHr == null || h > maxHr)) maxHr = h;
   }
   const rest = run.distance - (nextKm - KM);
@@ -86,12 +86,12 @@ export function summarise(run: Run): Summary {
     totalHrSum += hrSum;
     totalHrTime += hrTime;
   }
-  const s = run.session as { avgHr?: number; maxHr?: number } | undefined;
   return {
     pace: paceOf(run.duration, run.distance),
     avgHr:
-      bpm(s?.avgHr) ?? (totalHrTime > 0 ? totalHrSum / totalHrTime : undefined),
-    maxHr: bpm(s?.maxHr) ?? maxHr,
+      heartRate(run.session?.avgHr) ??
+      (totalHrTime > 0 ? totalHrSum / totalHrTime : undefined),
+    maxHr: heartRate(run.session?.maxHr) ?? maxHr,
     splits,
   };
 }

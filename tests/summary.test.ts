@@ -13,7 +13,7 @@ function run(points: P[], extra: Partial<Run> = {}): Run {
     duration: last.t,
     points: points.map((p) => ({ lat: 0, lon: 0, ...p })),
     ...extra,
-  } as Run;
+  };
 }
 const near = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 1e-9, a + " ≠ " + b);
@@ -79,11 +79,23 @@ test("heart rate time-weighted, missing and session overrides", () => {
   near(s.splits[1].avgHr!, 140);
   near(s.avgHr!, (120 * 300 + 140 * 100) / 400);
   assert.equal(s.maxHr, 140);
-  const o = summarise(
-    run(pts, { session: { avgHr: 130, maxHr: 170 } as never }),
-  );
+  const o = summarise(run(pts, { session: { avgHr: 130, maxHr: 170 } }));
   assert.equal(o.avgHr, 130);
   assert.equal(o.maxHr, 170);
+});
+
+test("a rising heart rate is split at the kilometre boundary", () => {
+  const s = summarise(
+    run([
+      { t: 0, d: 0, hr: 120 },
+      { t: 600, d: 2000, hr: 160 },
+    ]),
+  );
+  assert.deepEqual(
+    s.splits.map((split) => split.avgHr),
+    [130, 150],
+  );
+  assert.equal(s.avgHr, 140);
 });
 
 test("short and empty runs stay finite", () => {
