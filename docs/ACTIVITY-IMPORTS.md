@@ -1,0 +1,36 @@
+# Activity imports
+
+## Phone journey
+
+Open Import or “How do I get runs off my watch?” in Ghost Runner. In COROS on the phone: sync the watch, open Activities, select the run, tap the top-right three dots, Export Data, then .FIT. FIT is the activity recording, rather than a screenshot. Save it using the phone's share/file apps, return to Ghost Runner, Choose files and select it in Files/Downloads. Import another recorded run of the same route, then choose a comparison and replay.
+
+In a newly built development or release app, Share / Open in Ghost Runner is also configured. Availability depends on the exporting app's file MIME type and OS. Expo Go uses the file picker; it cannot register Ghost Runner's native document types, Android intent filters or iOS share extension. An older installed binary needs rebuilding with EAS to include these native changes. A JavaScript update alone is insufficient.
+
+Other watch apps can export FIT or GPX activities. GPX needs GPS positions and timestamps; route-only files cannot be replayed. Automatic account sync remains future work.
+
+COROS history export officially requires a desktop computer: Training Hub → Activity List → Export Data → FIT. COROS emails the export; save the attachment on the phone and import the ZIP or individual files. The in-app guide keeps this separate from individual mobile exports.
+
+Verified official sources on 21 December 2026:
+
+- [COROS individual export](https://support.coros.com/hc/en-us/articles/4408620041620-Manually-Import-Export-an-Activity-to-3rd-Party-Sites)
+- [COROS history export](https://support.coros.com/hc/en-us/articles/33125636125204-Bulk-Export-Historical-Activity-Data)
+- [Expo SDK 58 Sharing](https://docs.expo.dev/versions/v58.0.0/sdk/sharing/)
+- [Expo SDK 58 DocumentPicker](https://docs.expo.dev/versions/v58.0.0/sdk/document-picker/)
+- [Expo SDK 58 FileSystem](https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/)
+
+## Import behaviour
+
+Picker multi-selection, document-open events and incoming shares feed the same parser and library batch handling. Loading or another import defers pending native arrivals. Shared payloads are cleared after consumption, with a check that a newer share has not replaced them. Ordinary foreground/resume does not reimport consumed content. Incoming documents suppress automatic replay navigation at cold start. Warm share/document entry goes to the library; the existing comparison remains available.
+
+Native arrivals accept local file/content URIs. Shared web links are never fetched. The app stores parsed recordings locally and does not connect to a provider account. Native sharing may temporarily cache received files. No source files are uploaded by Ghost Runner.
+
+ZIP processing checks the central directory and inflates incrementally into bounded buffers; paths are display labels and never extracted to disk. Limits: 32 MB per archive, 8 MB per activity, 200 selected/expanded files and 64 MB expanded activity bytes per batch, maximum 2000 central-directory entries. Stored and deflated entries work; checksum/size mismatches, encryption, unsupported compression, ZIP64, nested ZIPs and unsupported activity formats produce errors. Directories and hidden/macOS metadata are ignored. Split larger exports. Successful activities survive individual entry failures; duplicates retain their existing names, and old recordings can refresh watch metadata. Save failure retains the previous in-memory library and reports unsaved imports.
+
+## Verification
+
+- Automated: 96 tests including mixed batches, duplicates, import-to-course targeting, file limits, truncated/corrupt/empty ZIPs, stored and deflated entries, checksum damage, misleading expansion sizes and cold/warm Router document dispatch. Existing replay, course, persistence and analysis regressions pass.
+- `npm test`, `npm run lint`, `npm run check` and Android production JavaScript export passed. Native config introspection generated Android SEND, SEND_MULTIPLE and VIEW declarations plus iOS document/share configuration; this is configuration evidence, not an installed-binary test.
+- Pixel 9 Pro / Android 16 / Expo Go: guide from existing library, Expo Go-specific instructions, multi-select two existing FIT recordings → two duplicates with originals preserved; synthetic ZIP → two imports plus two actionable failures; same ZIP again → two duplicates plus the same failures; results → matching synthetic course → replay. Synthetic test runs were removed afterwards.
+- Still required: actual COROS phone export/share UI, physical phones, iOS, first launch with an empty device library, new installed Android/iOS builds receiving cold/warm SEND/VIEW events, overlapping native arrivals and real OS resume delivery. Lifecycle unit tests do not replace those device checks. Expo SDK 58 labels incoming sharing experimental; its iOS extension opens the main target, a mechanism Expo warns may change in future iOS releases.
+
+No personal recordings, GPS traces, screenshots or local test archives are committed.
