@@ -10,7 +10,7 @@ One Expo TypeScript app is enough for the import and replay workflow. No server 
 - Earlier library entries remain readable. Re-import compares every timed coordinate before upgrading an entry in place, keeping its saved name. A changed trace becomes a separate entry. No original files are stored.
 - src/Replay.tsx advances both tracks by elapsed time. The lead equals ghost arrival time minus your arrival time at the same course position. Positive means ahead. The chart shows cumulative lead while each split shows the change in lead. Playback continues until both runners finish.
 - src/Course.tsx draws a north-up local projection using SVG. It needs no network and is the only course view on web.
-- On native (including Expo Go) a react-native-maps view renders the same points. The runner opts in with a Map / Route switch; Route stays offline and requests no tiles or location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
+- On native (including Expo Go) a react-native-maps view renders the same points. The map loads automatically when online. The offline diagram needs no tiles. Neither view requests current location. The map opens on the whole course, follow mode frames both runners, and a manual pinch or pan suspends following until resumed. Map tiles come from the platform provider, which can see the viewed area. Map SDK types stay out of the race engine.
 - The app contains no demo or sample data. The library starts empty until the runner imports two real runs. GPX files in fixtures/ exist only for automated tests.
 
 ## Live tracking

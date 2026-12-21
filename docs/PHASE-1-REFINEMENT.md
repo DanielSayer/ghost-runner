@@ -4,13 +4,13 @@
 
 ## 1. Make the course recognisable
 
-Native builds, including Expo Go, use [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) behind a native course component. The map is an explicit opt-in through a visible Map / Route switch. Route is the offline SVG diagram and is the only view on web. There is no demo data, so only imported real runs are ever drawn.
+Native builds, including Expo Go, use [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) behind a native course component. Replay opens on the map by default. The SVG diagram appears offline, on map timeout and on web. There is no demo data, so only imported real runs are ever drawn.
 
 - Start with the whole course in view. Show enough street, path, water and park detail to recognise the route. Keep the basemap quiet and test the lime route and lilac ghost over light and dark areas.
 - Mark the start, finish and kilometre points. Combine coincident start and finish pins. Keep runner labels separate when positions overlap, including at the start.
 - Support pinch, pan, recentre and a follow mode that frames both runners. A manual gesture suspends following until the runner asks to resume. Scrubbing should never reset a manually chosen view.
 - Render the route once per course change. Feed both markers from the same replay clock and alignment as the chart. Keep map SDK types out of the race engine.
-- Keep replay independent of map loading. Explain that online maps can reveal the viewed area to a provider. Allow route-only use without requesting tiles or current location.
+- Keep replay independent of map loading. Explain that online maps can reveal the viewed area to a provider. Support offline replay without requesting tiles or current location.
 
 **Verified in Expo Go on the Pixel 9 Pro** with a pair of real FIT imports, whole-course framing, follow mode, full-screen playback, pan, pinch and scrubbing. Web uses the route diagram. Cold offline startup and iOS remain unverified.
 

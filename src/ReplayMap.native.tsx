@@ -9,14 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import MapView, { Marker, Polyline, MapStyleElement } from "react-native-maps";
 import { useNetInfo } from "@react-native-community/netinfo";
-import {
-  Maximize2,
-  Minimize2,
-  Scan,
-  Focus,
-  Map as MapIcon,
-  Route,
-} from "lucide-react-native";
+import { Maximize2, Minimize2, Scan, Focus } from "lucide-react-native";
 import { Course } from "./Course";
 import { Run, Fix } from "./race";
 import { Button, T, Row, useTheme } from "./theme";
@@ -246,8 +239,7 @@ export function ReplayMap({
   const c = useTheme();
   const { width, fontScale, height } = useWindowDimensions();
   const compact = width < 385 || fontScale > 1.15;
-  const [map, toggle] = useState(false),
-    [full, expand] = useState(false),
+  const [full, expand] = useState(false),
     [mode, change] = useState<Mode>("overview");
   const [previousSection, rememberSection] = useState(positions.section);
   if (previousSection !== positions.section) {
@@ -259,84 +251,65 @@ export function ReplayMap({
   const network = useNetInfo(),
     offline =
       network.isConnected === false || network.isInternetReachable === false;
-  const visible = map && !offline && !failed;
+  const visible = !offline && !failed;
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
   const body = (
     <>
-      <Row
-        style={{
-          paddingHorizontal: 10,
-          backgroundColor: c.panel,
-          minHeight: 54,
-        }}
-      >
-        <Row style={{ gap: 2, backgroundColor: c.bg, borderRadius: 14 }}>
-          {["Route", "Map"].map((s, i) => {
-            const active = visible === Boolean(i),
-              Icon = i ? MapIcon : Route;
-            return (
-              <Button
-                key={s}
-                label={s}
-                press={() => {
-                  if (offline) return;
-                  toggle(Boolean(i));
-                  change("overview");
-                  fail(false);
-                }}
-                style={{
-                  paddingHorizontal: compact ? 7 : 12,
-                  minHeight: 44,
-                  backgroundColor: active ? c.terrain : undefined,
-                  borderRadius: 14,
-                }}
-              >
-                <Row style={{ gap: 5 }}>
-                  {!compact && (
-                    <Icon size={16} color={active ? c.you : c.sub} />
-                  )}
-                  <T color={active ? c.you : c.sub} size={13}>
-                    {s}
-                  </T>
-                </Row>
-              </Button>
-            );
-          })}
-        </Row>
-        {visible && (
-          <Row>
+      {visible && (
+        <Row
+          style={{
+            paddingHorizontal: 10,
+            backgroundColor: c.panel,
+            minHeight: 54,
+          }}
+        >
+          <Row style={{ gap: 6 }}>
             <Button
               label="Whole course"
               press={() => change("overview")}
-              style={{ width: 48, height: 48 }}
+              style={{ paddingHorizontal: 10, height: 48 }}
             >
-              <Scan size={20} color={mode === "overview" ? c.you : c.sub} />
+              <Row style={{ gap: 6 }}>
+                <Scan size={20} color={mode === "overview" ? c.you : c.sub} />
+                {!compact && (
+                  <T size={13} color={mode === "overview" ? c.you : c.sub}>
+                    Whole course
+                  </T>
+                )}
+              </Row>
             </Button>
             <Button
               label="Follow runners"
               press={() => change("follow")}
-              style={{ width: 48, height: 48 }}
+              style={{ paddingHorizontal: 10, height: 48 }}
             >
-              <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
-            </Button>
-            <Button
-              label={full ? "Exit full screen" : "Full screen"}
-              press={() => {
-                if (mode === "manual") change("overview");
-                expand(!full);
-              }}
-              style={{ width: 48, height: 48 }}
-            >
-              {full ? (
-                <Minimize2 size={19} color={c.ink} />
-              ) : (
-                <Maximize2 size={19} color={c.ink} />
-              )}
+              <Row style={{ gap: 6 }}>
+                <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
+                {!compact && (
+                  <T size={13} color={mode === "follow" ? c.you : c.sub}>
+                    Follow
+                  </T>
+                )}
+              </Row>
             </Button>
           </Row>
-        )}
-      </Row>
+          <Button
+            label={full ? "Exit full screen" : "Full screen"}
+            press={() => {
+              if (mode === "manual") change("overview");
+              expand(!full);
+            }}
+            style={{ width: 48, height: 48 }}
+          >
+            {full ? (
+              <Minimize2 size={19} color={c.ink} />
+            ) : (
+              <Maximize2 size={19} color={c.ink} />
+            )}
+          </Button>
+        </Row>
+      )}
       {visible ? (
         <View
           style={
@@ -357,17 +330,16 @@ export function ReplayMap({
           <View style={{ aspectRatio: 360 / 232, width: "100%" }}>
             <Course {...positions} />
           </View>
-          <T
-            size={11}
-            color={c.sub}
-            style={{ marginHorizontal: 16, marginTop: 6 }}
-          >
-            {offline
-              ? "Offline · Route only"
-              : failed
-                ? "Map unavailable. Tap Map to retry."
-                : "Map shares this area with the map provider."}
-          </T>
+          <Row style={{ paddingHorizontal: 16, minHeight: 44 }}>
+            <T size={12} color={c.sub} style={{ flex: 1 }}>
+              {offline ? "Showing route offline" : "Map unavailable"}
+            </T>
+            {!offline && (
+              <Button label="Retry map" press={() => fail(false)}>
+                <T color={c.you}>Retry map</T>
+              </Button>
+            )}
+          </Row>
         </>
       )}
       {children}
