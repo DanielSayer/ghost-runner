@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
 import { readSources, limits, importSummary } from "../src/importFiles";
-import { batch } from "../src/catalog";
+import { batch, importComparison } from "../src/catalog";
 import { receiveDocument, takeDocuments, hasDocuments } from "../src/incoming";
+import { redirectSystemPath } from "../src/app/+native-intent";
 
 const activity = (start = 0) =>
   strToU8(
@@ -34,6 +35,15 @@ test("phone picker and ZIP share parsing retain partial successes and skip dupli
     ["Imported", "Already saved", "Failed", "Failed", "Imported"],
   );
   assert.equal(result.runs.length, 2);
+  const unrelated = {
+    runs: result.runs.map((r) => ({ ...r, start: r.start + 123 })),
+  };
+  const imported = { runs: result.runs };
+  assert.equal(
+    importComparison([unrelated, imported], result.outcomes),
+    imported,
+  );
+  assert.equal(importComparison([unrelated], result.outcomes), undefined);
   assert.equal(
     importSummary(result.outcomes),
     "2 imported · 1 already saved · 2 failed",
@@ -138,4 +148,20 @@ test("cold document entry waits in queue, warm entries consume once, remote link
   receiveDocument("content://files/run.gpx");
   assert.deepEqual(takeDocuments(), ["content://files/run.gpx"]);
   assert.equal(hasDocuments(), false);
+});
+test("Router handles cold and warm document/share entry without swallowing normal navigation", () => {
+  takeDocuments();
+  for (const initial of [true, false]) {
+    assert.equal(
+      redirectSystemPath({ path: "file:///activity.fit", initial }),
+      "/",
+    );
+    assert.deepEqual(takeDocuments(), ["file:///activity.fit"]);
+    assert.equal(
+      redirectSystemPath({ path: "ghost-runner://expo-sharing", initial }),
+      "/",
+    );
+    assert.deepEqual(takeDocuments(), []);
+    assert.equal(redirectSystemPath({ path: "/course", initial }), "/course");
+  }
 });

@@ -99,9 +99,21 @@ export function restore(
 export type Picked = { name: string } & ({ run: Run } | { error: string });
 export type Outcome = {
   name: string;
+  runId?: string;
   status: "Imported" | "Already saved" | "Refreshed" | "Failed";
   error?: string;
 };
+export function importComparison<T extends { runs: Run[] }>(
+  groups: T[],
+  outcomes: Outcome[],
+) {
+  const ids = new Set(
+    outcomes.filter((o) => o.status !== "Failed").map((o) => o.runId),
+  );
+  return groups.find(
+    (g) => g.runs.length > 1 && g.runs.some((r) => ids.has(identity(r))),
+  );
+}
 export function batch(saved: Run[], files: Picked[]) {
   let runs = saved;
   const outcomes = files.map((file): Outcome => {
@@ -110,13 +122,13 @@ export function batch(saved: Run[], files: Picked[]) {
     const next = mergeRuns(runs, [file.run]);
     if (next.length > runs.length) {
       runs = next;
-      return { name, status: "Imported" };
+      return { name, status: "Imported", runId: identity(file.run) };
     }
     if (next.some((r, i) => r !== runs[i])) {
       runs = next;
-      return { name, status: "Refreshed" };
+      return { name, status: "Refreshed", runId: identity(file.run) };
     }
-    return { name, status: "Already saved" };
+    return { name, status: "Already saved", runId: identity(file.run) };
   });
   return { runs, outcomes };
 }

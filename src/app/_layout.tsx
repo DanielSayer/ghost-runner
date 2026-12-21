@@ -1,3 +1,4 @@
+import { IncomingImports } from "../IncomingImports";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -16,6 +17,7 @@ export default function Layout() {
   if (!fonts && !error) return <Loading />;
   return (
     <SessionProvider>
+      <IncomingImports />
       <StatusBar style="light" />
       <Stack
         screenOptions={{

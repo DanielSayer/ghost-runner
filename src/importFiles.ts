@@ -161,8 +161,14 @@ export async function readSources(
       const bytes = await source.read();
       if (bytes.length > max) throw Error("size");
       if (!zip) {
-        if (++count > limits.files || total + bytes.length > limits.total)
-          throw Error("batch");
+        if (++count > limits.files || total + bytes.length > limits.total) {
+          result.push({
+            name,
+            error:
+              "Import limit reached (200 files / 64 MB). Choose a smaller selection.",
+          });
+          continue;
+        }
         total += bytes.length;
         result.push(recording(name, bytes));
         continue;

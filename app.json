@@ -9,7 +9,51 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.danielsayer.ghostrunner"
+      "bundleIdentifier": "com.danielsayer.ghostrunner",
+      "infoPlist": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Activity recording",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.garmin.fit",
+              "com.topografix.gpx",
+              "public.zip-archive"
+            ]
+          }
+        ],
+        "UTImportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.garmin.fit",
+            "UTTypeConformsTo": [
+              "public.data"
+            ],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "fit"
+              ],
+              "public.mime-type": [
+                "application/fit",
+                "application/vnd.ant.fit"
+              ]
+            }
+          },
+          {
+            "UTTypeIdentifier": "com.topografix.gpx",
+            "UTTypeConformsTo": [
+              "public.xml"
+            ],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "gpx"
+              ],
+              "public.mime-type": [
+                "application/gpx+xml"
+              ]
+            }
+          }
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,13 +63,122 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.danielsayer.ghostrunner"
+      "package": "com.danielsayer.ghostrunner",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "scheme": "content",
+              "mimeType": "application/fit"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.ant.fit"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/octet-stream"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/gpx+xml"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/xml"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/xml"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/zip"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/x-zip-compressed"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/fit"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/vnd.ant.fit"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/octet-stream"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/gpx+xml"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/xml"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "text/xml"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/zip"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "application/x-zip-compressed"
+            }
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsFileWithMaxCount": 200
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "application/octet-stream",
+              "application/fit",
+              "application/vnd.ant.fit",
+              "application/gpx+xml",
+              "application/xml",
+              "text/xml",
+              "application/zip",
+              "application/x-zip-compressed"
+            ],
+            "multipleShareMimeTypes": [
+              "application/octet-stream",
+              "application/fit",
+              "application/vnd.ant.fit",
+              "application/gpx+xml",
+              "application/xml",
+              "text/xml",
+              "application/zip",
+              "application/x-zip-compressed"
+            ]
+          }
+        }
+      ]
     ]
   }
 }

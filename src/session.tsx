@@ -8,6 +8,8 @@ import {
   useMemo,
   ReactNode,
 } from "react";
+import { hasDocuments } from "./incoming";
+import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
 import { Run } from "./race";
 import { batch, bookmark, restore, Pair, Outcome } from "./catalog";
@@ -33,7 +35,9 @@ function useLibrary() {
     [busy, wait] = useState(true),
     [failed, fail] = useState(false),
     [outcomes, report] = useState<Outcome[]>([]),
+    [importProgress, showProgress] = useState(""),
     [unsaved, warn] = useState(false);
+  const updating = useRef(false);
   const elapsed = useRef(0),
     lastWrite = useRef(0);
   const groups = useMemo(
@@ -66,12 +70,18 @@ function useLibrary() {
           try {
             const value = await readBookmark();
             const resume = restore(saved, value);
-            if (resume) {
+            let incoming = hasDocuments();
+            try {
+              incoming ||= getSharedPayloads().length > 0;
+            } catch {
+              /* Older Expo Go uses the picker. */
+            }
+            if (resume && !incoming) {
               elapsed.current = resume.time;
               setInitialTime(resume.time);
               select(resume.pair);
               router.navigate("/replay");
-            } else if (value !== undefined) persist();
+            } else if (!resume && value !== undefined) persist();
           } catch {
             say("Couldn’t restore the replay. Choose two runs to start again.");
           }
@@ -92,13 +102,19 @@ function useLibrary() {
     say("");
     report([]);
   }
-  async function update(deleting?: Run) {
-    if (busy) return;
+  async function update(
+    deleting?: Run,
+    incoming?: () => Promise<import("./catalog").Picked[]>,
+  ) {
+    if (busy || failed || updating.current) return;
+    updating.current = true;
     wait(true);
     say("");
     report([]);
     try {
-      const files = deleting ? [] : await pick();
+      const files = deleting
+        ? []
+        : await (incoming ? incoming() : pick(showProgress));
       if (!deleting && !files.length) return;
       const { runs: next, outcomes: results } = deleting
         ? { runs: runs.filter((r) => r !== deleting), outcomes: [] }
@@ -130,14 +146,22 @@ function useLibrary() {
       }
       report(results);
     } catch {
-      say("Couldn’t open the file picker. Try again.");
+      say(
+        incoming
+          ? "Couldn’t read the shared activity. Save it to Files or Downloads, then use Import."
+          : "Couldn’t open the file picker. Try again.",
+      );
     } finally {
+      updating.current = false;
+      showProgress("");
       wait(false);
     }
   }
 
   return {
     groups,
+    importProgress,
+    showProgress,
     courseId,
     openCourse: (id: string) => {
       setCourseId(id);

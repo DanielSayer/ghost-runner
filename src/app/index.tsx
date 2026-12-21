@@ -1,3 +1,6 @@
+import { router } from "expo-router";
+import { importComparison } from "../catalog";
+import { importSummary } from "../importFiles";
 import { useState } from "react";
 import type { Run } from "../race";
 import {
@@ -15,10 +18,14 @@ import { Activities } from "../Activities";
 import { useSession, SaveWarning } from "../session";
 export default function Runs() {
   const c = useTheme();
+  const [details, showDetails] = useState(false);
   const [swiped, swipe] = useState<Run>();
   const { width } = useWindowDimensions();
   const {
     runs,
+    groups,
+    importProgress,
+    openCourse,
     busy,
     failed,
     message,
@@ -28,6 +35,7 @@ export default function Runs() {
     update,
     retry,
   } = useSession();
+  const comparison = importComparison(groups, outcomes);
   if (busy && !runs.length) return <Loading />;
   return (
     <SafeAreaView style={{ flex: 1 }}>
@@ -129,8 +137,8 @@ export default function Runs() {
                   color={c.sub}
                   style={{ lineHeight: 24, marginTop: 10 }}
                 >
-                  Import two runs from the same course to replay them together
-                  and see where you gained time.
+                  Bring two runs of the same route from your watch app to see
+                  where you gained time. Start with just your phone.
                 </T>
               </View>
             ) : (
@@ -139,8 +147,8 @@ export default function Runs() {
                   Your runs
                 </T>
                 <Button
-                  label="Import GPX or FIT"
-                  press={() => void update()}
+                  label="Import runs"
+                  press={() => router.push("/import")}
                   style={{
                     backgroundColor: c.panel,
                     borderRadius: 14,
@@ -160,8 +168,8 @@ export default function Runs() {
             )}
             {!runs.length ? (
               <Button
-                label="Import GPX or FIT"
-                press={() => void update()}
+                label="Import runs"
+                press={() => router.push("/import")}
                 style={{
                   backgroundColor: c.you,
                   borderRadius: 16,
@@ -171,7 +179,7 @@ export default function Runs() {
               >
                 <Row style={{ gap: 8 }}>
                   <Upload size={18} color={c.onAccent} />
-                  <T color={c.onAccent}>Import GPX or FIT</T>
+                  <T color={c.onAccent}>Import runs</T>
                 </Row>
               </Button>
             ) : (
@@ -179,6 +187,13 @@ export default function Runs() {
                 Tap a run to choose your ghost.
               </T>
             )}
+            <Button
+              label="How do I get runs off my watch?"
+              press={() => router.push("/import")}
+            >
+              <T color={c.you}>How do I get runs off my watch?</T>
+            </Button>
+            {!!importProgress && <T color={c.you}>{importProgress}</T>}
             {!runs.length && (
               <T
                 color={c.sub}
@@ -204,7 +219,7 @@ export default function Runs() {
                 }}
               >
                 <Row>
-                  <T>Import results</T>
+                  <T style={{ flex: 1 }}>{importSummary(outcomes)}</T>
                   <Button
                     label="Dismiss import results"
                     press={() => report([])}
@@ -212,29 +227,51 @@ export default function Runs() {
                     <X size={18} color={c.sub} />
                   </Button>
                 </Row>
-                {outcomes.map((o, i) => (
-                  <View key={i}>
-                    <Row style={{ gap: 10 }}>
-                      <T style={{ flex: 1 }}>{o.name}</T>
-                      <T
-                        color={
-                          o.error
-                            ? c.warning
-                            : o.status === "Already saved"
-                              ? c.sub
-                              : c.you
-                        }
-                      >
-                        {o.status}
-                      </T>
-                    </Row>
-                    {o.error && (
-                      <T color={c.warning} size={13}>
-                        {o.error}
-                      </T>
-                    )}
-                  </View>
-                ))}
+                {(details ? outcomes : outcomes.filter((o) => o.error)).map(
+                  (o, i) => (
+                    <View key={i}>
+                      <Row style={{ gap: 10 }}>
+                        <T style={{ flex: 1 }}>{o.name}</T>
+                        <T
+                          color={
+                            o.error
+                              ? c.warning
+                              : o.status === "Already saved"
+                                ? c.sub
+                                : c.you
+                          }
+                        >
+                          {o.status}
+                        </T>
+                      </Row>
+                      {o.error && (
+                        <T color={c.warning} size={13}>
+                          {o.error}
+                        </T>
+                      )}
+                    </View>
+                  ),
+                )}
+                <Button
+                  label={details ? "Hide details" : "Show all import results"}
+                  press={() => showDetails(!details)}
+                >
+                  <T color={c.you}>
+                    {details ? "Hide details" : `Show all (${outcomes.length})`}
+                  </T>
+                </Button>
+                {comparison ? (
+                  <Button
+                    label="Choose a comparison"
+                    press={() => openCourse(comparison.id)}
+                  >
+                    <T color={c.you}>Choose a comparison</T>
+                  </Button>
+                ) : (
+                  <T color={c.sub}>
+                    Import another run of the same route to choose your ghost.
+                  </T>
+                )}
               </View>
             )}
             <Activities
