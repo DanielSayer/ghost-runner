@@ -1,4 +1,5 @@
 import { Inflate, strFromU8 } from "fflate";
+import { ProviderError } from "./activityProvider";
 import { fit, gpx } from "./import";
 import type { Picked, Outcome } from "./catalog";
 
@@ -227,7 +228,11 @@ export async function readSources(
           });
         }
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof ProviderError) {
+        result.push({ name, error: error.message });
+        continue;
+      }
       result.push({
         name,
         error: /\.zip$/i.test(name)
