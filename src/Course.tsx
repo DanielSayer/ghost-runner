@@ -54,8 +54,7 @@ export const Terrain = memo(function Terrain() {
 });
 export function Course({
   run,
-  you,
-  ghost,
+  runners,
   segments,
   selected,
 }: Omit<MapProps, "children">) {
@@ -161,8 +160,17 @@ export function Course({
         strokeLinejoin="round"
       />
       {overlays}
-      {marker(ghost, "Ghost", c.ghost, false)}
-      {marker(you, "You", c.you, true)}
+      {runners ? (
+        <>
+          {marker(runners[1], "Ghost", c.ghost, false)}
+          {marker(runners[0], "You", c.you, true)}
+        </>
+      ) : (
+        <>
+          {marker(run.points[0], "Start", c.you, true)}
+          {marker(run.points[run.points.length - 1], "Finish", c.ink, false)}
+        </>
+      )}
     </Svg>
   );
 }

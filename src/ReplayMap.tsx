@@ -7,9 +7,8 @@ export type MapProps = {
   selected?: Fix[];
   segments?: { points: Fix[]; gain: number }[];
   run: Run;
-  you: Fix;
-  ghost: Fix;
-  children: ReactNode;
+  runners?: [you: Fix, ghost: Fix];
+  children?: ReactNode;
 };
 export function ReplayMap({ children, section, ...positions }: MapProps) {
   return (

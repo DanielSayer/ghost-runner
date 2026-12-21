@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, memo, ReactNode } from "react";
+import { useState, useRef, useEffect, useMemo, memo } from "react";
 import {
   Modal,
   View,
@@ -141,8 +141,7 @@ function Runner({ point, isYou }: { point: Fix; isYou: boolean }) {
 function Geographic({
   section,
   run,
-  you,
-  ghost,
+  runners,
   mode,
   manual,
   failed,
@@ -187,10 +186,10 @@ function Geographic({
         : null,
     [run, size],
   );
-  const latest = useRef([you, ghost]);
+  const latest = useRef(runners);
   useEffect(() => {
-    latest.current = [you, ghost];
-  }, [you, ghost]);
+    latest.current = runners;
+  }, [runners]);
   useEffect(() => {
     if (loaded || Platform.OS !== "android") return;
     const timer = setTimeout(failed, 15000);
@@ -211,6 +210,7 @@ function Geographic({
     }
     let previous: ReturnType<typeof frame> | undefined;
     const follow = () => {
+      if (!latest.current) return;
       const target = frame(latest.current, size.width, size.height);
       if (
         previous &&
@@ -256,17 +256,14 @@ function Geographic({
         >
           <Track run={run} />
           {overlays}
-          <Runner point={ghost} isYou={false} />
-          <Runner point={you} isYou />
+          {runners && <Runner point={runners[1]} isYou={false} />}
+          {runners && <Runner point={runners[0]} isYou />}
         </MapView>
       )}
     </View>
   );
 }
-export function ReplayMap({
-  children,
-  ...positions
-}: Positions & { children: ReactNode }) {
+export function ReplayMap({ children, ...positions }: MapProps) {
   const c = useTheme();
   const { width, fontScale, height } = useWindowDimensions();
   const compact = width < 385 || fontScale > 1.15;
@@ -313,20 +310,22 @@ export function ReplayMap({
                 )}
               </Row>
             </Button>
-            <Button
-              label="Follow runners"
-              press={() => change("follow")}
-              style={{ paddingHorizontal: 10, height: 48 }}
-            >
-              <Row style={{ gap: 6 }}>
-                <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
-                {!compact && (
-                  <T size={13} color={mode === "follow" ? c.you : c.sub}>
-                    Follow
-                  </T>
-                )}
-              </Row>
-            </Button>
+            {positions.runners && (
+              <Button
+                label="Follow runners"
+                press={() => change("follow")}
+                style={{ paddingHorizontal: 10, height: 48 }}
+              >
+                <Row style={{ gap: 6 }}>
+                  <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
+                  {!compact && (
+                    <T size={13} color={mode === "follow" ? c.you : c.sub}>
+                      Follow
+                    </T>
+                  )}
+                </Row>
+              </Button>
+            )}
           </Row>
           <Button
             label={full ? "Exit full screen" : "Full screen"}
@@ -349,7 +348,9 @@ export function ReplayMap({
           style={
             full
               ? { flex: 1 }
-              : { height: Math.min(320, Math.max(208, height * 0.32)) }
+              : !positions.runners
+                ? { height: Math.min(460, Math.max(260, height * 0.43)) }
+                : { height: Math.min(320, Math.max(208, height * 0.32)) }
           }
         >
           <Geographic

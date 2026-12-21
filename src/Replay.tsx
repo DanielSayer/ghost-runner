@@ -222,8 +222,7 @@ export function Replay({
           selected={selected}
           segments={heat ? segments : undefined}
           run={you}
-          you={p}
-          ghost={sample(you, "d", race.courseDistance(g.d))}
+          runners={[p, sample(you, "d", race.courseDistance(g.d))]}
         >
           <View
             style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}
