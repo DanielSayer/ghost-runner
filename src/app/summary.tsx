@@ -1,8 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronLeft, HeartPulse } from "lucide-react-native";
+import {
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp,
+  HeartPulse,
+  ChartNoAxesColumn,
+} from "lucide-react-native";
 import { identity } from "../catalog";
 import { clock } from "../race";
 import { date, runLabel } from "../runLabel";
@@ -34,9 +40,6 @@ function Splits({ splits }: { splits: Split[] }) {
   const right = { flex: 1, textAlign: "right" } as const;
   return (
     <View style={{ gap: 12 }}>
-      <T display size={27}>
-        Kilometre splits
-      </T>
       <Row>
         <T size={12} color={c.sub} style={{ width: 58 }}>
           Km
@@ -90,6 +93,8 @@ function Splits({ splits }: { splits: Split[] }) {
 
 export default function ActivitySummary() {
   const c = useTheme();
+  const [heart, setHeart] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { runs, busy } = useSession();
   const run = runs.find((r) => identity(r) === id);
@@ -112,20 +117,19 @@ export default function ActivitySummary() {
           <Button label="Back" press={() => router.back()}>
             <ChevronLeft color={c.you} />
           </Button>
-          <T>Activity summary</T>
+          <View style={{ gap: 2, flex: 1 }}>
+            <T display size={32}>
+              {runLabel(run)}
+            </T>
+            <T color={c.sub}>
+              {runLabel(run) !== date(run) && date(run) + " · "}
+              {new Date(run.start * 1000).toLocaleTimeString("en-AU", {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </T>
+          </View>
         </Row>
-        <View style={{ gap: 4 }}>
-          <T display size={36}>
-            {runLabel(run)}
-          </T>
-          <T color={c.sub}>
-            {runLabel(run) !== date(run) && date(run) + " · "}
-            {new Date(run.start * 1000).toLocaleTimeString("en-AU", {
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </T>
-        </View>
         <Row
           style={{
             backgroundColor: c.panel,
@@ -141,49 +145,102 @@ export default function ActivitySummary() {
           />
           <Metric label="Pace /km" value={clock(data.pace)} />
         </Row>
-        {!!(watch?.distance || watch?.timer) && (
-          <T color={c.sub} size={13}>
-            {[
-              watch.distance &&
-                (watch.distance / 1000).toFixed(3) + " km watch",
-              watch.timer && clock(watch.timer) + " timer",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+
+        {run.warning && <T color={c.warning}>{run.warning}</T>}
+        {run.gpsStart == null && (
+          <T size={13} color={c.sub}>
+            Re-import the original for watch totals.
           </T>
         )}
-        <View style={{ gap: 10 }}>
-          <Row style={{ justifyContent: "flex-start", gap: 8 }}>
-            <HeartPulse size={21} color={c.ghost} />
-            <T display size={27}>
-              Heart rate
-            </T>
+        <View accessibilityRole="tablist">
+          <Row>
+            {[false, true].map((isHeart) => {
+              const selected = isHeart === heart;
+              const tint = selected ? c.you : c.sub;
+              const Icon = isHeart ? HeartPulse : ChartNoAxesColumn;
+              return (
+                <Pressable
+                  key={String(isHeart)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  onPress={() => setHeart(isHeart)}
+                  style={{
+                    flex: 1,
+                    minHeight: 48,
+                    justifyContent: "center",
+                    borderBottomWidth: 2,
+                    borderColor: selected ? c.you : c.line,
+                  }}
+                >
+                  <Row style={{ justifyContent: "center", gap: 7 }}>
+                    <Icon size={18} color={tint} />
+                    <T color={tint}>{isHeart ? "Heart rate" : "Splits"}</T>
+                  </Row>
+                </Pressable>
+              );
+            })}
           </Row>
-          {data.avgHr || data.maxHr ? (
-            <Row>
-              {data.avgHr != null && (
-                <Metric
-                  label="Average bpm"
-                  value={String(Math.round(data.avgHr))}
-                />
-              )}
-              {data.maxHr != null && (
-                <Metric
-                  label="Max bpm"
-                  value={String(Math.round(data.maxHr))}
-                />
-              )}
-            </Row>
-          ) : run.session?.hrZones ? null : (
-            <T color={c.sub} style={{ lineHeight: 20 }}>
-              No heart rate saved. If your watch recorded it, re-import the
-              original file.
-            </T>
-          )}
-          <HeartChart run={run} />
         </View>
-        {run.warning && <T color={c.warning}>{run.warning}</T>}
-        <Splits splits={data.splits} />
+        {heart ? (
+          <View style={{ gap: 14 }}>
+            {data.avgHr || data.maxHr ? (
+              <Row>
+                {data.avgHr != null && (
+                  <Metric
+                    label="Average bpm"
+                    value={String(Math.round(data.avgHr))}
+                  />
+                )}
+                {data.maxHr != null && (
+                  <Metric
+                    label="Max bpm"
+                    value={String(Math.round(data.maxHr))}
+                  />
+                )}
+              </Row>
+            ) : run.session?.hrZones ? null : (
+              <T color={c.sub} style={{ lineHeight: 20 }}>
+                No heart rate saved. If your watch recorded it, re-import the
+                original file.
+              </T>
+            )}
+            <HeartChart run={run} />
+          </View>
+        ) : (
+          <Splits splits={data.splits} />
+        )}
+        {!!(watch?.distance || watch?.timer) && (
+          <View style={{ borderTopWidth: 1, borderColor: c.line }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() => setExpanded(!expanded)}
+              style={{ paddingVertical: 15 }}
+            >
+              <Row>
+                <T color={c.sub}>Watch details</T>
+                {expanded ? (
+                  <ChevronUp color={c.sub} size={18} />
+                ) : (
+                  <ChevronDown color={c.sub} size={18} />
+                )}
+              </Row>
+            </Pressable>
+            {expanded && (
+              <Row>
+                {!!watch.distance && (
+                  <Metric
+                    label="Watch km"
+                    value={(watch.distance / 1000).toFixed(3)}
+                  />
+                )}
+                {!!watch.timer && (
+                  <Metric label="Timer" value={clock(watch.timer)} />
+                )}
+              </Row>
+            )}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
