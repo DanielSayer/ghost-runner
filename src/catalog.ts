@@ -133,6 +133,8 @@ export function batch(saved: Run[], files: Picked[]) {
   return { runs, outcomes };
 }
 
+const validHr = (n: unknown) =>
+  typeof n === "number" && Number.isFinite(n) && n > 0;
 export function decodeRuns(raw: string | null): Run[] {
   if (raw === null) return [];
   const runs = JSON.parse(raw);
@@ -153,11 +155,15 @@ export function decodeRuns(raw: string | null): Run[] {
           (p, i) =>
             p &&
             [p.lat, p.lon, p.t, p.d].every(Number.isFinite) &&
+            (p.hr == null || validHr(p.hr)) &&
             (!i || (p.t > r.points[i - 1].t && p.d >= r.points[i - 1].d)),
         ) &&
         (!r.warning || typeof r.warning === "string") &&
         [r.session?.distance, r.session?.timer].every(
           (n) => n == null || Number.isFinite(n),
+        ) &&
+        [r.session?.avgHr, r.session?.maxHr].every(
+          (n) => n == null || validHr(n),
         ),
     )
   )

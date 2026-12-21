@@ -1,11 +1,36 @@
-export type Fix = { lat: number; lon: number; t: number };
+// hr: heart rate in bpm, present only when the recording measured it.
+export type Fix = { lat: number; lon: number; t: number; hr?: number };
 export type Point = Fix & { d: number };
-type Session = {
+export type Session = {
   start?: number;
   elapsed?: number;
   timer?: number;
   distance?: number;
+  avgHr?: number;
+  maxHr?: number;
 };
+// Drop sensor dropouts and invalid markers instead of rejecting the run.
+export function heartRate(value: unknown) {
+  const n = typeof value === "string" && value.trim() ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) && n >= 20 && n <= 250
+    ? n
+    : undefined;
+}
+function withHr<T extends object>(value: T, hr: unknown): T & { hr?: number } {
+  const bpm = heartRate(hr);
+  return bpm == null ? value : { ...value, hr: bpm };
+}
+function cleanSession(session?: Session): Session | undefined {
+  if (!session) return;
+  const { avgHr, maxHr, ...rest } = session;
+  const avg = heartRate(avgHr),
+    max = heartRate(maxHr);
+  return {
+    ...rest,
+    ...(avg == null ? {} : { avgHr: avg }),
+    ...(max == null ? {} : { maxHr: max }),
+  };
+}
 export type Run = {
   gpsStart?: number;
   gpsEnd?: number;
@@ -28,7 +53,8 @@ function metres(a: Fix, b: Fix) {
   const { x, y } = offset(a, b);
   return Math.hypot(x, y);
 }
-export function track(name: string, fixes: Fix[], session?: Session): Run {
+export function track(name: string, fixes: Fix[], raw?: Session): Run {
+  const session = cleanSession(raw);
   const gpsStart = fixes[0]?.t,
     gpsEnd = fixes[fixes.length - 1]?.t;
   const startTime = session?.start,
@@ -54,7 +80,10 @@ export function track(name: string, fixes: Fix[], session?: Session): Run {
       distance += metres(fixes[i - 1], p);
       gap = Math.max(gap, p.t - fixes[i - 1].t);
     }
-    return { ...p, d: distance, t: p.t - start };
+    return withHr(
+      { lat: p.lat, lon: p.lon, t: p.t - start, d: distance },
+      p.hr,
+    );
   });
   if (distance < 50)
     throw Error(
@@ -98,8 +127,11 @@ export function sample(run: Run, key: "t" | "d", value: number): Point {
   const a = p[l],
     b = p[r],
     f = (value - a[key]) / (b[key] - a[key]);
-  const mix = (k: keyof Point) => a[k] + f * (b[k] - a[k]);
-  return { lat: mix("lat"), lon: mix("lon"), d: mix("d"), t: mix("t") };
+  const mix = (k: "lat" | "lon" | "d" | "t") => a[k] + f * (b[k] - a[k]);
+  const point = { lat: mix("lat"), lon: mix("lon"), d: mix("d"), t: mix("t") };
+  return a.hr != null && b.hr != null
+    ? { ...point, hr: a.hr + f * (b.hr - a.hr) }
+    : point;
 }
 // Constrain projection by course progress to disambiguate nearby laps and returns.
 function project(p: Point, expected: number, ghost: Run) {
@@ -244,28 +276,61 @@ export function clock(t: number) {
 
 // Older saves have only fix-relative timestamps. Identify the original recording
 // by every timed coordinate, never just the filename or rounded totals.
+function sameRecording(old: Run, run: Run) {
+  return (
+    (old.gpsStart ?? old.start) === run.gpsStart &&
+    old.points.length === run.points.length &&
+    old.points.every((p, i) => {
+      const q = run.points[i];
+      return (
+        p.lat === q.lat &&
+        p.lon === q.lon &&
+        old.start + p.t === run.start + q.t
+      );
+    })
+  );
+}
+// Combine two decodes of one recording. Timing comes from the better source;
+// heart rate fills in from either so re-imports only ever add data.
+function enrich(old: Run, run: Run): Run | undefined {
+  const upgrade = old.gpsStart == null || (!old.session && !!run.session);
+  const base = upgrade ? run : old,
+    other = upgrade ? old : run;
+  let gained = upgrade;
+  const points = base.points.map((p, i) => {
+    const hr = other.points[i].hr;
+    if (p.hr != null || hr == null) return p;
+    gained = true;
+    return { ...p, hr };
+  });
+  let session = base.session;
+  if (other.session) {
+    const fill: Session = {};
+    for (const k of ["avgHr", "maxHr"] as const)
+      if (session?.[k] == null && other.session[k] != null)
+        fill[k] = other.session[k];
+    if (Object.keys(fill).length) {
+      gained = true;
+      session = { ...(session ?? {}), ...fill };
+    }
+  }
+  if (!gained) return;
+  return {
+    ...old,
+    ...base,
+    name: old.name,
+    points,
+    ...(session ? { session } : {}),
+  };
+}
 export function mergeRuns(saved: Run[], added: Run[]) {
   const runs = [...saved];
   for (const run of added) {
-    const index = runs.findIndex(
-      (old) =>
-        (old.gpsStart ?? old.start) === run.gpsStart &&
-        old.points.length === run.points.length &&
-        old.points.every((p, i) => {
-          const q = run.points[i];
-          return (
-            p.lat === q.lat &&
-            p.lon === q.lon &&
-            old.start + p.t === run.start + q.t
-          );
-        }),
-    );
+    const index = runs.findIndex((old) => sameRecording(old, run));
     if (index < 0) runs.unshift(run);
-    else if (
-      runs[index].gpsStart == null ||
-      (!runs[index].session && run.session)
-    ) {
-      runs[index] = { ...runs[index], ...run, name: runs[index].name };
+    else {
+      const merged = enrich(runs[index], run);
+      if (merged) runs[index] = merged;
     }
   }
   return runs;
