@@ -3,12 +3,47 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compare, mergeRuns, track, type Fix, type Run } from "../src/race";
-import { bookmark, courses, restore, suggestions } from "../src/catalog";
+import {
+  bookmark,
+  courses,
+  restore,
+  suggestions,
+  editRun,
+  identity,
+} from "../src/catalog";
 
 type XY = [number, number];
 const M = 111195;
 const DAY = 86_400;
 const T0 = 1_600_000_000;
+
+test("manage edits only the selected recording and preserves replay identity", () => {
+  const path: XY[] = [
+    [0, 0],
+    [200, 0],
+  ];
+  const first = track("Run", fixes(path));
+  const second = track("Run", fixes(path, { day: 1 }));
+  const saved = [first, second];
+  const mark = bookmark([first, second], 12);
+  const renamed = editRun(saved, {
+    action: "rename",
+    run: first,
+    name: "  Park  ",
+  });
+  assert.equal(renamed[0].name, "Park");
+  assert.equal(first.name, "Run");
+  assert.equal(identity(renamed[0]), identity(first));
+  assert.equal(restore(renamed, mark)?.pair[0], renamed[0]);
+  assert.equal(
+    editRun(saved, { action: "rename", run: first, name: "   " }),
+    saved,
+  );
+  assert.equal(editRun(renamed, { action: "delete", run: first }), renamed);
+  const remaining = editRun(renamed, { action: "delete", run: renamed[0] });
+  assert.deepEqual(remaining, [second]);
+  assert.equal(restore(remaining, mark), undefined);
+});
 
 type Opts = {
   day?: number; // recording day offset from T0

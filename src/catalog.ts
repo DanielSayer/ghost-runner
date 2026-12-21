@@ -121,6 +121,17 @@ export function importComparison<T extends { runs: Run[] }>(
     (g) => g.runs.length > 1 && g.runs.some((r) => ids.has(identity(r))),
   );
 }
+export type RunEdit =
+  { action: "rename"; run: Run; name: string } | { action: "delete"; run: Run };
+
+export function editRun(saved: Run[], edit: RunEdit) {
+  if (!saved.includes(edit.run)) return saved;
+  if (edit.action === "delete") return saved.filter((r) => r !== edit.run);
+  const name = edit.name.trim();
+  if (!name || name.length > 60 || name === edit.run.name) return saved;
+  return saved.map((r) => (r === edit.run ? { ...r, name } : r));
+}
+
 export function batch(saved: Run[], files: Picked[]) {
   let runs = saved;
   const outcomes = files.map((file): Outcome => {
