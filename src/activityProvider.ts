@@ -1,5 +1,21 @@
 import type { Source } from "./importFiles";
 
+export type ProviderTask = "idle" | "connect" | "browse" | "import" | "other";
+
+export function providerProgress(task: ProviderTask, importProgress?: string) {
+  return {
+    connecting: task === "connect",
+    message:
+      task === "browse"
+        ? "Finding runs…"
+        : task === "import"
+          ? importProgress || "Importing…"
+          : task === "other"
+            ? "Please wait…"
+            : "",
+  };
+}
+
 export type Activity = {
   id: string;
   date: string;

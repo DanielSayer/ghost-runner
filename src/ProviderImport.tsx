@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { CheckCircle2, Circle } from "lucide-react-native";
 import { router } from "expo-router";
 import {
   ProviderError,
+  providerProgress,
+  type ProviderTask,
   selectedSources,
   type Activity,
   type ActivityProvider,
@@ -43,14 +45,15 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const [runs, setRuns] = useState<Activity[]>([]);
   const [selected, select] = useState<Activity[]>([]);
   const [page, setPage] = useState(0);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<ProviderTask>("idle");
+  const { connecting, message } = providerProgress(status, importProgress);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const task = useCallback(
-    async (label: string, action: () => Promise<void>) => {
+    async (kind: ProviderTask, action: () => Promise<void>) => {
       if (lock.current) return;
       lock.current = true;
-      setStatus(label);
+      setStatus(kind);
       setError("");
       try {
         await action();
@@ -64,7 +67,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
         );
       } finally {
         lock.current = false;
-        setStatus("");
+        setStatus("idle");
       }
     },
     [provider],
@@ -74,7 +77,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       const window = period(offset);
       setRuns([]);
       setPage(offset);
-      setStatus("Finding runs…");
+      setStatus("browse");
       setRuns(await provider.list(window.start, window.end));
     },
     [provider],
@@ -85,7 +88,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       (value) => {
         if (active && value) {
           setConnected(true);
-          void task("Finding runs…", () => browse(0));
+          void task("browse", () => browse(0));
         }
       },
       () => {
@@ -97,27 +100,36 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       active = false;
     };
   }, [task, browse, provider]);
-  const disabled = !!status || busy || failed;
+  const disabled = status !== "idle" || busy || failed;
   function action(
     label: string,
     handler: () => Promise<void>,
-    primary = false,
+    kind: ProviderTask = "other",
   ) {
+    const primary = kind === "connect" || kind === "import";
+    const loading = kind === "connect" && connecting;
     return (
       <Button
-        label={label}
+        label={loading ? "Connecting to " + provider.name : label}
         press={() => {
-          if (!disabled) void task("Please wait…", handler);
+          if (!disabled) void task(kind, handler);
         }}
         style={{
-          opacity: disabled ? 0.55 : 1,
+          opacity: disabled && !loading ? 0.55 : 1,
           backgroundColor: primary ? c.you : "transparent",
           minHeight: primary ? 52 : 44,
           borderRadius: 16,
           paddingHorizontal: 8,
         }}
       >
-        <T color={primary ? c.onAccent : c.you}>{label}</T>
+        {loading ? (
+          <Row style={{ gap: 8 }}>
+            <ActivityIndicator color={c.onAccent} />
+            <T color={c.onAccent}>Connecting…</T>
+          </Row>
+        ) : (
+          <T color={primary ? c.onAccent : c.you}>{label}</T>
+        )}
       </Button>
     );
   }
@@ -131,7 +143,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           await browse(0);
         }
       },
-      true,
+      "connect",
     );
   }
   const quantity = selected.length;
@@ -161,7 +173,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               browse(Math.max(0, page - 1)),
             )}
           </Row>
-          {!status && !error && !runs.length && (
+          {status === "idle" && !error && !runs.length && (
             <T>No runs found. Try an earlier fortnight.</T>
           )}
           {runs.map((run) => {
@@ -208,7 +220,6 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
                 async () => {
-                  setStatus("Importing…");
                   await update(undefined, () =>
                     readSources(
                       selectedSources(provider, selected),
@@ -217,7 +228,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                   );
                   router.dismissTo("/");
                 },
-                true,
+                "import",
               )}
               {action("Clear selection", async () => select([]))}
             </>
@@ -225,7 +236,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           <T color={c.sub} size={13}>
             Up to 10 runs at once / 50 downloads per 24 hours
           </T>
-          {error && (
+          {(error || connecting) && (
             <>
               {action("Retry", () => browse(page))}
               {connect()}
@@ -233,7 +244,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           )}
         </>
       )}
-      {!!status && <T color={c.you}>{importProgress || status}</T>}
+      {!!message && <T color={c.you}>{message}</T>}
       {!!error && <T color={c.warning}>{error}</T>}
     </View>
   );

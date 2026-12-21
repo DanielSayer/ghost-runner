@@ -4,8 +4,21 @@ import { callback } from "../src/corosCallback";
 import { batch, courses } from "../src/catalog";
 import assert from "node:assert/strict";
 import { activities, createMcp, recording } from "../src/corosMcp";
-import { selectedSources } from "../src/activityProvider";
+import { providerProgress, selectedSources } from "../src/activityProvider";
 import { readSources } from "../src/importFiles";
+
+test("connection progress stays inside the button and clears after sign-in", () => {
+  assert.deepEqual(providerProgress("connect", "Old import"), {
+    connecting: true,
+    message: "",
+  });
+  assert.deepEqual(providerProgress("idle"), { connecting: false, message: "" });
+  assert.deepEqual(providerProgress("browse"), {
+    connecting: false,
+    message: "Finding runs…",
+  });
+  assert.equal(providerProgress("import", "1 of 2").message, "1 of 2");
+});
 
 test("authorisation accepts only a single matching state on the callback path", () => {
   const read = (path: string) =>
