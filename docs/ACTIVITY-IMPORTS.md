@@ -1,5 +1,15 @@
 # Activity imports
 
+## Connect COROS
+
+In an installed development or release build, open **Import → Connect COROS**. Sign in with COROS and authorise access. Choose outdoor, trail or track runs across two-week windows, then tap **Import**. For a comparison, choose two attempts on the same route. The app checks the list when you open Import and downloads only selected recordings. **Disconnect** removes the saved credentials from the phone and requests token revocation. Imported runs stay in the library.
+
+The [COROS MCP integration](https://support.coros.com/hc/en-us/articles/53181619102996-Build-on-COROS-MCP) uses a public OAuth client, PKCE and SecureStore. COROS accepts a loopback redirect and rejected the custom app scheme during registration. The temporary listener binds only to 127.0.0.1 on port 48965. The app scheme carries a completion signal without the authorisation code. The native socket module requires a fresh build. Expo Go and web retain file imports.
+
+The app requests up to 50 summaries per fortnight and allows 10 selections at once. [COROS limits FIT exports](https://github.com/coroslab/COROS-MCP/blob/main/docs/en/tools.md) to 50 per platform user per 24 hours. Duplicate detection happens after download. There is no background sync. Activity lists currently depend on the English text format returned by COROS.
+
+Live checks covered discovery, public client registration and redirect to COROS sign-in. A separate authenticated COROS connector confirmed the summary format. Synthetic tests cover MCP messages, selection, FIT decoding, duplicates and matching. Android Expo Go exercised the fallback and a temporary test provider. Installed Android and iOS still need sign-in, cancellation, callback, real FIT import, refresh and revocation checks.
+
 ## Phone journey
 
 Open Import or “How do I get runs off my watch?” in Ghost Runner. In COROS on the phone: sync the watch, open Activities, select the run, tap the top-right three dots, Export Data, then .FIT. FIT is the activity recording, rather than a screenshot. Save it using the phone's share/file apps, return to Ghost Runner, Choose files and select it in Files/Downloads. Import another recorded run of the same route, then choose a comparison and replay.

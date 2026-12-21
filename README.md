@@ -1,12 +1,14 @@
 # Ghost Runner
 
-Replay two of your runs on the same course. The app ships with no demo data. On first launch the library is empty. Import two real GPX or FIT activities of the same route, then pick a runner and a ghost.
+Replay two of your runs on the same course. On first launch the library is empty. Open **Import** to connect COROS in an installed build or choose FIT, GPX or ZIP files. Select two activities on the same route, then pick a runner and a ghost.
 
 ## Get started
 
 Use a recent Node.js version and npm. Run `npm ci`, then `npm start` for Expo or `npm run web` for a browser. Android and iOS use the same TypeScript sources. Imported runs are stored locally on the device and are cleared with app data.
 
 The GPX files in [fixtures](fixtures/README.md) are synthetic inputs for automated tests only. They are not offered in the app.
+
+For the [COROS connection](docs/ACTIVITY-IMPORTS.md#connect-coros), use an EAS development build. Once logged in and linked to an Expo project, run `npx eas-cli build --profile development --platform android` (or `ios`), install it and run `npx expo start --dev-client`. Use `npx expo start --go` for file imports in Expo Go.
 
 Scripts: `npm run check` (TypeScript), `npm test` (engine and parser tests), `npx expo export --platform all` (bundling).
 
@@ -51,7 +53,7 @@ Reopening the app restores the last valid comparison paused. If either run is mi
 - [Phase 1.5 refinement plan](docs/PHASE-1-REFINEMENT.md)
 - [TODO](TODO.md)
 
-This is an early Phase 1 build with no location recording, accounts or backend. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections.
+Ghost Runner has no location recording or hosted backend. COROS sign-in is optional. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections.
 
 ## Updating saved runs
 
