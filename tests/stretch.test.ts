@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { track, compare } from "../src/race";
-import { granular, stretch, changeLabel, preciseTime } from "../src/stretch";
+import {
+  granular,
+  stretch,
+  changeLabel,
+  preciseTime,
+  playbackWindow,
+} from "../src/stretch";
 const make = (distances: number[], times: number[]) =>
   track(
     "synthetic",
@@ -54,4 +60,35 @@ test("aligned timing knots find extrema and swaps reverse changes", () => {
       stretch(a, ab.gap, 750, 1250).gain + stretch(b, ba.gap, 750, 1250).gain,
     ) < 0.01,
   );
+});
+
+test("stretch playback includes both crossings for ahead, behind and swapped leads", () => {
+  const run = make([0, 2000], [0, 600]);
+  const behind = stretch(run, () => -20, 500, 1000);
+  assert.deepEqual(playbackWindow(behind), { start: 130, end: 300 });
+  const ahead = stretch(run, () => 20, 500, 1000);
+  assert.deepEqual(playbackWindow(ahead), { start: 150, end: 320 });
+  const crossing = stretch(run, (d) => 40 - d / 10, 500, 1000);
+  assert.deepEqual(playbackWindow(crossing), { start: 140, end: 300 });
+});
+test("rolling exact knot search agrees with a dense independent scan", () => {
+  const run = make([0, 325, 725, 1150, 1500], [0, 95, 235, 345, 450]);
+  const knots = [0, 325, 725, 1150, 1500],
+    values = [0, 3, -12, 8, -2];
+  const gap = (d: number) => {
+    let i = 0;
+    while (i < knots.length - 2 && d > knots[i + 1]) i++;
+    return (
+      values[i] +
+      ((values[i + 1] - values[i]) * (d - knots[i])) / (knots[i + 1] - knots[i])
+    );
+  };
+  for (const n of [100, 250, 500, 1000]) {
+    const found = granular(run, gap, n, knots).worst?.gain;
+    let brute = Infinity;
+    for (let d = 0; d <= run.distance - n; d += 0.5)
+      brute = Math.min(brute, gap(d + n) - gap(d));
+    if (brute >= -0.05) assert.equal(found, undefined);
+    else assert.ok(Math.abs(found! - brute) < 0.03);
+  }
 });

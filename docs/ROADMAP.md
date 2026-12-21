@@ -1,6 +1,6 @@
 # Ghost Runner roadmap
 
-Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Native builds show a map by default with an offline route diagram as fallback. Web uses the diagram. The app has no demo data; the library starts empty. Share-sheet entry, extra sensor data, partial matches and device validation remain open. No phase or milestone is complete. The current priority is making saved runs easy to compare and replay smoothly on a phone.
+Phase 1 is in progress. The Expo SDK 58 app supports file picking, local storage, matching complete routes, replay and splits. The lists below describe the intended scope. Native builds show a map by default with an offline route diagram as fallback. Web uses the diagram. The app has no demo data; the library starts empty. Share-sheet entry, extra sensor data, partial matches and device validation remain open. Phase 1 acceptance checks remain open. The current priority is making saved runs easy to compare and replay smoothly on a phone.
 
 Ghost Runner lets you race a "ghost" of a past effort (yours or someone else's) on the same route.
 
@@ -38,6 +38,10 @@ Done when: a user can import two GPX or FIT files of the same route, fully offli
 ## Course History milestone
 
 Implemented: local course names with stable identity, PB/average/latest times and tied ranks, a finish progression chart, aligned fastest recorded splits and all attempts linked to existing comparison and replay. Engine regressions, lint, TypeScript and Android bundling pass. Native UI validation remains open: the Pixel 9 Pro emulator reported offline after ADB recovery; physical phones and iOS were not tested.
+
+## Granular race analysis milestone
+
+Implemented: 100/250/500 m and 1 km splits, custom stretches, separate change and cumulative lead, rolling costliest stretches with replay, and gain/loss overlays on map and offline route. Course History helpers are preserved. [Behaviour and validation](GRANULAR-ANALYSIS.md). Android Expo Go verification and 87 engine tests pass; physical-device and iOS validation remain open.
 
 ## Phase 2: live racing (deferred)
 

@@ -91,6 +91,33 @@ export function Course({
       .join(" ");
     return { line, xy };
   }, [run]);
+  const overlays = useMemo(
+    () => (
+      <G>
+        {segments?.map((s, i) => (
+          <Polyline
+            key={i}
+            points={s.points.map((p) => xy(p).join(",")).join(" ")}
+            fill="none"
+            strokeWidth={4}
+            strokeDasharray={s.gain < -0.05 ? "6 4" : undefined}
+            stroke={
+              Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
+            }
+          />
+        ))}
+        {selected && (
+          <Polyline
+            points={selected.map((p) => xy(p).join(",")).join(" ")}
+            fill="none"
+            strokeWidth={7}
+            stroke={c.ink}
+          />
+        )}
+      </G>
+    ),
+    [segments, selected, xy, c],
+  );
   function marker(p: Fix, name: string, color: string, above: boolean) {
     const [x, y] = xy(p),
       dy = above ? -34 : 14;
@@ -133,26 +160,7 @@ export function Course({
         strokeWidth={3.5}
         strokeLinejoin="round"
       />
-      {segments?.map((s, i) => (
-        <Polyline
-          key={i}
-          points={s.points.map((p) => xy(p).join(",")).join(" ")}
-          fill="none"
-          strokeWidth={4}
-          strokeDasharray={s.gain < -0.05 ? "6 4" : undefined}
-          stroke={
-            Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
-          }
-        />
-      ))}
-      {selected && (
-        <Polyline
-          points={selected.map((p) => xy(p).join(",")).join(" ")}
-          fill="none"
-          strokeWidth={7}
-          stroke={c.ink}
-        />
-      )}
+      {overlays}
       {marker(ghost, "Ghost", c.ghost, false)}
       {marker(you, "You", c.you, true)}
     </Svg>

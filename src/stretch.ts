@@ -2,6 +2,12 @@ import { Split } from "./analysis";
 import { Run, sample } from "./race";
 
 export const splitLengths = [100, 250, 500, 1000] as const;
+export function playbackWindow(s: Split) {
+  return {
+    start: Math.min(s.start, s.start + s.before),
+    end: Math.max(s.end, s.end + s.after),
+  };
+}
 export function stretch(
   run: Run,
   gap: (d: number) => number,

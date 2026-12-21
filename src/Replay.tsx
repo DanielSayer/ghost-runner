@@ -17,6 +17,7 @@ import Slider from "@react-native-community/slider";
 import { AnalysisSheet, GapChart } from "./AnalysisSheet";
 import { Split, duration, sectionPoints } from "./analysis";
 import {
+  playbackWindow,
   granular,
   stretch,
   rangeLabel,
@@ -56,20 +57,23 @@ export function Replay({
     progress(time, !playing);
   }, [progress, time, playing, you, ghost]);
   const end = Math.max(you.duration, ghost.duration);
-  const start = clip ? Math.min(clip.start, clip.start + clip.before) : 0;
-  const stop = clip ? Math.max(clip.end, clip.end + clip.after) : end;
+  const start = clip ? playbackWindow(clip).start : 0;
+  const stop = clip ? playbackWindow(clip).end : end;
   const analysis = useMemo(
     () => granular(you, race.gap, length, race.analysisKnots()),
     [you, race, length],
   );
-  const segments = useMemo(
-    () =>
-      analysis.splits.map((s) => ({
-        points: sectionPoints(you, s),
-        gain: s.gain,
-      })),
-    [you, analysis],
-  );
+  const segments = useMemo(() => {
+    const merged: { points: typeof you.points; gain: number }[] = [];
+    for (const s of analysis.splits) {
+      const sign = Math.abs(s.gain) < 0.05 ? 0 : Math.sign(s.gain);
+      const last = merged[merged.length - 1];
+      const points = sectionPoints(you, s);
+      if (last && last.gain === sign) last.points.push(...points.slice(1));
+      else merged.push({ points, gain: sign });
+    }
+    return merged;
+  }, [you, analysis]);
   const selected = useMemo(
     () => (clip ? sectionPoints(you, clip) : undefined),
     [you, clip],
@@ -100,11 +104,11 @@ export function Replay({
   function choose(s: Split) {
     play(false);
     select(s);
-    set(Math.min(s.start, s.start + s.before));
+    set(playbackWindow(s).start);
   }
   function replay(s: Split) {
     select(s);
-    set(Math.min(s.start, s.start + s.before));
+    set(playbackWindow(s).start);
     close();
     play(true);
   }
@@ -164,7 +168,7 @@ export function Replay({
                 race.ghostDistance(clip.to),
               );
               select(next);
-              set(Math.min(next.start, next.start + next.before));
+              set(playbackWindow(next).start);
             }
             swap();
           }}
@@ -191,7 +195,7 @@ export function Replay({
           </T>
         </View>
       </Row>
-      <Row style={{ marginBottom: 6 }}>
+      <Row style={{ marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
         <Button
           label={heat ? "Hide gains and losses" : "Show gains and losses"}
           press={() => showHeat(!heat)}
@@ -202,7 +206,7 @@ export function Replay({
         </Button>
         {heat && (
           <T size={11} color={c.sub}>
-            Solid: gain ? Dashed: loss
+            Solid: gain | Dashed: loss
           </T>
         )}
       </Row>

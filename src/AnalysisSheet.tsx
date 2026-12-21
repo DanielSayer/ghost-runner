@@ -5,6 +5,7 @@ import {
   Pressable,
   FlatList,
   TextInput,
+  Keyboard,
   StyleSheet,
   PanResponder,
   useWindowDimensions,
@@ -360,6 +361,7 @@ export function AnalysisSheet({
                 </Row>
               </View>
               <FlatList
+                keyboardShouldPersistTaps="handled"
                 data={analysis.splits}
                 keyExtractor={(s) => String(s.index)}
                 initialNumToRender={12}
@@ -582,24 +584,27 @@ function CustomStretch({
           </T>
           <Row style={{ gap: 12 }}>
             {[
-              [from, setFrom, "Start metres"],
-              [to, setTo, "End metres"],
-            ].map(([value, setter, label]) => (
-              <TextInput
-                key={String(label)}
-                accessibilityLabel={String(label)}
-                keyboardType="decimal-pad"
-                value={value as string}
-                onChangeText={setter as (s: string) => void}
-                style={{
-                  flex: 1,
-                  color: c.ink,
-                  backgroundColor: c.bg,
-                  padding: 12,
-                  borderRadius: 8,
-                  minHeight: 48,
-                }}
-              />
+              { value: from, setter: setFrom, label: "Start metres" },
+              { value: to, setter: setTo, label: "End metres" },
+            ].map(({ value, setter, label }) => (
+              <View key={label} style={{ flex: 1, gap: 4 }}>
+                <T size={12} color={c.sub}>
+                  {label}
+                </T>
+                <TextInput
+                  accessibilityLabel={label}
+                  keyboardType="decimal-pad"
+                  value={value}
+                  onChangeText={setter}
+                  style={{
+                    color: c.ink,
+                    backgroundColor: c.bg,
+                    padding: 12,
+                    borderRadius: 8,
+                    minHeight: 48,
+                  }}
+                />
+              </View>
             ))}
           </Row>
           <Button
@@ -613,13 +618,14 @@ function CustomStretch({
                 !Number.isFinite(a) ||
                 !Number.isFinite(b) ||
                 a < 0 ||
-                b > run.distance ||
+                b > Math.ceil(run.distance) ||
                 b <= a
               ) {
                 setError("Enter a start before the end, within the course.");
                 return;
               }
               setError("");
+              Keyboard.dismiss();
               custom(a, b);
             }}
           >
