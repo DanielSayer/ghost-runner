@@ -8,6 +8,7 @@ import { clock } from "../race";
 import { date, runLabel } from "../runLabel";
 import { useSession } from "../session";
 import { summarise, Split } from "../summary";
+import { HeartChart } from "../HeartChart";
 import { Button, Loading, Row, T, useTheme } from "../theme";
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -173,12 +174,13 @@ export default function ActivitySummary() {
                 />
               )}
             </Row>
-          ) : (
+          ) : run.session?.hrZones ? null : (
             <T color={c.sub} style={{ lineHeight: 20 }}>
               No heart rate saved. If your watch recorded it, re-import the
               original file.
             </T>
           )}
+          <HeartChart run={run} />
         </View>
         {run.warning && <T color={c.warning}>{run.warning}</T>}
         <Splits splits={data.splits} />

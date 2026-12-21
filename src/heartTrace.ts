@@ -1,4 +1,4 @@
-﻿import type { Run } from "./race";
+import type { Run } from "./race";
 
 // One column per logical pixel, retaining peaks and breaks in the sensor feed.
 export function heartTrace(run: Run) {
