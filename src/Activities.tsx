@@ -1,6 +1,12 @@
 import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
 import { View, ScrollView, Pressable } from "react-native";
-import { ChevronRight, Trash2, Trophy } from "lucide-react-native";
+import {
+  ChartNoAxesColumn,
+  ChevronRight,
+  Trash2,
+  Trophy,
+} from "lucide-react-native";
+import { router } from "expo-router";
 import { T, Row, Button, useTheme } from "./theme";
 import { Run, clock } from "./race";
 import { identity } from "./catalog";
@@ -149,96 +155,122 @@ export function Activities({
                       }
                       remove={() => open(r, true)}
                     >
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={[
-                          title,
-                          showName && r.name,
-                          time,
-                          pb && "Personal best",
-                          "Choose ghost",
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                        accessibilityActions={[
-                          { name: "delete", label: "Delete run" },
-                        ]}
-                        onAccessibilityAction={(e) => {
-                          if (e.nativeEvent.actionName === "delete")
-                            open(r, true);
-                        }}
-                        onPress={() =>
-                          swiped === r ? swipe(undefined) : open(r)
-                        }
-                        style={({ pressed }) => ({
-                          padding: 16,
-                          opacity: pressed ? 0.7 : 1,
-                        })}
-                      >
-                        <Row style={{ gap: 12 }}>
-                          <View style={{ flex: 1, gap: 5 }}>
-                            <Row style={{ flexWrap: "wrap", gap: 5 }}>
-                              <T size={17}>{title}</T>
-                              <T display size={29}>
-                                {time}
-                              </T>
-                            </Row>
-                            {showName && (
-                              <T size={13} color={c.sub}>
-                                {r.name}
-                              </T>
-                            )}
-                            <T color={c.sub} size={12}>
-                              {onlyCourse
-                                ? `${stats.tied(r) ? "Tied " : ""}#${stats.rank(r)}${pb ? " · PB" : ""}`
-                                : `${(r.distance / 1000).toFixed(2)} km GPS`}{" "}
-                              · {r.watchTime ? "Elapsed" : "GPS time"}
-                            </T>
-                            {!onlyCourse &&
-                            r.session &&
-                            (r.session.distance || r.session.timer) ? (
-                              <T color={c.sub} size={12}>
-                                {[
-                                  r.session.distance &&
-                                    (r.session.distance / 1000).toFixed(3) +
-                                      " km watch",
-                                  r.session.timer &&
-                                    clock(r.session.timer) + " timer",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </T>
-                            ) : null}
-                            {!onlyCourse && r.gpsStart == null && (
-                              <T color={c.sub} size={12}>
-                                Import the original again to refresh watch
-                                totals.
-                              </T>
-                            )}
-                            {r.warning && (
-                              <T color={c.warning} size={12}>
-                                {r.warning}
-                              </T>
-                            )}
-
-                            {!onlyCourse && pb && (
-                              <Row
-                                style={{
-                                  justifyContent: "flex-start",
-                                  gap: 5,
-                                  marginTop: 4,
-                                }}
-                              >
-                                <Trophy size={14} color={c.you} />
-                                <T size={12} color={c.you}>
-                                  Personal best
+                      <Row>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={[
+                            title,
+                            showName && r.name,
+                            time,
+                            pb && "Personal best",
+                            "Choose ghost",
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                          accessibilityActions={[
+                            { name: "delete", label: "Delete run" },
+                          ]}
+                          onAccessibilityAction={(e) => {
+                            if (e.nativeEvent.actionName === "delete")
+                              open(r, true);
+                          }}
+                          onPress={() =>
+                            swiped === r ? swipe(undefined) : open(r)
+                          }
+                          style={({ pressed }) => ({
+                            flex: 1,
+                            padding: 16,
+                            paddingRight: 6,
+                            opacity: pressed ? 0.7 : 1,
+                          })}
+                        >
+                          <Row style={{ gap: 12 }}>
+                            <View style={{ flex: 1, gap: 5 }}>
+                              <Row style={{ flexWrap: "wrap", gap: 5 }}>
+                                <T size={17}>{title}</T>
+                                <T display size={29}>
+                                  {time}
                                 </T>
                               </Row>
-                            )}
-                          </View>
-                          <ChevronRight size={20} color={c.sub} />
-                        </Row>
-                      </Pressable>
+                              {showName && (
+                                <T size={13} color={c.sub}>
+                                  {r.name}
+                                </T>
+                              )}
+                              <T color={c.sub} size={12}>
+                                {onlyCourse
+                                  ? `${stats.tied(r) ? "Tied " : ""}#${stats.rank(r)}${pb ? " · PB" : ""}`
+                                  : `${(r.distance / 1000).toFixed(2)} km GPS`}{" "}
+                                · {r.watchTime ? "Elapsed" : "GPS time"}
+                              </T>
+                              {!onlyCourse &&
+                              r.session &&
+                              (r.session.distance || r.session.timer) ? (
+                                <T color={c.sub} size={12}>
+                                  {[
+                                    r.session.distance &&
+                                      (r.session.distance / 1000).toFixed(3) +
+                                        " km watch",
+                                    r.session.timer &&
+                                      clock(r.session.timer) + " timer",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </T>
+                              ) : null}
+                              {!onlyCourse && r.gpsStart == null && (
+                                <T color={c.sub} size={12}>
+                                  Import the original again to refresh watch
+                                  totals.
+                                </T>
+                              )}
+                              {r.warning && (
+                                <T color={c.warning} size={12}>
+                                  {r.warning}
+                                </T>
+                              )}
+
+                              {!onlyCourse && pb && (
+                                <Row
+                                  style={{
+                                    justifyContent: "flex-start",
+                                    gap: 5,
+                                    marginTop: 4,
+                                  }}
+                                >
+                                  <Trophy size={14} color={c.you} />
+                                  <T size={12} color={c.you}>
+                                    Personal best
+                                  </T>
+                                </Row>
+                              )}
+                            </View>
+                            <ChevronRight size={20} color={c.sub} />
+                          </Row>
+                        </Pressable>
+                        <Button
+                          label={`Activity summary, ${title}, ${time}`}
+                          press={() => {
+                            if (swiped === r) return swipe(undefined);
+                            swipe(undefined);
+                            router.push({
+                              pathname: "/summary",
+                              params: { id: identity(r) },
+                            });
+                          }}
+                          style={{
+                            width: 82,
+                            gap: 4,
+                            borderLeftWidth: 1,
+                            borderColor: c.line,
+                          }}
+                        >
+                          <ChartNoAxesColumn size={19} color={c.sub} />
+                          <T color={c.sub} size={12}>
+                            Summary
+                          </T>
+                        </Button>
+                      </Row>
                     </SwipeRow>
                   </View>
                 );
