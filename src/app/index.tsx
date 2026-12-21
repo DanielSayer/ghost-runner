@@ -22,7 +22,6 @@ export default function Runs() {
   const [details, showDetails] = useState(false);
   const [swiped, swipe] = useState<Run>();
   const { width, fontScale } = useWindowDimensions();
-  const compact = width / fontScale < 300;
   const {
     runs,
     groups,
@@ -148,11 +147,11 @@ export default function Runs() {
             ) : (
               <Row
                 style={{
-                  marginTop: compact && isRunningInExpoGo() ? 60 : 8,
-                  marginBottom: 12,
+                  // Keep the entire header below Expo Go's floating menu.
+                  marginTop: isRunningInExpoGo() ? 60 : 8,
+                  marginBottom: 4,
                   gap: 8,
                   flexWrap: "wrap",
-                  marginRight: !compact && isRunningInExpoGo() ? 52 : 0,
                 }}
               >
                 <Row style={{ gap: 8 }}>
@@ -181,7 +180,7 @@ export default function Runs() {
                 </Button>
               </Row>
             )}
-            {!runs.length ? (
+            {!runs.length && (
               <Button
                 label="Import runs"
                 press={() => router.push("/import")}
@@ -197,10 +196,6 @@ export default function Runs() {
                   <T color={c.onAccent}>Import runs</T>
                 </Row>
               </Button>
-            ) : (
-              <T color={c.sub} style={{ lineHeight: 21 }}>
-                Tap a run to choose your ghost.
-              </T>
             )}
             {!runs.length && (
               <Button

@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
 import { View, ScrollView, Pressable, useWindowDimensions } from "react-native";
 import {
-  ChartNoAxesColumn,
+  Ghost,
   TriangleAlert,
   ChevronRight,
   Trash2,
@@ -113,7 +113,7 @@ export function Activities({
           <View key={id} style={{ marginTop: 18, gap: 4 }}>
             {!onlyCourse && (
               <Button
-                label={`${name}, ${members.length} attempts, open course history`}
+                label={`View course, ${name}, ${members.length} attempts`}
                 press={() => openCourse(id)}
                 style={{ alignItems: "stretch", minHeight: 48 }}
               >
@@ -123,7 +123,7 @@ export function Activities({
                   </T>
                   <Row style={{ gap: 4 }}>
                     <T size={13} color={c.you}>
-                      History ({members.length})
+                      View course
                     </T>
                     <ChevronRight size={16} color={c.you} />
                   </Row>
@@ -166,7 +166,7 @@ export function Activities({
                             !r.watchTime && "GPS time",
                             pb && "Personal best",
                             r.warning,
-                            "Choose ghost",
+                            "Activity summary",
                           ]
                             .filter(Boolean)
                             .join(", ")}
@@ -177,13 +177,18 @@ export function Activities({
                             if (e.nativeEvent.actionName === "delete")
                               open(r, true);
                           }}
-                          onPress={() =>
-                            swiped === r ? swipe(undefined) : open(r)
-                          }
+                          onPress={() => {
+                            if (swiped === r) return swipe(undefined);
+                            swipe(undefined);
+                            router.push({
+                              pathname: "/summary",
+                              params: { id: identity(r) },
+                            });
+                          }}
                           style={({ pressed }) => ({
                             flex: 1,
                             padding: 16,
-                            paddingRight: 6,
+                            paddingRight: compact ? 8 : 16,
                             opacity: pressed ? 0.7 : 1,
                           })}
                         >
@@ -242,33 +247,27 @@ export function Activities({
                               >
                                 {time}
                               </T>
-                              {!compact && (
-                                <ChevronRight size={16} color={c.sub} />
-                              )}
                             </Row>
                           </Row>
                         </Pressable>
                         <Button
-                          label={`Activity summary, ${title}, ${time}`}
-                          press={() => {
-                            if (swiped === r) return swipe(undefined);
-                            swipe(undefined);
-                            router.push({
-                              pathname: "/summary",
-                              params: { id: identity(r) },
-                            });
-                          }}
+                          label={`Race, choose ghost for ${title}, ${time}`}
+                          press={() =>
+                            swiped === r ? swipe(undefined) : open(r)
+                          }
                           style={{
-                            width: Math.min(100, 76 * fontScale),
-                            gap: 4,
-                            borderLeftWidth: 1,
-                            borderColor: c.line,
+                            marginRight: 12,
+                            paddingHorizontal: compact ? 10 : 13,
+                            borderRadius: 14,
+                            backgroundColor: c.line,
                           }}
                         >
-                          <ChartNoAxesColumn size={19} color={c.sub} />
-                          <T color={c.sub} size={12}>
-                            Summary
-                          </T>
+                          <Row style={{ gap: 6 }}>
+                            <Ghost size={16} color={c.ghost} />
+                            <T color={c.ghost} size={13}>
+                              Race
+                            </T>
+                          </Row>
                         </Button>
                       </Row>
                     </SwipeRow>
