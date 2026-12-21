@@ -2,7 +2,8 @@ import Storage from "@react-native-async-storage/async-storage";
 import * as Picker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
-import { fit, gpx } from "./import";
+import { readSources } from "./importFiles";
+import type { Source } from "./importFiles";
 import { Run } from "./race";
 import { bookmark, decodeRuns, orderedWriter, Picked } from "./catalog";
 import { CourseRecord, decodeCourses } from "./history";
@@ -32,7 +33,9 @@ export const saveBookmark = orderedWriter(
       : Storage.removeItem(replay),
 );
 
-export async function pick(): Promise<Picked[]> {
+export async function pick(
+  progress?: (message: string) => void,
+): Promise<Picked[]> {
   const result = await Picker.getDocumentAsync({
     multiple: true,
     // Read the picker-granted content URI directly in Android Expo Go.
@@ -40,28 +43,27 @@ export async function pick(): Promise<Picked[]> {
     type: "*/*",
   });
   if (result.canceled) return [];
-  const files: Picked[] = [];
-  for (const asset of result.assets) {
-    const { name } = asset;
-    if (!/\.(fit|gpx)$/i.test(name)) {
-      files.push({ name, error: "Choose a GPX or FIT file." });
-      continue;
-    }
-    try {
-      const title = name.replace(/\.[^.]+$/, "");
-      const file = Platform.OS === "web" ? asset.file! : new File(asset.uri);
-      const run = /\.fit$/i.test(name)
-        ? fit(title, new Uint8Array(await file.arrayBuffer()))
-        : gpx(title, await file.text());
-      files.push({ name, run });
-    } catch (e) {
-      const reason =
-        e instanceof Error &&
-        /^(Choose |Check GPS|Invalid |Could not decode)/.test(e.message)
-          ? e.message
-          : "Could not read this recording. Check the file and try again.";
-      files.push({ name, error: reason });
-    }
-  }
-  return files;
+  return readSources(
+    result.assets.map((asset) => ({
+      name: asset.name,
+      size: asset.size,
+      read: async () =>
+        new Uint8Array(
+          await (
+            Platform.OS === "web" ? asset.file! : new File(asset.uri)
+          ).arrayBuffer(),
+        ),
+    })),
+    progress,
+  );
+}
+export function localSource(uri: string, name?: string, size?: number): Source {
+  if (!/^(file|content):\/\//i.test(uri))
+    throw Error("Only local activity files can be imported.");
+  const file = new File(uri);
+  return {
+    name: name || file.name,
+    size: size ?? file.size,
+    read: async () => new Uint8Array(await file.arrayBuffer()),
+  };
 }

@@ -1,0 +1,141 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { zipSync, strToU8 } from "fflate";
+import { readSources, limits, importSummary } from "../src/importFiles";
+import { batch } from "../src/catalog";
+import { receiveDocument, takeDocuments, hasDocuments } from "../src/incoming";
+
+const activity = (start = 0) =>
+  strToU8(
+    `<gpx><trk><trkseg>${[0, 1, 2].map((i) => `<trkpt lat="-27" lon="${153 + i / 1000}"><time>${new Date(1700000000000 + start + i * 30000).toISOString()}</time></trkpt>`).join("")}</trkseg></trk></gpx>`,
+  );
+const source = (name: string, data: Uint8Array) => ({
+  name,
+  size: data.length,
+  read: async () => data,
+});
+test("phone picker and ZIP share parsing retain partial successes and skip duplicates", async () => {
+  const data = zipSync({
+    "history/run.gpx": activity(),
+    "copy.gpx": activity(),
+    "bad.fit": strToU8("broken"),
+    "README.txt": strToU8("hello"),
+    "__MACOSX/._run.gpx": activity(),
+    "empty/": new Uint8Array(),
+  });
+  const messages: string[] = [];
+  const files = await readSources(
+    [source("history.zip", data), source("later.GPX", activity(86400000))],
+    (message) => messages.push(message),
+  );
+  const result = batch([], files);
+  assert.deepEqual(
+    result.outcomes.map((o) => o.status),
+    ["Imported", "Already saved", "Failed", "Failed", "Imported"],
+  );
+  assert.equal(result.runs.length, 2);
+  assert.equal(
+    importSummary(result.outcomes),
+    "2 imported · 1 already saved · 2 failed",
+  );
+  assert.ok(messages.some((m) => /Reading 4 of 4/.test(m)));
+});
+test("oversize input is refused before reading, and failures do not drop the next activity", async () => {
+  let read = false;
+  const result = await readSources([
+    {
+      name: "big.zip",
+      size: limits.archive + 1,
+      read: async () => {
+        read = true;
+        return new Uint8Array();
+      },
+    },
+    source("good.gpx", activity()),
+    source("run.tcx", strToU8("bad")),
+  ]);
+  assert.equal(read, false);
+  assert.ok("error" in result[0]);
+  assert.ok("run" in result[1]);
+  assert.match("error" in result[2] ? result[2].error : "", /Export as FIT/);
+});
+test("stored and deflated ZIPs work without extracting paths to disk", async () => {
+  for (const level of [0, 6] as const) {
+    const result = await readSources([
+      source(
+        "runs.zip",
+        zipSync(
+          { "folder/run.gpx": activity(), "inner.zip": new Uint8Array([1]) },
+          { level },
+        ),
+      ),
+    ]);
+    assert.ok("run" in result[0]);
+    assert.match("error" in result[1] ? result[1].error : "", /Nested ZIP/);
+  }
+});
+test("corrupt, truncated and empty archives return actionable failures", async () => {
+  const zip = zipSync({ "run.gpx": activity() });
+  for (const data of [
+    zip.subarray(0, zip.length - 1),
+    new Uint8Array([1, 2, 3]),
+    zipSync({}),
+  ]) {
+    const result = await readSources([source("bad.zip", data)]);
+    assert.ok("error" in result[0]);
+  }
+});
+test("a lying ZIP size cannot expand past its declared allocation and good entries survive", async () => {
+  const data = zipSync({
+    "bad.gpx": activity(),
+    "good.gpx": activity(86400000),
+  });
+  const view = new DataView(data.buffer);
+  for (let i = 0; i < data.length - 46; i++)
+    if (view.getUint32(i, true) === 0x02014b50) {
+      view.setUint32(i + 24, 1, true);
+      break;
+    }
+  const result = await readSources([source("history.zip", data)]);
+  assert.ok("error" in result[0]);
+  assert.ok("run" in result[1]);
+});
+test("entry checksum corruption is isolated", async () => {
+  const data = zipSync(
+    { "bad.gpx": activity(), "good.gpx": activity(86400000) },
+    { level: 0 },
+  );
+  const view = new DataView(data.buffer);
+  const start = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+  data[start] ^= 1;
+  const result = await readSources([source("history.zip", data)]);
+  assert.ok("error" in result[0]);
+  assert.ok("run" in result[1]);
+});
+test("file count is bounded and excess entries are reported", async () => {
+  const data = zipSync(
+    Object.fromEntries(
+      Array.from({ length: limits.files + 1 }, (_, i) => [
+        `${i}.gpx`,
+        activity(i * 86400000),
+      ]),
+    ),
+  );
+  const result = await readSources([source("history.zip", data)]);
+  assert.equal(result.filter((f) => "run" in f).length, limits.files);
+  assert.match(
+    "error" in result.at(-1)! ? (result.at(-1) as { error: string }).error : "",
+    /limit reached/,
+  );
+});
+test("cold document entry waits in queue, warm entries consume once, remote links never enter", () => {
+  takeDocuments();
+  assert.equal(receiveDocument("https://example.com/run.fit"), false);
+  assert.equal(receiveDocument("file:///run.fit"), true);
+  assert.ok(hasDocuments());
+  assert.deepEqual(takeDocuments(), ["file:///run.fit"]);
+  assert.deepEqual(takeDocuments(), []);
+  receiveDocument("content://files/run.gpx");
+  assert.deepEqual(takeDocuments(), ["content://files/run.gpx"]);
+  assert.equal(hasDocuments(), false);
+});
