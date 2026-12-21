@@ -137,15 +137,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const quantity = selected.length;
   return (
     <View style={{ gap: 10 }}>
-      {!connected && (
-        <>
-          <T color={c.sub} style={{ lineHeight: 21 }}>
-            Sign in to see recent outdoor, trail and track runs. Choose which
-            recordings to save on this phone.
-          </T>
-          {connect()}
-        </>
-      )}
+      {!connected && connect()}
       {connected && (
         <>
           <Row>
@@ -170,9 +162,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
             )}
           </Row>
           {!status && !error && !runs.length && (
-            <T>
-              No outdoor runs here. Try an earlier fortnight or sync your watch.
-            </T>
+            <T>No runs found. Try an earlier fortnight.</T>
           )}
           {runs.map((run) => {
             const checked = selected.some((s) => s.id === run.id);
@@ -233,8 +223,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
             </>
           )}
           <T color={c.sub} size={13}>
-            Choose up to 10 runs across dates. Try two on the same route. COROS
-            allows 50 downloads per 24 hours, including repeat imports.
+            Up to 10 runs at once / 50 downloads per 24 hours
           </T>
           {error && (
             <>
