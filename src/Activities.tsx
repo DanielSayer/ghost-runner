@@ -15,6 +15,7 @@ import { useSession } from "./session";
 import { statistics } from "./history";
 import { date, runLabel } from "./runLabel";
 import { ComparisonSheet } from "./ComparisonSheet";
+import { ManageRun } from "./ManageRun";
 
 const reveal = 88;
 function SwipeRow({
@@ -77,7 +78,6 @@ function SwipeRow({
 export function Activities({
   runs,
   start,
-  remove,
   busy,
   swiped,
   swipe,
@@ -85,7 +85,7 @@ export function Activities({
 }: {
   runs: Run[];
   start: (you: Run, ghost: Run) => void;
-  remove: (run: Run) => void;
+
   busy: boolean;
   swiped?: Run;
   swipe: React.Dispatch<React.SetStateAction<Run | undefined>>;
@@ -278,21 +278,20 @@ export function Activities({
           </View>
         );
       })}
-      {sheet && (
-        <ComparisonSheet
-          runs={runs}
-          you={sheet.run}
-          deleting={sheet.deleting}
-          close={() => show(undefined)}
-          start={(ghost) => {
-            show(undefined);
-            start(sheet.run, ghost);
-          }}
-          remove={() => {
-            show(undefined);
-            remove(sheet.run);
-          }}
-        />
+      {sheet?.deleting ? (
+        <ManageRun run={sheet.run} deleting close={() => show(undefined)} />
+      ) : (
+        sheet && (
+          <ComparisonSheet
+            runs={runs}
+            you={sheet.run}
+            close={() => show(undefined)}
+            start={(ghost) => {
+              show(undefined);
+              start(sheet.run, ghost);
+            }}
+          />
+        )
       )}
     </>
   );

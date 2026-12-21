@@ -12,7 +12,15 @@ import { hasDocuments } from "./incoming";
 import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
 import { Run } from "./race";
-import { batch, bookmark, restore, Pair, Outcome } from "./catalog";
+import {
+  batch,
+  bookmark,
+  restore,
+  Pair,
+  Outcome,
+  editRun,
+  RunEdit,
+} from "./catalog";
 import { CourseRecord, reconcile } from "./history";
 import {
   pick,
@@ -103,7 +111,7 @@ function useLibrary() {
     report([]);
   }
   async function update(
-    deleting?: Run,
+    edit?: RunEdit,
     incoming?: () => Promise<import("./catalog").Picked[]>,
   ) {
     if (busy || failed || updating.current) return;
@@ -112,12 +120,12 @@ function useLibrary() {
     say("");
     report([]);
     try {
-      const files = deleting
+      const files = edit
         ? []
         : await (incoming ? incoming() : pick(showProgress));
-      if (!deleting && !files.length) return;
-      const { runs: next, outcomes: results } = deleting
-        ? { runs: runs.filter((r) => r !== deleting), outcomes: [] }
+      if (!edit && !files.length) return;
+      const { runs: next, outcomes: results } = edit
+        ? { runs: editRun(runs, edit), outcomes: [] }
         : batch(runs, files);
       if (next !== runs) {
         try {
@@ -145,6 +153,7 @@ function useLibrary() {
         }
       }
       report(results);
+      return next !== runs;
     } catch {
       say(
         incoming

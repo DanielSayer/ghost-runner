@@ -46,17 +46,13 @@ function Summary({ run }: { run: Run }) {
 export function ComparisonSheet({
   runs,
   you,
-  deleting,
   close,
   start,
-  remove,
 }: {
   runs: Run[];
   you: Run;
-  deleting: boolean;
   close: () => void;
   start: (ghost: Run) => void;
-  remove: () => void;
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets();
@@ -65,16 +61,15 @@ export function ComparisonSheet({
   const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
   const [ghost, choose] = useState(fastest);
-  const [confirm, ask] = useState(deleting);
+
   const others = runs
     .filter((r) => r !== you)
     .sort((a, b) => b.start - a.start);
   const options = others
     .filter((r) => !mismatch(you, r))
     .sort((a, b) => Number(b === fastest) - Number(a === fastest));
-  const cancel = () => (deleting || !confirm ? close() : ask(false));
   return (
-    <Modal transparent animationType="slide" onRequestClose={cancel}>
+    <Modal transparent animationType="slide" onRequestClose={close}>
       <View
         style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}
       >
@@ -86,7 +81,7 @@ export function ComparisonSheet({
             backgroundColor: c.bg,
             opacity: 0.72,
           }}
-          onPress={cancel}
+          onPress={close}
         />
         <View
           style={{
@@ -103,9 +98,9 @@ export function ComparisonSheet({
         >
           <Row style={{ marginBottom: 12 }}>
             <T display size={32}>
-              {confirm ? "Delete run?" : "Compare run"}
+              Compare run
             </T>
-            <Button label="Close" press={cancel}>
+            <Button label="Close" press={close}>
               <X size={21} color={c.sub} />
             </Button>
           </Row>
@@ -118,160 +113,116 @@ export function ComparisonSheet({
                 {courseName}
               </T>
             )}
-            {!confirm && (
-              <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
-                YOU
-              </T>
-            )}
+
+            <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
+              YOU
+            </T>
             <Row>
               <Summary run={you} />
             </Row>
-            {confirm ? (
-              <T color={c.sub} style={{ marginTop: 16, lineHeight: 21 }}>
-                This removes the run from your library. The original file stays
-                on your device.
+            <Row
+              style={{
+                marginTop: 18,
+                paddingTop: 16,
+                borderTopWidth: 1,
+                borderColor: c.line,
+                justifyContent: "flex-start",
+                gap: 8,
+                marginBottom: 12,
+              }}
+            >
+              <Ghost size={20} color={c.ghost} />
+              <T display size={24}>
+                Choose a ghost
               </T>
-            ) : (
-              <>
-                <Row
-                  style={{
-                    marginTop: 18,
-                    paddingTop: 16,
-                    borderTopWidth: 1,
-                    borderColor: c.line,
-                    justifyContent: "flex-start",
-                    gap: 8,
-                    marginBottom: 12,
-                  }}
-                >
-                  <Ghost size={20} color={c.ghost} />
-                  <T display size={24}>
-                    Choose a ghost
-                  </T>
-                </Row>
-                {options.length === 0 && (
-                  <T color={c.sub} style={{ lineHeight: 21 }}>
-                    Import another run on this course to compare.
-                    {others.length === 1 ? " " + mismatch(you, others[0]) : ""}
-                  </T>
-                )}
-                {options.map((r, i) => {
-                  const selected = ghost === r;
-                  const tags = [
-                    r === fastest && "Fastest",
-                    r === previous && "Previous",
+            </Row>
+            {options.length === 0 && (
+              <T color={c.sub} style={{ lineHeight: 21 }}>
+                Import another run on this course to compare.
+                {others.length === 1 ? " " + mismatch(you, others[0]) : ""}
+              </T>
+            )}
+            {options.map((r, i) => {
+              const selected = ghost === r;
+              const tags = [
+                r === fastest && "Fastest",
+                r === previous && "Previous",
+              ]
+                .filter(Boolean)
+                .join(" \u00b7 ");
+              return (
+                <Pressable
+                  key={i}
+                  role="radio"
+                  aria-checked={selected}
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={[
+                    date(r),
+                    runLabel(r) !== date(r) && r.name,
+                    clock(r.duration),
+                    tags,
                   ]
                     .filter(Boolean)
-                    .join(" \u00b7 ");
-                  return (
-                    <Pressable
-                      key={i}
-                      role="radio"
-                      aria-checked={selected}
-                      accessibilityState={{ checked: selected }}
-                      accessibilityLabel={[
-                        date(r),
-                        runLabel(r) !== date(r) && r.name,
-                        clock(r.duration),
-                        tags,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                      onPress={() => choose(r)}
-                      style={{
-                        borderRadius: 16,
-                        padding: 14,
-                        marginBottom: 8,
-                        borderWidth: 1.5,
-                        borderColor: selected ? c.ghost : c.line,
-                        backgroundColor: c.bg,
-                      }}
-                    >
-                      <Row style={{ gap: 14 }}>
-                        <View style={{ flex: 1, gap: 6 }}>
-                          <Row>
-                            <Summary run={r} />
-                          </Row>
-                          {!!tags && (
-                            <T size={13} color={c.ghost}>
-                              {tags}
-                            </T>
-                          )}
-                        </View>
-                        <View
-                          style={{
-                            borderRadius: 12,
-                            width: 24,
-                            height: 24,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderWidth: 1.5,
-                            borderColor: selected ? c.ghost : c.sub,
-                            backgroundColor: selected ? c.ghost : "transparent",
-                          }}
-                        >
-                          {selected && (
-                            <Check
-                              color={c.onAccent}
-                              size={16}
-                              strokeWidth={3}
-                            />
-                          )}
-                        </View>
-                      </Row>
-                    </Pressable>
-                  );
-                })}
-              </>
-            )}
-          </ScrollView>
-          {confirm ? (
-            <>
-              <Button
-                label="Delete run"
-                press={remove}
-                style={{
-                  backgroundColor: c.destructive,
-                  borderRadius: 16,
-                  minHeight: 54,
-                }}
-              >
-                <T color={c.onAccent}>Delete run</T>
-              </Button>
-              <Button label="Cancel" press={cancel}>
-                <T>Cancel</T>
-              </Button>
-            </>
-          ) : (
-            <>
-              {ghost && (
-                <Button
-                  label="Start replay"
-                  press={() => start(ghost)}
+                    .join(", ")}
+                  onPress={() => choose(r)}
                   style={{
-                    backgroundColor: c.you,
                     borderRadius: 16,
-                    minHeight: 54,
+                    padding: 14,
+                    marginBottom: 8,
+                    borderWidth: 1.5,
+                    borderColor: selected ? c.ghost : c.line,
+                    backgroundColor: c.bg,
                   }}
                 >
-                  <Row style={{ gap: 8 }}>
-                    <T color={c.onAccent} size={16}>
-                      Start replay
-                    </T>
-                    <ArrowRight size={19} color={c.onAccent} />
+                  <Row style={{ gap: 14 }}>
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <Row>
+                        <Summary run={r} />
+                      </Row>
+                      {!!tags && (
+                        <T size={13} color={c.ghost}>
+                          {tags}
+                        </T>
+                      )}
+                    </View>
+                    <View
+                      style={{
+                        borderRadius: 12,
+                        width: 24,
+                        height: 24,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderWidth: 1.5,
+                        borderColor: selected ? c.ghost : c.sub,
+                        backgroundColor: selected ? c.ghost : "transparent",
+                      }}
+                    >
+                      {selected && (
+                        <Check color={c.onAccent} size={16} strokeWidth={3} />
+                      )}
+                    </View>
                   </Row>
-                </Button>
-              )}
-              <Button
-                label="Delete this run"
-                press={() => ask(true)}
-                style={{ marginTop: 6 }}
-              >
-                <T color={c.sub} size={13}>
-                  Delete this run
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          {ghost && (
+            <Button
+              label="Start replay"
+              press={() => start(ghost)}
+              style={{
+                backgroundColor: c.you,
+                borderRadius: 16,
+                minHeight: 54,
+              }}
+            >
+              <Row style={{ gap: 8 }}>
+                <T color={c.onAccent} size={16}>
+                  Start replay
                 </T>
-              </Button>
-            </>
+                <ArrowRight size={19} color={c.onAccent} />
+              </Row>
+            </Button>
           )}
         </View>
       </View>

@@ -46,7 +46,9 @@ History shows personal best, arithmetic average, latest rank (including ties), f
 
 Tap **Race** beside a run to choose a ghost. The fastest compatible ghost is selected. Pick another ghost if you prefer, then tap **Start replay**. Use **Back** to return to the screen you opened it from. **Fastest** marks the quickest compatible alternative. **Previous** marks the most recent compatible run before yours. One run can earn both labels.
 
-Reopening the app restores the last valid comparison paused. If either run is missing, the library opens instead. You can select multiple files at once. Each file gets a result, and a bad file leaves valid imports intact. Swipe left on a run to reveal **Delete**, or open the comparison sheet for the same action. Confirming deletion removes the saved activity and leaves the original file alone.
+Reopening the app restores the last valid comparison paused. If either run is missing, the library opens instead. You can select multiple files at once. Each file gets a result, and a bad file leaves valid imports intact.
+
+Tap a run and choose **Manage** to rename or delete it. You can also swipe left on a run and tap **Delete**. Both paths ask for confirmation before removing the saved run. The original file stays intact.
 
 ## Project guide
 

@@ -33,7 +33,6 @@ export default function Runs() {
     outcomes,
     report,
     start,
-    update,
     retry,
   } = useSession();
   const comparison = importComparison(groups, outcomes);
@@ -291,7 +290,6 @@ export default function Runs() {
               swipe={swipe}
               runs={runs}
               start={start}
-              remove={update}
               busy={busy}
             />
           </>

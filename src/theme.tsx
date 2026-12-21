@@ -74,18 +74,20 @@ export function Button({
   style,
   label,
   press,
-}: { label: string; press: () => void } & Props) {
+  disabled = false,
+}: { label: string; press: () => void; disabled?: boolean } & Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={press}
       style={({ pressed }) => ({
         minHeight: 44,
         minWidth: 44,
         alignItems: "center",
         justifyContent: "center",
-        opacity: pressed ? 0.65 : 1,
+        opacity: disabled ? 0.45 : pressed ? 0.65 : 1,
         ...style,
       })}
     >

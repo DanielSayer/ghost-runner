@@ -206,7 +206,6 @@ export default function CourseHistory() {
             runs={runs}
             onlyCourse={group.id}
             start={start}
-            remove={(r) => void update(r)}
             busy={busy}
             swiped={swiped}
             swipe={swipe}

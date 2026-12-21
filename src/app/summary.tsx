@@ -14,6 +14,7 @@ import { clock } from "../race";
 import { date, runLabel } from "../runLabel";
 import { useSession } from "../session";
 import { summarise, Split } from "../summary";
+import { ManageRun } from "../ManageRun";
 import { ReplayMap } from "../ReplayMap";
 import { HeartChart } from "../HeartChart";
 import { Button, Loading, Row, T, useTheme } from "../theme";
@@ -100,6 +101,7 @@ const tabs = [
 
 export default function ActivitySummary() {
   const c = useTheme();
+  const [managing, manage] = useState(false);
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("Splits");
   const { width, fontScale } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -143,6 +145,9 @@ export default function ActivitySummary() {
               })}
             </T>
           </View>
+          <Button label="Manage run" press={() => manage(true)}>
+            <T color={c.you}>Manage</T>
+          </Button>
         </Row>
         <Row
           style={{
@@ -236,6 +241,7 @@ export default function ActivitySummary() {
           <Splits splits={data.splits} />
         )}
       </ScrollView>
+      {managing && <ManageRun run={run} close={() => manage(false)} />}
     </SafeAreaView>
   );
 }
