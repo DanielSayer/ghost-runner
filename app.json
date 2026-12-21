@@ -181,6 +181,12 @@
       ],
       "expo-web-browser",
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "394e9545-3285-4701-ad49-885166ff5c84"
+      }
+    },
+    "owner": "dansayer"
   }
 }
