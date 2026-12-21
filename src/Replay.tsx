@@ -15,7 +15,15 @@ import {
 } from "lucide-react-native";
 import Slider from "@react-native-community/slider";
 import { AnalysisSheet, GapChart } from "./AnalysisSheet";
-import { analyse, Split, duration, sectionPoints, signed } from "./analysis";
+import { Split, duration, sectionPoints } from "./analysis";
+import {
+  granular,
+  stretch,
+  rangeLabel,
+  changeLabel,
+  preciseTime,
+  leadLabel,
+} from "./stretch";
 import { Run, sample, compare, clock } from "./race";
 import { runLabel } from "./runLabel";
 import { ReplayMap } from "./ReplayMap";
@@ -40,26 +48,44 @@ export function Replay({
   const [time, set] = useState(initialTime),
     [playing, play] = useState(false),
     [speed, rate] = useState(20);
+  const [heat, showHeat] = useState(false);
   const [open, expand] = useState(false);
   const [clip, select] = useState<Split>();
+  const [length, setLength] = useState(1000);
   useEffect(() => {
     progress(time, !playing);
   }, [progress, time, playing, you, ghost]);
   const end = Math.max(you.duration, ghost.duration);
-  const stop = clip?.end ?? end;
-  const analysis = useMemo(() => analyse(you, race.gap), [you, race]);
+  const start = clip ? Math.min(clip.start, clip.start + clip.before) : 0;
+  const stop = clip ? Math.max(clip.end, clip.end + clip.after) : end;
+  const analysis = useMemo(
+    () => granular(you, race.gap, length, race.analysisKnots()),
+    [you, race, length],
+  );
+  const segments = useMemo(
+    () =>
+      analysis.splits.map((s) => ({
+        points: sectionPoints(you, s),
+        gain: s.gain,
+      })),
+    [you, analysis],
+  );
+  const selected = useMemo(
+    () => (clip ? sectionPoints(you, clip) : undefined),
+    [you, clip],
+  );
   const section = useMemo(() => {
     if (!clip) return;
     const points = sectionPoints(you, clip);
     // Both runners move on the same clock, so the ghost may already be past this split.
     for (let i = 0; i <= 32; i++) {
-      const t = clip.start + (clip.elapsed * i) / 32;
+      const t = start + ((stop - start) * i) / 32;
       points.push(
         sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
       );
     }
     return points;
-  }, [you, ghost, race, clip]);
+  }, [you, ghost, race, clip, start, stop]);
   const show = useCallback(() => {
     play(false);
     expand(true);
@@ -67,12 +93,18 @@ export function Replay({
   const close = useCallback(() => expand(false), []);
   function seek(t: number) {
     play(false);
-    select(undefined);
-    set(Math.min(end, Math.max(0, t)));
+    const bounded = Math.min(end, Math.max(0, t));
+    if (clip && (bounded < start || bounded > stop)) select(undefined);
+    set(bounded);
+  }
+  function choose(s: Split) {
+    play(false);
+    select(s);
+    set(Math.min(s.start, s.start + s.before));
   }
   function replay(s: Split) {
     select(s);
-    set(s.start);
+    set(Math.min(s.start, s.start + s.before));
     close();
     play(true);
   }
@@ -123,7 +155,17 @@ export function Replay({
         <Button
           label="Swap runners"
           press={() => {
-            select(undefined);
+            play(false);
+            if (clip) {
+              const next = stretch(
+                ghost,
+                compare(ghost, you).gap,
+                race.ghostDistance(clip.from),
+                race.ghostDistance(clip.to),
+              );
+              select(next);
+              set(Math.min(next.start, next.start + next.before));
+            }
             swap();
           }}
           style={{
@@ -149,6 +191,21 @@ export function Replay({
           </T>
         </View>
       </Row>
+      <Row style={{ marginBottom: 6 }}>
+        <Button
+          label={heat ? "Hide gains and losses" : "Show gains and losses"}
+          press={() => showHeat(!heat)}
+        >
+          <T color={c.you}>
+            {heat ? "Hide gains / losses" : "Show gains / losses"}
+          </T>
+        </Button>
+        {heat && (
+          <T size={11} color={c.sub}>
+            Solid: gain ? Dashed: loss
+          </T>
+        )}
+      </Row>
       <View
         style={{
           borderRadius: c.radius,
@@ -158,6 +215,8 @@ export function Replay({
       >
         <ReplayMap
           section={section}
+          selected={selected}
+          segments={heat ? segments : undefined}
           run={you}
           you={p}
           ghost={sample(you, "d", race.courseDistance(g.d))}
@@ -187,7 +246,8 @@ export function Replay({
               style={{ height: 44, marginHorizontal: -10, marginVertical: -5 }}
               accessibilityLabel="Replay time"
               value={time}
-              maximumValue={end}
+              minimumValue={start}
+              maximumValue={stop}
               onSlidingStart={() => play(false)}
               onValueChange={seek}
               onSlidingComplete={seek}
@@ -198,7 +258,7 @@ export function Replay({
             <Row>
               <T size={12}>{clock(time)}</T>
               <T size={12} color={c.sub}>
-                {clock(end)}
+                {clock(stop)}
               </T>
             </Row>
             <Row style={{ paddingHorizontal: 22, marginTop: 2 }}>
@@ -206,7 +266,7 @@ export function Replay({
                 label="Restart"
                 press={() => {
                   play(false);
-                  set(clip?.start ?? 0);
+                  set(start);
                 }}
               >
                 <SkipBack fill={c.ink} color={c.ink} size={21} />
@@ -220,7 +280,7 @@ export function Replay({
                   borderRadius: 32,
                 }}
                 press={() => {
-                  if (time === stop) set(clip?.start ?? 0);
+                  if (time === stop) set(start);
                   play(!playing);
                 }}
               >
@@ -250,7 +310,7 @@ export function Replay({
             <View style={{ paddingHorizontal: 18 }}>
               <Row style={{ borderTopWidth: 1, borderColor: c.line }}>
                 <T size={13}>
-                  KM {clip.index + 1} {"\u00b7"} {signed(clip.gain)} this split
+                  {rangeLabel(clip)} {"\u00b7"} {changeLabel(clip.gain)}
                 </T>
                 <Button label="Exit split" press={() => select(undefined)}>
                   <T color={c.you} size={13}>
@@ -258,6 +318,13 @@ export function Replay({
                   </T>
                 </Button>
               </Row>
+              <T size={12}>
+                You {preciseTime(clip.elapsed)} | Ghost{" "}
+                {preciseTime(clip.ghost)}
+              </T>
+              <T size={11} color={c.sub} style={{ marginVertical: 5 }}>
+                Lead {leadLabel(clip.before)} to {leadLabel(clip.after)}
+              </T>
             </View>
           )}
           <View
@@ -271,6 +338,10 @@ export function Replay({
               {...chart}
               open={open}
               replay={replay}
+              choose={choose}
+              length={length}
+              setLength={setLength}
+              custom={(a, b) => choose(stretch(you, race.gap, a, b))}
               close={close}
               show={show}
             />

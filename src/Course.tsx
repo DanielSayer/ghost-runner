@@ -7,7 +7,8 @@ import Svg, {
   Text as Label,
   Polyline,
 } from "react-native-svg";
-import { Fix, Run, offset } from "./race";
+import { Fix, offset } from "./race";
+import type { MapProps } from "./ReplayMap";
 import { useTheme } from "./theme";
 
 // Decorative contours only. The route itself uses projected track coordinates.
@@ -55,11 +56,9 @@ export function Course({
   run,
   you,
   ghost,
-}: {
-  run: Run;
-  you: Fix;
-  ghost: Fix;
-}) {
+  segments,
+  selected,
+}: Omit<MapProps, "children">) {
   const c = useTheme();
   const { line, xy } = useMemo(() => {
     const origin = run.points[0];
@@ -134,6 +133,26 @@ export function Course({
         strokeWidth={3.5}
         strokeLinejoin="round"
       />
+      {segments?.map((s, i) => (
+        <Polyline
+          key={i}
+          points={s.points.map((p) => xy(p).join(",")).join(" ")}
+          fill="none"
+          strokeWidth={4}
+          strokeDasharray={s.gain < -0.05 ? "6 4" : undefined}
+          stroke={
+            Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
+          }
+        />
+      ))}
+      {selected && (
+        <Polyline
+          points={selected.map((p) => xy(p).join(",")).join(" ")}
+          fill="none"
+          strokeWidth={7}
+          stroke={c.ink}
+        />
+      )}
       {marker(ghost, "Ghost", c.ghost, false)}
       {marker(you, "You", c.you, true)}
     </Svg>

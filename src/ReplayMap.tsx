@@ -4,6 +4,8 @@ import { Course } from "./Course";
 import { Fix, Run } from "./race";
 export type MapProps = {
   section?: Fix[];
+  selected?: Fix[];
+  segments?: { points: Fix[]; gain: number }[];
   run: Run;
   you: Fix;
   ghost: Fix;

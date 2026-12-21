@@ -13,9 +13,10 @@ import { Maximize2, Minimize2, Scan, Focus } from "lucide-react-native";
 import { Course } from "./Course";
 import { Run, Fix } from "./race";
 import { Button, T, Row, useTheme } from "./theme";
+import type { MapProps } from "./ReplayMap";
 import { coordinate, frame, pins } from "./camera";
 
-type Positions = { section?: Fix[]; you: Fix; ghost: Fix; run: Run };
+type Positions = Omit<MapProps, "children">;
 type Mode = "section" | "overview" | "follow" | "manual";
 const basemap: MapStyleElement[] = [
   { elementType: "geometry", stylers: [{ color: "#21282e" }] },
@@ -145,7 +146,10 @@ function Geographic({
   mode,
   manual,
   failed,
+  segments,
+  selected,
 }: { mode: Mode; manual: () => void; failed: () => void } & Positions) {
+  const c = useTheme();
   const ref = useRef<MapView>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const [ready, setReady] = useState(false),
@@ -225,6 +229,25 @@ function Geographic({
           onTouchStart={manual}
         >
           <Track run={run} />
+          {segments?.map((s, i) => (
+            <Polyline
+              key={i}
+              coordinates={s.points.map(coordinate)}
+              strokeWidth={5}
+              lineDashPattern={s.gain < -0.05 ? [6, 4] : undefined}
+              strokeColor={
+                Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
+              }
+            />
+          ))}
+          {selected && (
+            <Polyline
+              coordinates={selected.map(coordinate)}
+              strokeWidth={8}
+              strokeColor={c.ink}
+              zIndex={3}
+            />
+          )}
           <Runner point={ghost} isYou={false} />
           <Runner point={you} isYou />
         </MapView>
