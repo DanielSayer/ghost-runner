@@ -310,7 +310,7 @@ export function Replay({
           </View>
 
           {clip && (
-            <View style={{ paddingHorizontal: 18 }}>
+            <View style={{ paddingHorizontal: 16 }}>
               <Row style={{ borderTopWidth: 1, borderColor: c.line }}>
                 <T size={13}>
                   {rangeLabel(clip)} {"\u00b7"} {changeLabel(clip.gain)}
@@ -351,7 +351,7 @@ export function Replay({
           </View>
         </ReplayMap>
       </View>
-      <View style={{ marginTop: 10, paddingHorizontal: 4 }}>
+      <View style={{ marginTop: 10 }}>
         <GapChart {...chart} />
       </View>
     </>

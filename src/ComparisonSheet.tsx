@@ -20,7 +20,7 @@ function Summary({ run }: { run: Run }) {
   const title = date(run);
   return (
     <View style={{ flex: 1, gap: 4 }}>
-      <Row style={{ flexWrap: "wrap", gap: 4 }}>
+      <Row style={{ flexWrap: "wrap", gap: 4, alignItems: "baseline" }}>
         <T size={16}>{title}</T>
         <T display size={26}>
           {clock(run.duration)}
@@ -97,10 +97,10 @@ export function ComparisonSheet({
           }}
         >
           <Row style={{ marginBottom: 12 }}>
-            <T display size={32}>
+            <T display size={32} style={{ flexShrink: 1 }}>
               Compare run
             </T>
-            <Button label="Close" press={close}>
+            <Button label="Close" style={{ marginRight: -10 }} press={close}>
               <X size={21} color={c.sub} />
             </Button>
           </Row>

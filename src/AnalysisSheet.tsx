@@ -355,7 +355,11 @@ export function AnalysisSheet({
                   <T display size={32}>
                     Race analysis
                   </T>
-                  <Button label="Collapse analysis" press={close}>
+                  <Button
+                    label="Collapse analysis"
+                    style={{ marginRight: -10 }}
+                    press={close}
+                  >
                     <ChevronDown color={c.ink} />
                   </Button>
                 </Row>
@@ -368,7 +372,7 @@ export function AnalysisSheet({
                 contentContainerStyle={{ paddingBottom: 16 }}
                 ListHeaderComponent={
                   <>
-                    <Row style={{ marginVertical: 8 }}>
+                    <Row style={{ marginVertical: 8, gap: 4 }}>
                       {splitLengths.map((n) => (
                         <Pressable
                           key={n}
@@ -458,7 +462,7 @@ export function AnalysisSheet({
                     <T color={c.sub} size={12}>
                       Change is gained (+) or lost (-) within each split.
                     </T>
-                    <Row style={{ paddingVertical: 10 }}>
+                    <Row style={{ paddingVertical: 10, paddingHorizontal: 9 }}>
                       {["To km", "You", "Ghost", "Change s"].map((v, j) => (
                         <T
                           key={v}
@@ -582,7 +586,7 @@ function CustomStretch({
           <T size={12} color={c.sub}>
             Enter course metres or adjust the endpoints.
           </T>
-          <Row style={{ gap: 12 }}>
+          <Row style={{ gap: 12, alignItems: "flex-end" }}>
             {[
               { value: from, setter: setFrom, label: "Start metres" },
               { value: to, setter: setTo, label: "End metres" },

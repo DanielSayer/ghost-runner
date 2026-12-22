@@ -86,10 +86,10 @@ export function ManageRun({
             }}
           >
             <Row>
-              <T display size={30}>
+              <T display size={30} style={{ flexShrink: 1 }}>
                 {confirm ? "Delete run?" : "Manage run"}
               </T>
-              <Button label="Close" press={cancel}>
+              <Button label="Close" style={{ marginRight: -10 }} press={cancel}>
                 <X color={c.sub} size={21} />
               </Button>
             </Row>
