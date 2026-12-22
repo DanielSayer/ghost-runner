@@ -58,3 +58,13 @@ The analysis module derives highlights from the same course alignment as the rep
 src/theme.tsx provides the default night palette, typography, radius, text, row and pressable primitives. Use useTheme() in screens and SVG graphics. Use you and ghost for identity and pair colour with text labels. Use onAccent on bright controls. Inter is the reading face and Barlow Condensed ExtraBold Italic is the display face. Both ship locally.
 
 To add a theme, define a value satisfying typeof night and wrap the app content in Theme.Provider above all consumers. Select status bar style for the background and load any additional fonts at the root. Verify contrast, map labels and the narrow layout. There is no theme picker yet.
+
+### Native back transitions
+
+The root layout supplies the navigation theme and an opaque dark parent behind the Stack. Android can expose that parent for a frame while popping a native screen; without it the frame is white. Theme colours alone do not fix this.
+
+Manual regression check after changing the root layout, Expo Router or react-native-screens:
+
+1. On Android, open an activity from Your runs. Return with the in-app back button, then repeat with system back.
+2. Screen-record both and step through the frames. No white or light frame should appear.
+3. Repeat with production-style JavaScript. Expo Go can reuse a cached `--no-dev` bundle, even on another port, so first confirm a temporary visible marker from the new bundle, or use a fresh build. Do not clear Expo Go data: that deletes saved runs.
