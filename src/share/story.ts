@@ -1,4 +1,4 @@
-import { compare, type Run } from "../engine/race";
+import { compare, sample, type Run } from "../engine/race";
 
 // The entire payload crossing into the renderer. No activity objects, GPS or labels.
 export function story(you: Run, ghost: Run) {
@@ -20,6 +20,7 @@ export function story(you: Run, ghost: Run) {
   return {
     metres: Math.round(you.distance),
     times: [you.duration, ghost.duration],
+    splits: gaps.map((_, i) => sample(you, "d", (you.distance * i) / 500).t),
     gaps,
     moment: gaps.indexOf(moment),
   };

@@ -8,8 +8,12 @@ test("only anonymous splits cross into the film, with the winner's deficit highl
     "gaps",
     "metres",
     "moment",
+    "splits",
     "times",
   ]);
+  assert.equal(s.splits[0], 0);
+  assert.ok(Math.abs(s.splits[250] - 675) < 0.001);
+  assert.equal(s.splits.at(-1), s.times[0]);
   assert.ok(s.gaps[s.moment] < -26);
   assert.equal(s.gaps.at(-1), 18);
   const reverse = story(example[1], example[0]);
