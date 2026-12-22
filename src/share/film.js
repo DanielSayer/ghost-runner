@@ -1,11 +1,11 @@
 /* global HME */
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
-const red = "#c84025",
-  navy = "#172937",
-  paper = "#f6f4ec",
-  muted = "#53616a",
-  rule = "#cbcfc9";
+const bg = "#0D0F11",
+  ink = "#F6F7F4",
+  sub = "#ABAEB6",
+  you = "#D0FC50",
+  ghost = "#BEA2FF";
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
 const distance = (m) =>
@@ -28,14 +28,14 @@ function type(
   x,
   y,
   size,
-  color = navy,
+  color = ink,
   align = "center",
   display = false,
   width = 615,
 ) {
   ctx.fillStyle = color;
   ctx.textAlign = align;
-  ctx.font = display ? size + "px Race" : "bold " + size + "px sans-serif";
+  ctx.font = display ? size + "px Race" : size + "px Inter";
   ctx.fillText(str, x, y, width);
 }
 function stroke(points, color, w) {
@@ -51,155 +51,235 @@ function dot(x, y, r, color) {
   ctx.fillStyle = color;
   ctx.fill();
 }
-function draw({ metres, times, splits, gaps, moment }, t) {
-  const end = gaps.length - 1,
-    margin = gaps[end],
-    peak = gaps[moment];
-  const hook = t < 2,
-    finish = t >= 12;
-  const progress = hook
-    ? (moment / end) * (1 - ease((t - 1.65) / 0.35))
-    : clamp((t - 2) / 10);
-  const i = progress * end,
-    j = Math.floor(i);
-  const gap = gaps[j] + ((gaps[j + 1] ?? gaps[j]) - gaps[j]) * (i - j);
-  const head = 955 - 515 * progress;
-  const scale = 220 / Math.max(10, ...gaps.map(Math.abs));
-  const axis = 360;
-  const line = (y, ink = rule, w = 2) =>
-    stroke(
-      [
-        [48, y],
-        [672, y],
-      ],
-      ink,
-      w,
-    );
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, 720, 1280);
+// Same Lucide ghost as the library masthead.
+const mark = new Path2D(
+  "M15 10v1 M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z M9 10v1",
+);
+function masthead(metres) {
+  ctx.save();
+  ctx.translate(43, 73);
+  ctx.scale(2, 2);
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = you;
+  ctx.stroke(mark);
+  ctx.restore();
+  type("GHOST RUNNER", 102, 114, 44, ink, "left", true);
+  type(distance(metres), 670, 111, 28, sub, "right");
+}
 
-  // Track lanes form the mark on the timing sheet.
-  for (let n = 0; n < 3; n++) {
-    ctx.beginPath();
-    ctx.arc(86, 120, 34 - n * 11, Math.PI, 1.5 * Math.PI);
-    ctx.lineTo(104, 86 + n * 11);
-    ctx.strokeStyle = n === 2 ? red : navy;
-    ctx.lineWidth = 7;
-    ctx.stroke();
+// Prepaint decorative contour lines using the Course map's terrain motif.
+// No part of the path is derived from GPS coordinates.
+const terrain = document.createElement("canvas");
+terrain.width = 720;
+terrain.height = 1600;
+const map = terrain.getContext("2d");
+map.fillStyle = "#172421";
+map.fillRect(0, 0, 720, 1600);
+for (const [cx, cy, phase] of [
+  [25, 0, 0],
+  [680, 560, 1],
+  [60, 1010, 2],
+  [25, 1600, 0],
+]) {
+  for (let i = 0; i < 24; i++) {
+    const r = 14 + 16 * i;
+    map.beginPath();
+    for (let j = 0; j <= 100; j++) {
+      const a = (j * Math.PI) / 50;
+      const b =
+        r *
+        (1 +
+          0.14 * Math.sin(a * 3 + phase + r * 0.003) +
+          0.06 * Math.cos(a * 5));
+      map.lineTo(cx + Math.cos(a) * b * 1.35, cy + Math.sin(a) * b * 0.84);
+    }
+    map.strokeStyle = i % 5 ? "#41595057" : "#4159509a";
+    map.lineWidth = i % 5 ? 1.5 : 2;
+    map.stroke();
   }
-  type("GHOST RUNNER", 120, 120, 41, navy, "left", true);
-  type(distance(metres), 672, 119, 27, navy, "right");
-  line(148, navy, 3);
-  const section = hook
-    ? "AT " + distance((metres * moment) / end)
-    : finish
-      ? "FINISH"
-      : "AT " + distance(metres * progress);
-  const active = hook ? peak : gap;
-  const level = finish ? margin === 0 : Math.abs(active) < 0.05;
-  const title = level
-    ? finish
-      ? "DEAD HEAT"
-      : "ALL SQUARE"
-    : finish
-      ? (margin > 0 ? "YOU WIN" : "GHOST WINS") + " BY " + seconds(margin)
-      : hook
-        ? seconds(peak) + " BEHIND"
-        : Math.abs(gap).toFixed(1) + "s AHEAD";
-  const who = hook ? (peak > 0 ? "GHOST" : "YOU") : gap > 0 ? "YOU" : "GHOST";
-  const accent = level || finish ? navy : who === "YOU" ? red : navy;
-  const beat = hook ? t : finish ? t - 12 : t - 2;
-  ctx.globalAlpha = hook ? clamp((1.75 - t) * 10) : 1;
-  type(finish ? "RESULT" : level ? "LEVEL" : who, 48, 210, 31, accent, "left");
-  type(section, 672, 210, 28, muted, "right");
-  type(
-    title,
-    45,
-    342 + 18 * (1 - ease(beat * 4)),
-    139,
-    accent,
-    "left",
-    true,
-    622,
-  );
-  ctx.globalAlpha = 1;
-  type("BEHIND", 48, 404, 22, muted, "left");
-  type("AHEAD", 672, 404, 22, muted, "right");
-  for (let n = 0; n <= 10; n++) line(440 + 51.5 * n);
+}
+function marker([x, y], self) {
+  const color = self ? you : ghost,
+    side = self ? -1 : 1;
+  const left = self ? x - 134 : x + 28;
   stroke(
     [
-      [axis, 440],
-      [axis, 955],
+      [x, y],
+      [x + side * 40, y],
     ],
-    muted,
+    bg,
+    9,
+  );
+  stroke(
+    [
+      [x, y],
+      [x + side * 40, y],
+    ],
+    color,
+    4,
+  );
+  ctx.beginPath();
+  ctx.roundRect(left, y - 25, 106, 50, 14);
+  ctx.fillStyle = color;
+  ctx.fill();
+  type(self ? "You" : "Ghost", left + 53, y + 9, 26, bg);
+  dot(x, y, self ? 15 : 23, bg);
+  dot(x, y, self ? 11 : 19, color);
+  if (!self) dot(x, y, 14, bg);
+}
+function course(a, b) {
+  // Distance controls the camera. Widen the field for unusually large gaps.
+  const zoom = Math.min(6200, 350 / Math.max(0.001, Math.abs(a - b)));
+  const mid = (a + b) / 2,
+    offset = (mid * 6200) % 1600;
+  const xy = (f) => [
+    360 + 122 * Math.sin(f * 31) + 54 * Math.sin(f * 53 + 1),
+    633 + (mid - f) * zoom,
+  ];
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(32, 349, 656, 568, 38);
+  ctx.clip();
+  ctx.drawImage(terrain, 0, offset - 1600);
+  ctx.drawImage(terrain, 0, offset);
+  const path = [];
+  for (let k = 0; k <= 800; k++)
+    if (Math.abs(k / 800 - mid) * zoom < 320) path.push(xy(k / 800));
+  ctx.lineJoin = "round";
+  stroke(path, bg, 19);
+  stroke(path, "#b7c6c1", 7);
+  // The only coloured stretch is the ground between the two efforts.
+  const chase = Array.from({ length: 41 }, (_, k) =>
+    xy(a + ((b - a) * k) / 40),
+  );
+  stroke(chase, a > b ? you : ghost, 10);
+  for (const f of [0, 1]) {
+    const [x, y] = xy(f);
+    for (let k = 0; k < 10; k++)
+      for (let row = 0; row < 2; row++) {
+        ctx.fillStyle = (k + row) % 2 ? bg : ink;
+        ctx.fillRect(x - 50 + k * 10, y - 10 + row * 10, 10, 10);
+      }
+    type(f ? "FINISH" : "START", x, y + (f ? -40 : 60), 24);
+  }
+  marker(xy(b), false);
+  marker(xy(a), true);
+  ctx.restore();
+}
+function at(values, f) {
+  const i = clamp(f) * (values.length - 1),
+    j = Math.floor(i);
+  return values[j] + ((values[j + 1] ?? values[j]) - values[j]) * (i - j);
+}
+// Both markers use the same elapsed time. The lead is measured at the
+// last checkpoint reached by both runners, as are the two split clocks.
+function position(values, time) {
+  if (time >= values[values.length - 1]) return 1;
+  let lo = 0,
+    hi = values.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (values[mid] <= time) lo = mid;
+    else hi = mid;
+  }
+  return (
+    (lo + clamp((time - values[lo]) / (values[hi] - values[lo] || 1))) /
+    (values.length - 1)
+  );
+}
+function chart(gaps, f) {
+  const scale = 43 / Math.max(5, ...gaps.map(Math.abs));
+  const xy = (p) => [54 + p * 612, 997 - at(gaps, p) * scale];
+  stroke(
+    [
+      [54, 997],
+      [666, 997],
+    ],
+    "#454a50",
     2,
   );
-  for (let n = 0; n <= 50; n++) {
-    const h = 440 + n * 10.3,
-      w = n % 5 ? 4 : 11;
-    stroke(
-      [
-        [axis - w, h],
-        [axis + w, h],
-      ],
-      muted,
-      2,
-    );
-  }
-  // The hatched area is the gap at each checkpoint, never geography.
-  for (let k = 0; k < j; k += 9) {
-    const w = Math.abs(gaps[k]) * scale,
-      h = 955 - (515 * k) / end;
-    stroke(
-      [
-        [axis - w, h],
-        [axis + w, h],
-      ],
-      gaps[k] > 0 ? "#eac1b3" : "#c1cbd0",
-      2,
-    );
-  }
-  const colors = [red, navy];
-  for (const side of [-1, 1]) {
-    const ink = side === 1 ? red : navy;
-    const path = [];
-    for (let k = 0; k <= j; k++)
-      path.push([axis + side * gaps[k] * scale, 955 - (515 * k) / end]);
-    path.push([axis + side * gap * scale, head]);
-    ctx.lineJoin = "round";
-    stroke(path, paper, 16);
-    stroke(path, ink, 9);
-  }
-  for (const side of [-1, 1]) {
-    const px = axis + side * gap * scale;
-    if (side < 0) {
-      dot(px, head, 26, paper);
-      dot(px, head, 22, navy);
-      dot(px, head, 15, paper);
-    } else {
-      dot(px, head, 15, paper);
-      dot(px, head, 12, red);
-    }
-  }
-  line(1000, navy, 3);
+  const path = [];
+  for (let i = 0; i < f * (gaps.length - 1); i++)
+    path.push(xy(i / (gaps.length - 1)));
+  path.push(xy(f));
+  stroke(path, ink, 5);
+  dot(...xy(f), 10, at(gaps, f) >= 0 ? you : ghost);
+}
+function frame({ times, splits, gaps, moment }, t) {
+  const hook = t < 2,
+    finish = t >= 12;
+  const other = splits.map((v, i) => v + gaps[i]);
+  const duration = Math.min(...times);
+  // Slow down over the last tenth and hold the instant of the first finish.
+  const replay = clamp((t - 2) / 10);
   const elapsed =
-    splits[j] + ((splits[j + 1] ?? splits[j]) - splits[j]) * (i - j);
-  const clocks = finish ? times : [elapsed, elapsed + gap];
+    replay < 0.7 ? (replay * 0.9) / 0.7 : 0.9 + (replay - 0.7) / 3;
+  const checkpoint = moment / (gaps.length - 1);
+  const time = hook
+    ? Math.max(splits[moment], other[moment])
+    : finish
+      ? duration
+      : duration * elapsed;
+  const a = position(splits, time),
+    b = position(other, time);
+  const f = hook ? checkpoint : finish ? 1 : Math.min(a, b);
+  const gap = at(gaps, f),
+    level = finish ? gap === 0 : Math.abs(gap) < 0.05;
+  return { hook, finish, other, a, b, f, gap, level };
+}
+function draw(data, t) {
+  const { metres, times, splits, gaps } = data;
+  const { hook, finish, other, a, b, f, gap, level } = frame(data, t);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 720, 1280);
+  masthead(metres);
+  course(a, b);
+  chart(gaps, f);
+  const who = gap > 0 ? "You lead" : "Ghost leads";
+  const title = level
+    ? finish
+      ? "Dead heat"
+      : "Side by side"
+    : finish
+      ? (gap > 0 ? "You win" : "Ghost wins") + " by " + seconds(gap)
+      : hook
+        ? (gap > 0 ? "Ghost trails by " : "You trail by ") + seconds(gap)
+        : who + " by " + Math.abs(gap).toFixed(1) + "s";
+  type(finish ? "FINISH" : "AT " + distance(metres * f), 360, 192, 26, sub);
+  type(
+    title,
+    360,
+    301 + 14 * (1 - ease((t - (finish ? 12 : hook ? 0 : 2)) * 4)),
+    103,
+    ink,
+    "center",
+    true,
+    620,
+  );
   for (let n = 0; n < 2; n++) {
-    const left = 48 + 333 * n,
-      ink = colors[n];
-    dot(left + 11, 1046, 11, ink);
-    if (n) dot(left + 11, 1046, 6, paper);
-    type(n ? "GHOST" : "YOU", left + 38, 1056, 27, ink, "left");
-    type(clock(clocks[n]), left, 1150, 96, ink, "left", true, 280);
-    if (finish && (n === 0 ? margin > 0 : margin < 0)) {
+    const x = n ? 525 : 195,
+      accent = n ? ghost : you;
+    type(n ? "GHOST" : "YOU", x, 1098, 26, accent);
+    type(
+      clock(finish ? times[n] : at(n ? other : splits, f)),
+      x,
+      1180,
+      90,
+      ink,
+      "center",
+      true,
+      280,
+    );
+    if (finish && (n ? gap < 0 : gap > 0)) {
+      const w = 110 * ease((t - 12) * 2);
       stroke(
         [
-          [left, 1176],
-          [left + 275 * ease((t - 12) * 2), 1176],
+          [x - w, 1205],
+          [x + w, 1205],
         ],
-        ink,
-        8,
+        accent,
+        6,
       );
     }
   }
@@ -210,7 +290,10 @@ const send = (msg) =>
 let animation;
 window.preview = async (data) => {
   cancelAnimationFrame(animation);
-  await document.fonts.load("80px Race");
+  await Promise.all([
+    document.fonts.load("80px Race"),
+    document.fonts.load("28px Inter"),
+  ]);
   const start = performance.now();
   function loop(now) {
     draw(data, ((now - start) / 1000) % 15);

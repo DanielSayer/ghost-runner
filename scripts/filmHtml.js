@@ -7,7 +7,11 @@ function filmHtml() {
   const read = (file, encoding = "utf8") =>
     fs.readFileSync(path.join(__dirname, "..", file), encoding);
   const font = read(
-    "node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf",
+    "node_modules/@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf",
+    "base64",
+  );
+  const inter = read(
+    "node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
     "base64",
   );
   const encoder = read(
@@ -15,7 +19,8 @@ function filmHtml() {
   );
   return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
  @font-face{font-family:Race;src:url(data:font/ttf;base64,${font})}
- body{margin:0;background:#f6f4ec;overflow:hidden}canvas{display:block;width:100%}
+ @font-face{font-family:Inter;src:url(data:font/ttf;base64,${inter})}
+ body{margin:0;background:#0D0F11;overflow:hidden}canvas{display:block;width:100%}
  </style><canvas width="720" height="1280"></canvas>
  <script>${encoder}
  </script><script>${read("src/share/film.js")}

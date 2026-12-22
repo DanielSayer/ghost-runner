@@ -150,7 +150,7 @@ export function Film({
           style={{ textAlign: "center" }}
         >
           {error ||
-            "Shows distance, gaps and finish times. No map, names or dates."}
+            "Real splits on an illustrated course. Your GPS route, names and dates stay private."}
         </T>
         <Button
           label={label}

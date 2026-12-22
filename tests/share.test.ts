@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { story } from "../src/share/story";
@@ -29,4 +31,42 @@ test("wire to wire, ties and watch bounds", () => {
   assert.equal(s.moment, 500);
   assert.equal(story(a, a).moment, 0);
   assert.equal(story(a, { ...a, duration: a.duration + 3 }).gaps.at(-1), 3);
+});
+
+test("film keeps a common clock through a pass and freezes at the first finish", () => {
+  const surface = {
+    getContext: () => ({
+      beginPath() {},
+      lineTo() {},
+      stroke() {},
+      fillRect() {},
+    }),
+  };
+  const frame = runInNewContext(
+    readFileSync("src/share/film.js", "utf8") + "\nframe",
+    {
+      document: { querySelector: () => surface, createElement: () => surface },
+      Path2D: class {},
+      window: {},
+    },
+  );
+  const race = story(...example);
+  const hook = frame(race, 0);
+  assert.ok(hook.b > hook.a);
+  assert.equal(hook.gap, race.gaps[race.moment]);
+  let previous = 0;
+  for (let i = 48; i <= 288; i++) {
+    const { a, b, f, gap } = frame(race, i / 24);
+    assert.ok(f >= previous && f <= 1);
+    previous = f;
+    if (i < 288) assert.equal(Math.sign(a - b), Math.sign(gap));
+  }
+  const result = frame(race, 14);
+  assert.equal(result.a, 1);
+  assert.ok(result.b < 1);
+  assert.equal(result.gap, 18);
+  const reverse = frame(story(example[1], example[0]), 14);
+  assert.equal(reverse.b, 1);
+  assert.ok(reverse.a < 1);
+  assert.equal(frame(story(example[0], example[0]), 14).level, true);
 });
