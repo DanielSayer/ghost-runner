@@ -47,6 +47,10 @@ Implemented: 100/250/500 m and 1 km splits, custom stretches, separate change an
 
 Implemented: phone-first COROS guide, multi-file picker, bounded ZIP history imports, concise partial-success results and comparison links. New installed builds register file share/open entry; Expo Go uses the picker. [Behaviour, limits and verification](ACTIVITY-IMPORTS.md). Android Expo Go picker-to-replay checks pass. Installed-build incoming-share delivery, physical phones and iOS remain unverified.
 
+## Theoretical best milestone
+
+Implemented: fastest shared geographic sections combined into a derived ghost, latest or selected-attempt replay, source disclosure, preserved pacing and safe recipe restoration. Real activity stats remain separate. [Behaviour and validation](THEORETICAL-BEST.md).
+
 ## Phase 2: live racing (deferred)
 
 The standalone [live engine](../src/live.ts) and [recording simulator](../scripts/simulate.ts) support offline development. Keep live racing as a future option. Revisit GPS integration, audio cues and the live race screen when there is a clear need to race during a run. Finishing replay refinement does not automatically start this work.

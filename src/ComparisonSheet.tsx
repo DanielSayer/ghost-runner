@@ -14,6 +14,7 @@ import { mismatch, suggestions } from "./catalog";
 import { Row, T, Button, useTheme } from "./theme";
 import { useSession } from "./session";
 
+import { useRecordedSections } from "./useRecordedSections";
 import { theoreticalBest } from "./theoretical";
 import { date, runLabel } from "./runLabel";
 function Summary({ run }: { run: Run }) {
@@ -60,9 +61,10 @@ export function ComparisonSheet({
   const { groups } = useSession();
   const group = groups.find((g) => g.runs.includes(you));
   const courseName = group?.name;
+  const rows = useRecordedSections(group?.runs);
   const composite = useMemo(
-    () => (group ? theoreticalBest(group.runs).ghost : undefined),
-    [group],
+    () => (rows && group ? theoreticalBest(group.runs).ghost : undefined),
+    [group, rows],
   );
   const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
@@ -146,6 +148,11 @@ export function ComparisonSheet({
               <T color={c.sub} style={{ lineHeight: 21 }}>
                 Import another run on this course to compare.
                 {others.length === 1 ? " " + mismatch(you, others[0]) : ""}
+              </T>
+            )}
+            {!rows && group && (
+              <T color={c.sub} size={12}>
+                Calculating theoretical best…
               </T>
             )}
             {composite && (

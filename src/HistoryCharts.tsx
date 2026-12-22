@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
 import { Run, clock } from "./race";
-import { recordedSplits, statistics } from "./history";
-import {
-  bestSections,
-  courseReference,
-  theoreticalBest,
-  sectionClocks,
-} from "./theoretical";
+import { statistics } from "./history";
+import { bestSections, theoreticalBest, sectionClocks } from "./theoretical";
+import { useRecordedSections } from "./useRecordedSections";
 import { useSession } from "./session";
 import { date } from "./runLabel";
 import { Row, T, Button, useTheme } from "./theme";
@@ -139,30 +135,7 @@ export function Progression({ runs }: { runs: Run[] }) {
 export function BestSplits({ runs }: { runs: Run[] }) {
   const c = useTheme();
   const { start } = useSession();
-  // Oldest saved trace defines a shared route, including the final remainder.
-  const reference = useMemo(() => courseReference(runs), [runs]);
-  const [loaded, setLoaded] = useState<{
-    runs: Run[];
-    rows: ReturnType<typeof recordedSplits>[];
-  }>();
-  useEffect(() => {
-    let cancelled = false,
-      frame: number;
-    const rows: ReturnType<typeof recordedSplits>[] = [];
-    let i = 0;
-    function step() {
-      if (cancelled) return;
-      rows.push(recordedSplits(reference, runs[i++]));
-      if (i < runs.length) frame = requestAnimationFrame(step);
-      else setLoaded({ runs, rows });
-    }
-    frame = requestAnimationFrame(step);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
-  }, [reference, runs]);
-  const rows = loaded?.runs === runs ? loaded.rows : undefined;
+  const rows = useRecordedSections(runs);
   const result = useMemo(
     () => (rows ? theoreticalBest(runs) : undefined),
     [rows, runs],
