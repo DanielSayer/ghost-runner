@@ -1,5 +1,6 @@
+import { Film } from "../share/FilmModal";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { View, AppState, useWindowDimensions } from "react-native";
+import { Platform, View, AppState, useWindowDimensions } from "react-native";
 import {
   Pause,
   Play,
@@ -44,6 +45,7 @@ export function Replay({
   const { width } = useWindowDimensions();
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
+  const [sharing, share] = useState(false);
   const [timeline] = useState(() => replayClock(initialTime));
   const runners = useMemo<Runners>(
     () => ({
@@ -227,6 +229,26 @@ export function Replay({
             {heat ? "Hide gains / losses" : "Show gains / losses"}
           </T>
         </Button>
+        {Platform.OS !== "web" &&
+          race.matches &&
+          !ghost.composite &&
+          !you.composite && (
+            <Button
+              label="Share full race video"
+              press={() => {
+                play(false);
+                share(true);
+              }}
+              style={{
+                backgroundColor: c.panel,
+                borderRadius: 24,
+                paddingHorizontal: 14,
+              }}
+            >
+              <T color={c.you}>Share video</T>
+            </Button>
+          )}
+        {sharing && <Film you={you} ghost={ghost} close={() => share(false)} />}
         {heat && (
           <T size={11} color={c.sub}>
             Solid: gain | Dashed: loss
