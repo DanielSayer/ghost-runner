@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import { Encoder } from "@garmin/fitsdk";
-import { callback } from "../src/corosCallback";
-import { batch, courses } from "../src/catalog";
+import { callback } from "../src/imports/coros/corosCallback";
+import { batch, courses } from "../src/library/catalog";
 import assert from "node:assert/strict";
-import { activities, createMcp, recording } from "../src/corosMcp";
-import { providerProgress, selectedSources } from "../src/activityProvider";
-import { readSources } from "../src/importFiles";
+import { activities, createMcp, recording } from "../src/imports/coros/corosMcp";
+import { providerProgress, selectedSources } from "../src/imports/activityProvider";
+import { readSources } from "../src/imports/importFiles";
 
 test("connection progress stays inside the button and clears after sign-in", () => {
   assert.deepEqual(providerProgress("connect", "Old import"), {

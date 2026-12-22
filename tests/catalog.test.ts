@@ -2,7 +2,7 @@
 // made-up equatorial origin and invented timestamps; no real runs, names or places.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compare, mergeRuns, track, type Fix, type Run } from "../src/race";
+import { compare, mergeRuns, track, type Fix, type Run } from "../src/engine/race";
 import {
   bookmark,
   courses,
@@ -10,7 +10,7 @@ import {
   suggestions,
   editRun,
   identity,
-} from "../src/catalog";
+} from "../src/library/catalog";
 
 type XY = [number, number];
 const M = 111195;

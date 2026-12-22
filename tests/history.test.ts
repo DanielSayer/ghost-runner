@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track } from "../src/race";
+import { track } from "../src/engine/race";
 import {
   decodeCourses,
   reconcile,
   recordedSplits,
   statistics,
-} from "../src/history";
+} from "../src/library/history";
 
 function run(day: number, seconds = 600, offset = 0) {
   return track(

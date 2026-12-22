@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Run } from "../src/race";
-import { summarise } from "../src/summary";
+import type { Run } from "../src/engine/race";
+import { summarise } from "../src/summary/summary";
 
 type P = { t: number; d: number; hr?: number };
 function run(points: P[], extra: Partial<Run> = {}): Run {

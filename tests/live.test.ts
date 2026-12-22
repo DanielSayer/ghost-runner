@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLiveRace } from "../src/live";
+import { createLiveRace } from "../src/engine/live";
 import { readFileSync } from "node:fs";
-import { gpx } from "../src/import";
-import { compare, track } from "../src/race";
+import { gpx } from "../src/imports/decode";
+import { compare, track } from "../src/engine/race";
 
 const fix = (x: number, t: number, y = 0) => ({
   lon: x / 111195,

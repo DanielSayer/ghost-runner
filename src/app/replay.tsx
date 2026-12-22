@@ -1,11 +1,11 @@
-import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useEffect } from "react";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, View } from "react-native";
-import { Loading } from "../theme";
-import { Replay } from "../Replay";
-import { SaveWarning, useSession } from "../session";
+import { Loading } from "../ui/theme";
+import { Replay } from "../replay/Replay";
+import { SaveWarning, useSession } from "../library/session";
 
 export default function Race() {
   const layout = useScreenLayout();

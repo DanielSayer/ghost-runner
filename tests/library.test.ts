@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { batch, decodeRuns, orderedWriter } from "../src/catalog";
-import { track } from "../src/race";
+import { batch, decodeRuns, orderedWriter } from "../src/library/catalog";
+import { track } from "../src/engine/race";
 
 const run = track("Saved", [
   { lat: 0, lon: 0, t: 1 },

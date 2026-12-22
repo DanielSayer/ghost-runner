@@ -7,8 +7,8 @@ import {
   sectionPoints,
   signed,
   duration,
-} from "../src/analysis";
-import { track } from "../src/race";
+} from "../src/engine/analysis";
+import { track } from "../src/engine/race";
 const run = track(
   "test",
   [0, 1, 2, 2.5].map((km, i) => ({

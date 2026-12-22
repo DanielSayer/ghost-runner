@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Run, compare, sample, track } from "../src/race";
+import { Run, compare, sample, track } from "../src/engine/race";
 import {
   bestSections,
   courseReference,
   theoreticalBest,
   sectionClocks,
-} from "../src/theoretical";
-import { bookmark, restore } from "../src/replayBookmark";
-import { decodeRuns, identity } from "../src/catalog";
-import { recordedSplits, statistics } from "../src/history";
+} from "../src/library/theoretical";
+import { bookmark, restore } from "../src/library/replayBookmark";
+import { decodeRuns, identity } from "../src/library/catalog";
+import { recordedSplits, statistics } from "../src/library/history";
 
 // Invented equatorial line; one fix per 10m, recorded every 2–5s.
 function attempt(

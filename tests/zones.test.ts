@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
-import { fit } from "../src/import";
-import { decodeRuns } from "../src/catalog";
-import { mergeRuns } from "../src/race";
-import { heartTrace } from "../src/heartTrace";
+import { fit } from "../src/imports/decode";
+import { decodeRuns } from "../src/library/catalog";
+import { mergeRuns } from "../src/engine/race";
+import { heartTrace } from "../src/summary/heartTrace";
 
 function recording(mode: "zones" | "session" | "none") {
   const e = new Encoder();

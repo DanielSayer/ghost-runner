@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frame, pins } from "../src/camera";
-import { track } from "../src/race";
+import { frame, pins } from "../src/maps/camera";
+import { track } from "../src/engine/race";
 
 test("follow mode keeps both runners inside the padded viewport", () => {
   const runners = [

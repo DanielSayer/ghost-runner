@@ -1,5 +1,5 @@
-import { receiveDocument, notifyIncoming } from "../incoming";
-import { finish } from "../corosCallback";
+import { receiveDocument, notifyIncoming } from "../imports/incoming";
+import { finish } from "../imports/coros/corosCallback";
 export function redirectSystemPath({
   path,
 }: {

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
-import { readSources, limits, importSummary } from "../src/importFiles";
-import { batch, importComparison } from "../src/catalog";
-import { receiveDocument, takeDocuments, hasDocuments } from "../src/incoming";
+import { readSources, limits, importSummary } from "../src/imports/importFiles";
+import { batch, importComparison } from "../src/library/catalog";
+import { receiveDocument, takeDocuments, hasDocuments } from "../src/imports/incoming";
 import { redirectSystemPath } from "../src/app/+native-intent";
 
 const activity = (start = 0) =>

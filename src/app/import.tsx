@@ -1,14 +1,14 @@
 import { isRunningInExpoGo } from "expo";
-import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useState } from "react";
 import { router } from "expo-router";
 import { ChevronDown, ChevronUp, FolderOpen } from "lucide-react-native";
 import { View, ScrollView, Linking, Platform, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, T, useTheme } from "../theme";
-import { useSession } from "../session";
-import { ProviderImport } from "../ProviderImport";
-import { corosProvider } from "../corosAuth";
+import { Button, T, useTheme } from "../ui/theme";
+import { useSession } from "../library/session";
+import { ProviderImport } from "../imports/ProviderImport";
+import { corosProvider } from "../imports/coros/corosAuth";
 
 export default function ImportRuns() {
   const layout = useScreenLayout();

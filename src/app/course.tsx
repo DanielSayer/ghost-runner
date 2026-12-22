@@ -1,17 +1,17 @@
-import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Pencil } from "lucide-react-native";
-import { useSession } from "../session";
-import { statistics } from "../history";
-import { clock, Run } from "../race";
+import { useSession } from "../library/session";
+import { statistics } from "../library/history";
+import { clock, Run } from "../engine/race";
 
-import { suggestions } from "../catalog";
-import { Metric, Button, Loading, Row, T, useTheme } from "../theme";
-import { Activities } from "../Activities";
-import { BestSplits, Progression } from "../HistoryCharts";
+import { suggestions } from "../library/catalog";
+import { Metric, Button, Loading, Row, T, useTheme } from "../ui/theme";
+import { Activities } from "../library/Activities";
+import { BestSplits, Progression } from "../library/HistoryCharts";
 
 export default function CourseHistory() {
   const layout = useScreenLayout();

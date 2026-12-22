@@ -2,7 +2,7 @@
 // generated around a made-up equatorial origin; no real runs or places.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compare, track, type Fix, type Run } from "../src/race";
+import { compare, track, type Fix, type Run } from "../src/engine/race";
 
 type XY = [number, number];
 const M = 111195;

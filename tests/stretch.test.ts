@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track, compare } from "../src/race";
+import { track, compare } from "../src/engine/race";
 import {
   granular,
   stretch,
   changeLabel,
   preciseTime,
   playbackWindow,
-} from "../src/stretch";
+} from "../src/engine/stretch";
 const make = (distances: number[], times: number[]) =>
   track(
     "synthetic",

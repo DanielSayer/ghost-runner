@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
-import { gpx, fit } from "../src/import";
-import { mergeRuns, sample, track, type Fix } from "../src/race";
-import { batch, decodeRuns, identity } from "../src/catalog";
+import { gpx, fit } from "../src/imports/decode";
+import { mergeRuns, sample, track, type Fix } from "../src/engine/race";
+import { batch, decodeRuns, identity } from "../src/library/catalog";
 
 const T0 = 1_600_000_000;
 const fixes: Fix[] = Array.from({ length: 11 }, (_, i) => ({

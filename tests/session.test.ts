@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
-import { fit } from "../src/import";
-import { compare, sample, clock } from "../src/race";
-import { analyse } from "../src/analysis";
+import { fit } from "../src/imports/decode";
+import { compare, sample, clock } from "../src/engine/race";
+import { analyse } from "../src/engine/analysis";
 
 const T0 = 1_700_000_000;
 const semi = (deg: number) => Math.round((deg * 2 ** 31) / 180);

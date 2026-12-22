@@ -53,7 +53,7 @@ Implemented: fastest shared geographic sections combined into a derived ghost, l
 
 ## Phase 2: live racing (deferred)
 
-The standalone [live engine](../src/live.ts) and [recording simulator](../scripts/simulate.ts) support offline development. Keep live racing as a future option. Revisit GPS integration, audio cues and the live race screen when there is a clear need to race during a run. Finishing replay refinement does not automatically start this work.
+The standalone [live engine](../src/engine/live.ts) and [recording simulator](../scripts/simulate.ts) support offline development. Keep live racing as a future option. Revisit GPS integration, audio cues and the live race screen when there is a clear need to race during a run. Finishing replay refinement does not automatically start this work.
 
 Goal: run against a ghost in real time.
 

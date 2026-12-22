@@ -1,4 +1,4 @@
-import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -8,15 +8,15 @@ import {
   HeartPulse,
   ChartNoAxesColumn,
 } from "lucide-react-native";
-import { identity } from "../catalog";
-import { clock } from "../race";
-import { date, runLabel } from "../runLabel";
-import { useSession } from "../session";
-import { summarise, Split } from "../summary";
-import { ManageRun } from "../ManageRun";
-import { ReplayMap } from "../ReplayMap";
-import { HeartChart } from "../HeartChart";
-import { Metric, Button, Loading, Row, T, useTheme } from "../theme";
+import { identity } from "../library/catalog";
+import { clock } from "../engine/race";
+import { date, runLabel } from "../library/runLabel";
+import { useSession } from "../library/session";
+import { summarise, Split } from "../summary/summary";
+import { ManageRun } from "../library/ManageRun";
+import { ReplayMap } from "../maps/ReplayMap";
+import { HeartChart } from "../summary/HeartChart";
+import { Metric, Button, Loading, Row, T, useTheme } from "../ui/theme";
 
 function Splits({ splits }: { splits: Split[] }) {
   const c = useTheme();

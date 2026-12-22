@@ -1,12 +1,12 @@
-import { IncomingImports } from "../IncomingImports";
+import { IncomingImports } from "../imports/IncomingImports";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { useMemo } from "react";
 import { View } from "react-native";
 
-import { SessionProvider } from "../session";
-import { Loading, useTheme } from "../theme";
+import { SessionProvider } from "../library/session";
+import { Loading, useTheme } from "../ui/theme";
 
 export const unstable_settings = { anchor: "index" };
 export default function Layout() {

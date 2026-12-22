@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { replayClock } from "../src/replayClock";
+import { replayClock } from "../src/replay/replayClock";
 
 test("follow receives every frame while the replay controls update less often", () => {
   const clock = replayClock(0);
