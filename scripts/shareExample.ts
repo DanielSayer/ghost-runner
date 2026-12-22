@@ -14,5 +14,11 @@ export function synthetic(gap: (fraction: number) => number) {
 }
 export const example = [
   synthetic(() => 0),
-  synthetic((f) => -36 * Math.sin(Math.PI * f) + 18 * f),
+  synthetic(
+    (f) =>
+      -39 * Math.sin(Math.PI * f) +
+      18 * f +
+      12 * Math.sin(4 * Math.PI * f) +
+      4 * Math.sin(8 * Math.PI * f),
+  ),
 ] as const;

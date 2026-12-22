@@ -27,6 +27,7 @@
     "expo-web-browser": "~58.1.0",
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.4",
+    "h264-mp4-encoder": "^1.0.12",
     "lucide-react-native": "^1.94.0",
     "react": "19.3.0",
     "react-dom": "^19.3.0",
@@ -36,13 +37,15 @@
     "react-native-screens": "~4.31.0",
     "react-native-svg": "^15.16.0",
     "react-native-tcp-socket": "^6.4.3",
-    "react-native-web": "^0.21.4"
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3"

@@ -24,4 +24,3 @@ export function story(you: Run, ghost: Run) {
     moment: gaps.indexOf(moment),
   };
 }
-
