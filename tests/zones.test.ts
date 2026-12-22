@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { fit } from "../src/imports/decode";
 import { decodeRuns } from "../src/library/catalog";
-import { mergeRuns } from "../src/engine/race";
+import { mergeRuns } from "../src/library/mergeRuns";
 import { heartTrace } from "../src/summary/heartTrace";
 
 function recording(mode: "zones" | "session" | "none") {

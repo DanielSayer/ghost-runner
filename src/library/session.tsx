@@ -15,8 +15,8 @@ import { Run } from "../engine/race";
 import { batch, Pair, Outcome, editRun, RunEdit } from "./catalog";
 import { bookmark, restore } from "./replayBookmark";
 import { CourseRecord, reconcile } from "./history";
+import { pick } from "../imports/localFiles";
 import {
-  pick,
   readRuns,
   saveRuns,
   readBookmark,

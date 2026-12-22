@@ -1,8 +1,8 @@
+import { mergeRuns } from "./mergeRuns";
 import {
   Run,
   compare,
   coverageMismatch,
-  mergeRuns,
   validZoneTimes,
   validBoundaries,
 } from "../engine/race";

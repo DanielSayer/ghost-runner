@@ -1,6 +1,6 @@
 import { toByteArray } from "base64-js";
 import { ProviderError, type Activity } from "../activityProvider";
-import { limits } from "../importFiles";
+import { limits } from "../sources";
 
 export const reconnect = "Reconnect COROS to continue.";
 export const unavailable =

@@ -4,7 +4,7 @@ import { isRunningInExpoGo } from "expo";
 import * as Sharing from "expo-sharing";
 import { useSession } from "../library/session";
 import { hasDocuments, takeDocuments, watchDocuments } from "./incoming";
-import { localSource } from "../library/storage";
+import { localSource } from "./localFiles";
 import { readSources } from "./importFiles";
 
 export function IncomingImports() {

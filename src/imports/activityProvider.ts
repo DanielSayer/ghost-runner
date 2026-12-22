@@ -1,4 +1,4 @@
-import type { Source } from "./importFiles";
+import type { Source } from "./sources";
 
 export type ProviderTask = "idle" | "connect" | "browse" | "import" | "other";
 

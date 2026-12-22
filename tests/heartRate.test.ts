@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/imports/decode";
-import { mergeRuns, sample, track, type Fix } from "../src/engine/race";
+import { mergeRuns } from "../src/library/mergeRuns";
+import { sample, track, type Fix } from "../src/engine/race";
 import { batch, decodeRuns, identity } from "../src/library/catalog";
 
 const T0 = 1_600_000_000;

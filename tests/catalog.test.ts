@@ -2,7 +2,8 @@
 // made-up equatorial origin and invented timestamps; no real runs, names or places.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compare, mergeRuns, track, type Fix, type Run } from "../src/engine/race";
+import { mergeRuns } from "../src/library/mergeRuns";
+import { compare, track, type Fix, type Run } from "../src/engine/race";
 import {
   bookmark,
   courses,

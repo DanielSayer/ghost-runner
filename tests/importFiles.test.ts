@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
-import { readSources, limits, importSummary } from "../src/imports/importFiles";
+import { limits } from "../src/imports/sources";
+import { readSources, importSummary } from "../src/imports/importFiles";
 import { batch, importComparison } from "../src/library/catalog";
 import { receiveDocument, takeDocuments, hasDocuments } from "../src/imports/incoming";
 import { redirectSystemPath } from "../src/app/+native-intent";

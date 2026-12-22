@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/imports/decode";
-import { compare, track, sample, mergeRuns } from "../src/engine/race";
+import { mergeRuns } from "../src/library/mergeRuns";
+import { compare, track, sample } from "../src/engine/race";
 const [a, b] = ["a", "b"].map((id) =>
   gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
 );
