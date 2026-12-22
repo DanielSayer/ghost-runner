@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import {
   ActivityIndicator,
+  useWindowDimensions,
   Text,
   TextStyle,
   View,
@@ -93,6 +94,29 @@ export function Button({
     >
       {children}
     </Pressable>
+  );
+}
+
+export function Metric({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string;
+  color?: string;
+}) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  return (
+    <View accessible style={{ flex: 1, gap: 3 }}>
+      <T color={c.sub} size={12}>
+        {label}
+      </T>
+      <T display size={width / fontScale < 360 ? 26 : 32} color={color}>
+        {value}
+      </T>
+    </View>
   );
 }
 

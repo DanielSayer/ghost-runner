@@ -1,20 +1,21 @@
+import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
 import { useMemo, useState } from "react";
-import { Redirect, router } from "expo-router";
-import { ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { Redirect } from "expo-router";
+import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronLeft, Pencil } from "lucide-react-native";
+import { Pencil } from "lucide-react-native";
 import { useSession } from "../session";
 import { statistics } from "../history";
 import { clock, Run } from "../race";
 
 import { suggestions } from "../catalog";
-import { Button, Loading, Row, T, useTheme } from "../theme";
+import { Metric, Button, Loading, Row, T, useTheme } from "../theme";
 import { Activities } from "../Activities";
 import { BestSplits, Progression } from "../HistoryCharts";
 
 export default function CourseHistory() {
-  const c = useTheme(),
-    { width } = useWindowDimensions();
+  const layout = useScreenLayout();
+  const c = useTheme();
   const { groups, courseId, busy, rename, runs, start, update, message } =
     useSession();
   const group = groups.find((g) => g.id === courseId);
@@ -47,46 +48,26 @@ export default function CourseHistory() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={() => swipe(undefined)}
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 540,
-          alignSelf: "center",
-          paddingHorizontal: width < 360 ? 12 : 16,
-          paddingBottom: 32,
-          gap: 22,
-        }}
+        contentContainerStyle={{ ...layout, gap: 18 }}
       >
         {!!message && <T color={c.warning}>{message}</T>}
-        <Row
-          style={{
-            gap: 8,
-            marginTop: 8,
-            justifyContent: "flex-start",
-            paddingRight: 44,
-          }}
-        >
-          <Button
-            label="Back to library"
-            press={() =>
-              router.canGoBack() ? router.back() : router.replace("/")
-            }
-          >
-            <ChevronLeft size={26} color={c.you} />
-          </Button>
-          <T display size={32} style={{ flexShrink: 1 }}>
-            {group.name}
-          </T>
-          <Button
-            label="Rename course"
-            press={() => {
-              setName(group.name);
-              edit(true);
-              setError("");
-            }}
-          >
-            <Pencil size={21} color={c.you} />
-          </Button>
-        </Row>
+        <ScreenHeader
+          title={group.name}
+          backLabel="Back to library"
+          action={
+            <Button
+              label="Rename course"
+              style={{ marginRight: -10 }}
+              press={() => {
+                setName(group.name);
+                edit(true);
+                setError("");
+              }}
+            >
+              <Pencil size={21} color={c.you} />
+            </Button>
+          }
+        />
         {editing && (
           <View
             style={{
@@ -149,7 +130,7 @@ export default function CourseHistory() {
             gap: 16,
           }}
         >
-          <Row style={{ gap: 8, flexWrap: "wrap" }}>
+          <Row style={{ gap: 8, alignItems: "flex-end" }}>
             {(other
               ? [
                   ["Personal best", clock(stats.best)],
@@ -158,18 +139,12 @@ export default function CourseHistory() {
                 ]
               : [["First attempt", clock(stats.latest.duration)]]
             ).map(([label, value]) => (
-              <View key={label} accessible style={{ gap: 4, minWidth: 72 }}>
-                <T color={c.sub} size={12}>
-                  {label}
-                </T>
-                <T
-                  display
-                  size={32}
-                  color={label === "Personal best" ? c.you : c.ink}
-                >
-                  {value}
-                </T>
-              </View>
+              <Metric
+                key={label}
+                label={label}
+                value={value}
+                color={label === "Personal best" ? c.you : c.ink}
+              />
             ))}
           </Row>
           {other && (

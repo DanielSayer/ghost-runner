@@ -1,6 +1,7 @@
+import { isRunningInExpoGo } from "expo";
+import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
 import { useState } from "react";
 import { router } from "expo-router";
-import { isRunningInExpoGo } from "expo";
 import { ChevronDown, ChevronUp, FolderOpen } from "lucide-react-native";
 import { View, ScrollView, Linking, Platform, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +11,7 @@ import { ProviderImport } from "../ProviderImport";
 import { corosProvider } from "../corosAuth";
 
 export default function ImportRuns() {
+  const layout = useScreenLayout();
   const c = useTheme();
   const { update, busy, failed, importProgress } = useSession();
   const [help, setHelp] = useState<"watch" | "history">();
@@ -48,26 +50,12 @@ export default function ImportRuns() {
   ] as const;
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView
-        contentContainerStyle={{
-          padding: 20,
-          gap: 18,
-          maxWidth: 540,
-          width: "100%",
-          alignSelf: "center",
-          paddingBottom: 40,
-        }}
-      >
-        <Button
-          style={{ alignSelf: "flex-start" }}
-          label="Back to your runs"
-          press={() => router.dismissTo("/")}
-        >
-          <T color={c.you}>← Your runs</T>
-        </Button>
-        <T display size={38}>
-          Import runs
-        </T>
+      <ScrollView contentContainerStyle={{ ...layout, gap: 18 }}>
+        <ScreenHeader
+          title="Import runs"
+          backLabel="Back to your runs"
+          onBack={() => router.dismissTo("/")}
+        />
         {installed && <ProviderImport provider={provider} />}
         <View style={{ gap: 10 }}>
           <Button
@@ -81,11 +69,15 @@ export default function ImportRuns() {
               borderRadius: c.radius,
               minHeight: 54,
               flexDirection: "row",
+              paddingHorizontal: 12,
               gap: 10,
             }}
           >
             <FolderOpen size={20} color={installed ? c.you : c.onAccent} />
-            <T color={installed ? c.you : c.onAccent}>
+            <T
+              color={installed ? c.you : c.onAccent}
+              style={{ flexShrink: 1, textAlign: "center" }}
+            >
               {busy ? importProgress || "Importing…" : "Choose files"}
             </T>
           </Button>
@@ -116,11 +108,10 @@ export default function ImportRuns() {
                 {expanded && (
                   <View style={{ gap: 10, paddingBottom: 12 }}>
                     {steps.map((step, index) => (
-                      <View
-                        key={step}
-                        style={{ flexDirection: "row", gap: 12 }}
-                      >
-                        <T color={c.you}>{index + 1}</T>
+                      <View key={step} style={{ flexDirection: "row", gap: 8 }}>
+                        <T color={c.you} style={{ width: 20, lineHeight: 21 }}>
+                          {index + 1}
+                        </T>
                         <T color={c.sub} style={{ flex: 1, lineHeight: 21 }}>
                           {step}
                         </T>

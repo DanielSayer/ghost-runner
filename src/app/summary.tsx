@@ -1,10 +1,9 @@
+import { ScreenHeader, useScreenLayout } from "../ScreenHeader";
 import { useMemo, useState } from "react";
-import { isRunningInExpoGo } from "expo";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ChevronLeft,
   Map as MapIcon,
   HeartPulse,
   ChartNoAxesColumn,
@@ -17,22 +16,7 @@ import { summarise, Split } from "../summary";
 import { ManageRun } from "../ManageRun";
 import { ReplayMap } from "../ReplayMap";
 import { HeartChart } from "../HeartChart";
-import { Button, Loading, Row, T, useTheme } from "../theme";
-
-function Metric({ label, value }: { label: string; value: string }) {
-  const c = useTheme();
-  const { width } = useWindowDimensions();
-  return (
-    <View style={{ flex: 1 }}>
-      <T color={c.sub} size={12}>
-        {label}
-      </T>
-      <T display size={width < 360 ? 26 : 32}>
-        {value}
-      </T>
-    </View>
-  );
-}
+import { Metric, Button, Loading, Row, T, useTheme } from "../theme";
 
 function Splits({ splits }: { splits: Split[] }) {
   const c = useTheme();
@@ -100,6 +84,7 @@ const tabs = [
 ] as const;
 
 export default function ActivitySummary() {
+  const layout = useScreenLayout();
   const c = useTheme();
   const [managing, manage] = useState(false);
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("Splits");
@@ -112,48 +97,28 @@ export default function ActivitySummary() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 540,
-          alignSelf: "center",
-          padding: 16,
-          paddingBottom: 36,
-          gap: 22,
-        }}
-      >
-        <Row
-          style={{
-            justifyContent: "flex-start",
-            gap: 8,
-            marginLeft: -12,
-            marginRight: isRunningInExpoGo() ? 52 : 0,
-          }}
-        >
-          <Button label="Back" press={() => router.back()}>
-            <ChevronLeft color={c.you} />
-          </Button>
-          <View style={{ gap: 2, flex: 1 }}>
-            <T display size={32}>
-              {runLabel(run)}
-            </T>
-            <T color={c.sub}>
-              {runLabel(run) !== date(run) && date(run) + " · "}
-              {new Date(run.start * 1000).toLocaleTimeString("en-AU", {
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </T>
-          </View>
-          <Button label="Manage run" press={() => manage(true)}>
-            <T color={c.you}>Manage</T>
-          </Button>
-        </Row>
+      <ScrollView contentContainerStyle={{ ...layout, gap: 18 }}>
+        <ScreenHeader
+          title={runLabel(run)}
+          subtitle={
+            (runLabel(run) !== date(run) ? date(run) + " ? " : "") +
+            new Date(run.start * 1000).toLocaleTimeString("en-AU", {
+              hour: "numeric",
+              minute: "2-digit",
+            })
+          }
+          action={
+            <Button label="Manage run" press={() => manage(true)}>
+              <T color={c.you}>Manage</T>
+            </Button>
+          }
+        />
         <Row
           style={{
             backgroundColor: c.panel,
             borderRadius: c.radius,
             padding: 16,
+            alignItems: "flex-end",
             gap: 8,
           }}
         >
@@ -215,7 +180,7 @@ export default function ActivitySummary() {
         ) : tab === "Heart rate" ? (
           <View style={{ gap: 14 }}>
             {data.avgHr || data.maxHr ? (
-              <Row>
+              <Row style={{ alignItems: "flex-end", gap: 8 }}>
                 {data.avgHr != null && (
                   <Metric
                     label="Average bpm"

@@ -1,5 +1,5 @@
+import { useScreenLayout } from "../ScreenHeader";
 import { router } from "expo-router";
-import { isRunningInExpoGo } from "expo";
 import { importComparison } from "../catalog";
 import { importSummary } from "../importFiles";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import Svg from "react-native-svg";
 import { Activities } from "../Activities";
 import { useSession, SaveWarning } from "../session";
 export default function Runs() {
+  const layout = useScreenLayout();
   const c = useTheme();
   const [details, showDetails] = useState(false);
   const [swiped, swipe] = useState<Run>();
@@ -43,20 +44,13 @@ export default function Runs() {
         style={{ flex: 1 }}
         onScrollBeginDrag={() => swipe(undefined)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 540,
-          alignSelf: "center",
-          paddingHorizontal: width < 360 ? 12 : 16,
-          paddingBottom: 24,
-        }}
+        contentContainerStyle={layout}
       >
         {!runs.length && (
           <Row
             style={{
               justifyContent: "flex-start",
               gap: 7,
-              paddingTop: 12,
               paddingBottom: 17,
             }}
           >
@@ -146,8 +140,6 @@ export default function Runs() {
             ) : (
               <Row
                 style={{
-                  // Keep the entire header below Expo Go's floating menu.
-                  marginTop: isRunningInExpoGo() ? 60 : 8,
                   marginBottom: 4,
                   gap: 8,
                   flexWrap: "wrap",
