@@ -1,9 +1,9 @@
-import { useScreenLayout } from "../ui/ScreenHeader";
+import { useScreenLayout } from "../../ui/ScreenHeader";
 import { router } from "expo-router";
-import { importComparison } from "../library/catalog";
-import { importSummary } from "../imports/importFiles";
+import { importComparison } from "../../library/catalog";
+import { importSummary } from "../../imports/importFiles";
 import { useState } from "react";
-import type { Run } from "../engine/race";
+import type { Run } from "../../engine/race";
 import {
   View,
   ScrollView,
@@ -12,11 +12,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ghost, X, Upload } from "lucide-react-native";
-import { Loading, T, Row, Button, useTheme } from "../ui/theme";
-import { Terrain } from "../maps/Course";
+import { Loading, T, Row, Button, useTheme } from "../../ui/theme";
+import { Terrain } from "../../maps/Course";
 import Svg from "react-native-svg";
-import { Activities } from "../library/Activities";
-import { useSession, SaveWarning } from "../library/session";
+import { Activities } from "../../library/Activities";
+import { useSession, SaveWarning } from "../../library/session";
 export default function Runs() {
   const layout = useScreenLayout();
   const c = useTheme();
@@ -39,7 +39,7 @@ export default function Runs() {
   const comparison = importComparison(groups, outcomes);
   if (busy && !runs.length) return <Loading />;
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
         onScrollBeginDrag={() => swipe(undefined)}

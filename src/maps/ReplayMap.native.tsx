@@ -31,28 +31,30 @@ import { coordinate, frame, pins } from "./camera";
 
 type Positions = Omit<MapProps, "children">;
 type Mode = "section" | "overview" | "follow" | "manual";
-const basemap: MapStyleElement[] = [
-  { elementType: "geometry", stylers: [{ color: "#21282e" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#acb5bd" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#182025" }] },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#41494e" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#234436" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#14364c" }],
-  },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-];
+function mapStyle(c: ReturnType<typeof useTheme>): MapStyleElement[] {
+  return [
+    { elementType: "geometry", stylers: [{ color: c.panel }] },
+    { elementType: "labels.text.fill", stylers: [{ color: c.sub }] },
+    { elementType: "labels.text.stroke", stylers: [{ color: c.bg }] },
+    {
+      featureType: "road",
+      elementType: "geometry",
+      stylers: [{ color: c.contour }],
+    },
+    {
+      featureType: "poi.park",
+      elementType: "geometry",
+      stylers: [{ color: c.terrain }],
+    },
+    {
+      featureType: "water",
+      elementType: "geometry",
+      stylers: [{ color: c.water }],
+    },
+    { featureType: "transit", stylers: [{ visibility: "off" }] },
+    { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  ];
+}
 // Let Google Maps capture the first native text layout before freezing marker bitmaps.
 function useMarkerLayout() {
   const [tracking, setTracking] = useState(true);
@@ -177,6 +179,7 @@ function Geographic({
     [playback],
   );
   const c = useTheme();
+  const basemap = useMemo(() => mapStyle(c), [c]);
   const overlays = useMemo(
     () => (
       <>
@@ -261,7 +264,7 @@ function Geographic({
           style={StyleSheet.absoluteFill}
           initialRegion={overview}
           customMapStyle={basemap}
-          userInterfaceStyle="dark"
+          userInterfaceStyle={c.dark ? "dark" : "light"}
           toolbarEnabled={false}
           showsCompass={false}
           rotateEnabled={false}

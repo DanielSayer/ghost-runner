@@ -124,6 +124,8 @@ export function ManageRun({
               <>
                 <T color={c.sub}>Run name</T>
                 <TextInput
+                  keyboardAppearance={c.dark ? "dark" : "light"}
+                  selectionColor={c.you}
                   accessibilityLabel="Run name"
                   value={name}
                   editable={!busy}

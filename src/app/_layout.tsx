@@ -1,5 +1,6 @@
+import { AppearanceProvider } from "../ui/Appearance";
 import { IncomingImports } from "../imports/IncomingImports";
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { useMemo } from "react";
@@ -8,15 +9,31 @@ import { View } from "react-native";
 import { SessionProvider } from "../library/session";
 import { Loading, useTheme } from "../ui/theme";
 
-export const unstable_settings = { anchor: "index" };
+export const unstable_settings = { anchor: "(tabs)" };
 export default function Layout() {
+  return (
+    <AppearanceProvider>
+      <Navigation />
+    </AppearanceProvider>
+  );
+}
+function Navigation() {
   const c = useTheme();
+  const base = c.dark ? DarkTheme : DefaultTheme;
   const navigationTheme = useMemo(
     () => ({
-      ...DarkTheme,
-      colors: { ...DarkTheme.colors, background: c.bg, card: c.panel },
+      ...base,
+      colors: {
+        ...base.colors,
+        background: c.bg,
+        card: c.panel,
+        primary: c.you,
+        text: c.ink,
+        border: c.line,
+        notification: c.destructive,
+      },
     }),
-    [c],
+    [c, base],
   );
   const [fonts, error] = useFonts({
     Sport: require("@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf"),
@@ -27,7 +44,7 @@ export default function Layout() {
   return (
     <SessionProvider>
       <IncomingImports />
-      <StatusBar style="light" />
+      <StatusBar style={c.dark ? "light" : "dark"} />
       <ThemeProvider value={navigationTheme}>
         {/* Android can expose the parent between native screens during a pop. */}
         <View

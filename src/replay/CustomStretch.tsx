@@ -48,6 +48,8 @@ export function CustomStretch({
                   {label}
                 </T>
                 <TextInput
+                  keyboardAppearance={c.dark ? "dark" : "light"}
+                  selectionColor={c.you}
                   accessibilityLabel={label}
                   keyboardType="decimal-pad"
                   value={value}

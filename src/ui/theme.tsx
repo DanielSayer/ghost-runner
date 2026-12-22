@@ -9,24 +9,8 @@ import {
   Pressable,
 } from "react-native";
 import type { ReactNode } from "react";
-export const night = {
-  bg: "#0D0F11",
-  panel: "#191C20",
-  line: "#292D31",
-  ink: "#F6F7F4",
-  sub: "#ABAEB6",
-  you: "#D0FC50",
-  ghost: "#BEA2FF",
-  onAccent: "#11140C",
-  terrain: "#172421",
-  contour: "#415950",
-  destructive: "#FF8077",
-  warning: "#FFAD94",
-  radius: 22,
-  body: "Inter",
-  display: "Sport",
-};
-export const Theme = createContext(night);
+import { palettes, type Palette } from "./palettes";
+export const Theme = createContext<Palette>(palettes[0]);
 export const useTheme = () => useContext(Theme);
 type Props = { children: ReactNode; style?: ViewStyle };
 export function Row({ children, style }: Props) {

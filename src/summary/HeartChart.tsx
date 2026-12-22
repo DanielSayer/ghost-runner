@@ -5,15 +5,7 @@ import { clock, type Run } from "../engine/race";
 import { heartTrace } from "./heartTrace";
 import { Row, T, useTheme } from "../ui/theme";
 
-const colors = [
-  "#98A1B2",
-  "#65B6FF",
-  "#52DBAF",
-  "#D0FC50",
-  "#FFB55C",
-  "#FF757B",
-];
-function color(index: number, count: number) {
+function color(colors: string[], index: number, count: number) {
   return colors[Math.round((index * (colors.length - 1)) / (count - 1))];
 }
 export function HeartChart({ run }: { run: Run }) {
@@ -61,7 +53,7 @@ export function HeartChart({ run }: { run: Run }) {
                       width={320}
                       y={bands[i] ?? 0}
                       height={(bands[i - 1] ?? 120) - (bands[i] ?? 0)}
-                      fill={color(i, seconds.length)}
+                      fill={color(c.zones, i, seconds.length)}
                       opacity={0.21}
                     />
                   ))}
@@ -121,7 +113,7 @@ export function HeartChart({ run }: { run: Run }) {
           </Row>
           {seconds.map((time, i) => {
             const percent = (time * 100) / total;
-            const tint = color(i, seconds.length);
+            const tint = color(c.zones, i, seconds.length);
             const range =
               boundaries &&
               (i === 0

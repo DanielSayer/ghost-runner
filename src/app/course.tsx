@@ -79,6 +79,8 @@ export default function CourseHistory() {
           >
             <T>Course name</T>
             <TextInput
+              keyboardAppearance={c.dark ? "dark" : "light"}
+              selectionColor={c.you}
               accessibilityLabel="Course name"
               autoFocus
               value={name}
