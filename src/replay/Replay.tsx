@@ -23,7 +23,7 @@ import {
 import { Run, sample, compare, clock } from "../engine/race";
 import { TheoreticalDetails } from "./TheoreticalDetails";
 import { runLabel } from "../library/runLabel";
-import type { Runners } from "./useRunners";
+import type { Runners } from "../maps/mapProps";
 import { replayClock } from "./replayClock";
 import { ReplayMap } from "../maps/ReplayMap";
 import { T, Row, Button, useTheme } from "../ui/theme";

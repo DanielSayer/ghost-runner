@@ -26,7 +26,7 @@ import { Maximize2, Minimize2, Scan, Focus } from "lucide-react-native";
 import { Course } from "./Course";
 import { Run, Fix } from "../engine/race";
 import { Button, T, Row, useTheme } from "../ui/theme";
-import type { MapProps } from "./ReplayMap";
+import type { MapProps } from "./mapProps";
 import { coordinate, frame, pins } from "./camera";
 
 type Positions = Omit<MapProps, "children">;

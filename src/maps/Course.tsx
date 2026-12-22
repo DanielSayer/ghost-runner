@@ -1,4 +1,4 @@
-import { useRunners } from "../replay/useRunners";
+import { useRunners } from "./useRunners";
 import { memo, useMemo } from "react";
 import Svg, {
   Path,
@@ -9,7 +9,7 @@ import Svg, {
   Polyline,
 } from "react-native-svg";
 import { Fix, offset } from "../engine/race";
-import type { MapProps } from "./ReplayMap";
+import type { MapProps } from "./mapProps";
 import { useTheme } from "../ui/theme";
 
 // Decorative contours only. The route itself uses projected track coordinates.

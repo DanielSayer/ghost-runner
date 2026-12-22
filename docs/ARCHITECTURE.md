@@ -1,5 +1,15 @@
 # Architecture and design decisions
 
+## Where changes belong
+
+- `app/` contains Expo Router screens and navigation. Keep reusable components beside the feature they serve.
+- `engine/` calculates track positions, alignment, splits and gaps. Keep it independent of React, storage and providers so tests and the simulator can run in Node.
+- `imports/` turns files, shared documents and provider downloads into recordings. Add providers alongside `imports/coros/`. Keep ZIP validation and decompression in `zip.ts`.
+- `library/` owns saved runs, course history, comparisons and replay restoration. The session coordinates changes, `mergeRuns.ts` decides how to combine repeated imports, and `storage.ts` handles persistence.
+- `summary/` presents a single activity. `replay/` controls playback and analysis for a pair.
+- `maps/` renders tracks on native and web. Both implementations share `mapProps.ts` and can observe the playback clock without controlling it.
+- `ui/` holds shared visual primitives and the theme.
+
 ## Keep the first version local
 
 One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at the library in src/app/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.

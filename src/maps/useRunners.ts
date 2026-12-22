@@ -1,11 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Fix } from "../engine/race";
-import type { replayClock } from "./replayClock";
-
-export type Runners = {
-  clock: ReturnType<typeof replayClock>;
-  at: (time: number) => [Fix, Fix];
-};
+import type { Runners } from "./mapProps";
 
 const idle = () => () => {};
 const zero = () => 0;
