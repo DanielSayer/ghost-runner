@@ -1,10 +1,4 @@
-import {
-  useState,
-  useEffectEvent,
-  useEffect,
-  useMemo,
-  useCallback,
-} from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { View, AppState, useWindowDimensions } from "react-native";
 import {
   Pause,
@@ -28,6 +22,8 @@ import {
 import { Run, sample, compare, clock } from "./race";
 import { TheoreticalDetails } from "./TheoreticalDetails";
 import { runLabel } from "./runLabel";
+import type { Runners } from "./useRunners";
+import { replayClock } from "./replayClock";
 import { ReplayMap } from "./ReplayMap";
 import { T, Row, Button, useTheme } from "./theme";
 
@@ -47,9 +43,31 @@ export function Replay({
   const { width } = useWindowDimensions();
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
-  const [time, set] = useState(initialTime),
-    [playing, play] = useState(false),
+  const [timeline] = useState(() => replayClock(initialTime));
+  const runners = useMemo<Runners>(
+    () => ({
+      clock: timeline,
+      at: (t) => [
+        sample(you, "t", t),
+        sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
+      ],
+    }),
+    [timeline, you, ghost, race],
+  );
+  const [time, display] = useState(initialTime),
+    [playing, setPlaying] = useState(false),
     [speed, rate] = useState(20);
+  const play = useCallback(
+    (active: boolean) => {
+      display(timeline.read());
+      setPlaying(active);
+    },
+    [timeline],
+  );
+  function set(t: number) {
+    timeline.seek(t);
+    display(t);
+  }
   const [heat, showHeat] = useState(false);
   const [open, expand] = useState(false);
   const [clip, select] = useState<Split>();
@@ -94,7 +112,7 @@ export function Replay({
   const show = useCallback(() => {
     play(false);
     expand(true);
-  }, []);
+  }, [play]);
   const close = useCallback(() => expand(false), []);
   function seek(t: number) {
     play(false);
@@ -118,24 +136,24 @@ export function Replay({
       if (state !== "active") play(false);
     });
     return () => sub.remove();
-  }, []);
-  const playhead = useEffectEvent(() => time);
+  }, [play]);
   useEffect(() => {
     if (!playing) return;
-    const from = playhead(),
+    const from = timeline.read(),
       start = performance.now();
     let id: number;
     function tick() {
-      const t = from + ((performance.now() - start) * speed) / 1000;
-      set(Math.min(stop, t));
-      if (t >= stop) play(false);
+      const now = performance.now();
+      const t = from + ((now - start) * speed) / 1000;
+      const update = timeline.tick(t, now, stop);
+      if (update !== undefined) display(update);
+      if (t >= stop) setPlaying(false);
       else id = requestAnimationFrame(tick);
     }
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, speed, stop]);
-  const p = sample(you, "t", time),
-    g = sample(ghost, "t", time);
+  }, [playing, speed, stop, timeline]);
+  const p = sample(you, "t", time);
   const lead = Math.round(race.gap(p.d)),
     ahead = lead >= 0;
   const chart = {
@@ -226,7 +244,7 @@ export function Replay({
           selected={selected}
           segments={heat ? segments : undefined}
           run={you}
-          runners={[p, sample(you, "d", race.courseDistance(g.d))]}
+          runners={runners}
         >
           <View
             style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}

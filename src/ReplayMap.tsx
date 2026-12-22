@@ -1,3 +1,4 @@
+import type { Runners } from "./useRunners";
 import { ReactNode } from "react";
 import { View } from "react-native";
 import { Course } from "./Course";
@@ -7,7 +8,7 @@ export type MapProps = {
   selected?: Fix[];
   segments?: { points: Fix[]; gain: number }[];
   run: Run;
-  runners?: [you: Fix, ghost: Fix];
+  runners?: Runners;
   children?: ReactNode;
 };
 export function ReplayMap({ children, section, ...positions }: MapProps) {

@@ -1,3 +1,4 @@
+import { useRunners } from "./useRunners";
 import { memo, useMemo } from "react";
 import Svg, {
   Path,
@@ -54,10 +55,11 @@ export const Terrain = memo(function Terrain() {
 });
 export function Course({
   run,
-  runners,
+  runners: playback,
   segments,
   selected,
 }: Omit<MapProps, "children">) {
+  const runners = useRunners(playback);
   const c = useTheme();
   const { line, xy } = useMemo(() => {
     const origin = run.points[0];

@@ -1,4 +1,12 @@
-import { useState, useRef, useEffect, useMemo, memo } from "react";
+import type { Ref } from "react";
+import {
+  useLayoutEffect,
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  memo,
+} from "react";
 import {
   Modal,
   View,
@@ -7,7 +15,12 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Marker, Polyline, MapStyleElement } from "react-native-maps";
+import MapView, {
+  Marker,
+  MapMarker,
+  Polyline,
+  MapStyleElement,
+} from "react-native-maps";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Maximize2, Minimize2, Scan, Focus } from "lucide-react-native";
 import { Course } from "./Course";
@@ -91,12 +104,21 @@ const Track = memo(function Track({ run }: { run: Run }) {
     </>
   );
 });
-function Runner({ point, isYou }: { point: Fix; isYou: boolean }) {
+const Runner = memo(function Runner({
+  point,
+  isYou,
+  ref,
+}: {
+  point: Fix;
+  isYou: boolean;
+  ref: Ref<MapMarker>;
+}) {
   const tracking = useMarkerLayout();
   const c = useTheme(),
     color = isYou ? c.you : c.ghost;
   return (
     <Marker
+      ref={ref}
       coordinate={coordinate(point)}
       anchor={{ x: 0.5, y: isYou ? 0.84 : 0.16 }}
       title={isYou ? "You" : "Ghost"}
@@ -137,17 +159,23 @@ function Runner({ point, isYou }: { point: Fix; isYou: boolean }) {
       </View>
     </Marker>
   );
-}
+});
 function Geographic({
   section,
   run,
-  runners,
+  runners: playback,
   mode,
   manual,
   failed,
   segments,
   selected,
 }: { mode: Mode; manual: () => void; failed: () => void } & Positions) {
+  const you = useRef<MapMarker>(null);
+  const ghost = useRef<MapMarker>(null);
+  const runners = useMemo(
+    () => playback?.at(playback.clock.read()),
+    [playback],
+  );
   const c = useTheme();
   const overlays = useMemo(
     () => (
@@ -186,10 +214,20 @@ function Geographic({
         : null,
     [run, size],
   );
-  const latest = useRef(runners);
-  useEffect(() => {
-    latest.current = runners;
-  }, [runners]);
+  useLayoutEffect(() => {
+    if (!ready || !overview || !playback) return;
+    // Move all three native objects from one sample without rendering the map again.
+    const update = () => {
+      const points = playback.at(playback.clock.read());
+      you.current?.setCoordinates(coordinate(points[0]));
+      ghost.current?.setCoordinates(coordinate(points[1]));
+      if (mode === "follow") {
+        ref.current?.animateToRegion(frame(points, size.width, size.height), 0);
+      }
+    };
+    update();
+    return playback.clock.subscribe(update);
+  }, [ready, overview, mode, playback, size]);
   useEffect(() => {
     if (loaded || Platform.OS !== "android") return;
     const timer = setTimeout(failed, 15000);
@@ -208,23 +246,6 @@ function Geographic({
       ref.current?.animateToRegion(overview, 300);
       return;
     }
-    let previous: ReturnType<typeof frame> | undefined;
-    const follow = () => {
-      if (!latest.current) return;
-      const target = frame(latest.current, size.width, size.height);
-      if (
-        previous &&
-        target.latitude === previous.latitude &&
-        target.longitude === previous.longitude &&
-        target.latitudeDelta === previous.latitudeDelta
-      )
-        return;
-      previous = target;
-      ref.current?.animateToRegion(target, 230);
-    };
-    follow();
-    const id = setInterval(follow, 280);
-    return () => clearInterval(id);
   }, [mode, ready, overview, size, section]);
   return (
     <View
@@ -256,8 +277,8 @@ function Geographic({
         >
           <Track run={run} />
           {overlays}
-          {runners && <Runner point={runners[1]} isYou={false} />}
-          {runners && <Runner point={runners[0]} isYou />}
+          {runners && <Runner ref={ghost} point={runners[1]} isYou={false} />}
+          {runners && <Runner ref={you} point={runners[0]} isYou />}
         </MapView>
       )}
     </View>
