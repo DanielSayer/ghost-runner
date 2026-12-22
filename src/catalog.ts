@@ -161,6 +161,7 @@ export function decodeRuns(raw: string | null): Run[] {
     !runs.every(
       (r: Run) =>
         r &&
+        !r.composite &&
         typeof r.name === "string" &&
         Number.isFinite(r.start) &&
         Number.isFinite(r.duration) &&

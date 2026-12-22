@@ -1,0 +1,166 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Run, compare, sample, track } from "../src/race";
+import {
+  bestSections,
+  courseReference,
+  theoreticalBest,
+} from "../src/theoretical";
+import { bookmark, restore } from "../src/replayBookmark";
+import { decodeRuns, identity } from "../src/catalog";
+import { recordedSplits, statistics } from "../src/history";
+
+// Invented equatorial line; one fix per 10m, recorded every 2–5s.
+function attempt(
+  day: number,
+  first = 300,
+  second = 400,
+  finish = 100,
+  scale = 1,
+) {
+  return track(
+    `Synthetic ${day}`,
+    Array.from({ length: 251 }, (_, i) => {
+      const d = i * 10;
+      const t =
+        d <= 1000
+          ? (d * first) / 1000
+          : d <= 2000
+            ? first + ((d - 1000) * second) / 1000
+            : first + second + ((d - 2000) * finish) / 500;
+      return {
+        lat: 0,
+        lon: (d * scale) / 111195,
+        t: 1600000000 + day * 86400 + t,
+      };
+    }),
+  );
+}
+const near = (a: number, b: number, tolerance = 1e-5) =>
+  assert.ok(Math.abs(a - b) < tolerance, `${a} != ${b}`);
+const ghostOf = (runs: Run[]) => {
+  const ghost = theoreticalBest(runs).ghost;
+  assert.ok(ghost);
+  return ghost;
+};
+test("combines aligned fastest sections and partial finish, without affecting real statistics", () => {
+  const a = attempt(0),
+    b = attempt(1, 400, 300, 90),
+    runs = [b, a];
+  const before = statistics(runs),
+    ghost = ghostOf(runs);
+  near(ghost.duration, 690);
+  assert.deepEqual(
+    ghost.composite!.sections.map((s) => s.run),
+    [a, b, b],
+  );
+  near(ghost.composite!.sections.at(-1)!.to, a.distance);
+  assert.equal(statistics(runs).best, before.best);
+  assert.equal(statistics(runs).average, before.average);
+  assert.deepEqual(statistics(runs).chronological, before.chronological);
+  assert.equal(runs.length, 2);
+  assert.ok(
+    ghost.points.every(
+      (p, i) =>
+        !i || (p.t > ghost.points[i - 1].t && p.d >= ghost.points[i - 1].d),
+    ),
+  );
+  near(compare(a, ghost).gap(a.distance), ghost.duration - a.duration);
+  assert.throws(() => decodeRuns(JSON.stringify([ghost])));
+});
+test("preserves variable pacing and an observed stationary pause rather than averaging the section", () => {
+  const base = attempt(0, 300, 300);
+  const points = base.points.flatMap((p, i) =>
+    i < 50
+      ? [p]
+      : i === 50
+        ? [p, { ...p, t: p.t + 5 }]
+        : [{ ...p, t: p.t + 5 }],
+  );
+  const paused = { ...base, points, duration: base.duration + 5 };
+  const ghost = ghostOf([paused, attempt(1, 500, 500, 200)]);
+  near(sample(ghost, "t", 152).d, 500);
+  near(sample(ghost, "t", 154).d, 500);
+  near(ghost.duration, paused.duration);
+});
+test("different GPS distances use the same geographic boundaries and consistent replay mapping", () => {
+  const a = attempt(0),
+    b = attempt(1, 400, 250, 90, 1.005);
+  const ghost = ghostOf([a, b]),
+    race = compare(b, ghost);
+  const alignment = compare(a, b);
+  for (const d of [100, 999, 1500, 2200]) {
+    near(race.ghostDistance(alignment.ghostDistance(d)), d, 0.001);
+    near(race.courseDistance(d), alignment.ghostDistance(d));
+  }
+  const sections = ghost.composite!.sections;
+  near(
+    ghost.duration,
+    sections.reduce((n, s) => n + s.seconds, 0),
+  );
+  near(
+    sample(ghost, "d", 1500).t - sample(ghost, "d", 1000).t,
+    sample(b, "d", alignment.ghostDistance(1500)).t -
+      sample(b, "d", alignment.ghostDistance(1000)).t,
+    0.01,
+  );
+});
+test("tiny final remainder folds into final kilometre exactly as Best splits", () => {
+  const a = attempt(0),
+    b = attempt(1, 400, 250);
+  const trim = (r: Run) => ({
+    ...r,
+    points: r.points.slice(0, 204),
+    distance: r.points[203].d,
+    duration: r.points[203].t,
+  });
+  const ghost = ghostOf([trim(a), trim(b)]);
+  assert.equal(ghost.composite!.sections.length, 2);
+  near(ghost.composite!.sections.at(-1)!.to, trim(a).distance);
+});
+test("ties are deterministic and use full precision; displayed ties do not beat faster pacing", () => {
+  const a = attempt(0),
+    b = attempt(1);
+  assert.equal(courseReference([b, a]), a);
+  const rows = [a, b].map((r) => recordedSplits(a, r));
+  assert.equal(bestSections(rows)[0].ties.length, 2);
+  assert.equal(ghostOf([a, b]).composite!.sections[0].run, b);
+  const faster = attempt(2, 299.8);
+  assert.equal(ghostOf([a, faster]).composite!.sections[0].run, faster);
+  assert.equal(ghostOf([a, faster]).composite!.sections[0].ties.length, 1);
+});
+test("insufficient data, incompatible routes and GPS gaps never manufacture a complete ghost", () => {
+  const a = attempt(0),
+    b = attempt(1);
+  assert.equal(theoreticalBest([a]).ghost, undefined);
+  const gapped = (r: Run) => ({
+    ...r,
+    points: r.points.filter((_, i) => i < 30 || i > 35),
+  });
+  assert.equal(theoreticalBest([gapped(a), gapped(b)]).ghost, undefined);
+  assert.ok(theoreticalBest([gapped(a), b]).ghost);
+  const other = { ...b, points: b.points.map((p) => ({ ...p, lat: 1 })) };
+  assert.equal(theoreticalBest([a, other]).ghost, undefined);
+});
+test("recipe restores paused progress, survives rename/order, rejects changed/deleted/new sources and corrupt data", () => {
+  const a = attempt(0),
+    b = attempt(1, 400, 300),
+    runs = [a, b];
+  const value = JSON.parse(JSON.stringify(bookmark([b, ghostOf(runs)], 123)));
+  const loaded = decodeRuns(JSON.stringify(runs));
+  assert.equal(restore(loaded, value)?.time, 123);
+  const renamed = { ...a, name: "Renamed" };
+  assert.equal(
+    restore([b, renamed], value)?.pair[1].composite?.sections[0].run.name,
+    "Renamed",
+  );
+  assert.equal(restore([a], value), undefined);
+  assert.equal(restore([a, b, attempt(2)], value), undefined);
+  const refreshed = { ...a, duration: a.duration + 1 };
+  assert.equal(identity(refreshed), identity(a));
+  assert.equal(restore([refreshed, b], value), undefined);
+  assert.equal(restore(runs, { ...value, time: NaN }), undefined);
+  assert.equal(restore(runs, { ...value, recipe: [] }), undefined);
+  assert.equal(restore(runs, { ...value, time: -10 })?.time, 0);
+  assert.equal(restore(runs, bookmark([a, b], 10))?.time, 10);
+});

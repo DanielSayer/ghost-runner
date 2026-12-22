@@ -55,6 +55,18 @@ function cleanSession(session?: Session): Session | undefined {
   };
 }
 export type Run = {
+  // Derived replay only. Never stored as an activity.
+  composite?: {
+    reference: Run;
+    sources: Run[];
+    sections: {
+      from: number;
+      to: number;
+      seconds: number;
+      run: Run;
+      ties: Run[];
+    }[];
+  };
   gpsStart?: number;
   gpsEnd?: number;
   session?: Session;
@@ -226,7 +238,40 @@ export function coverageMismatch(you: Run, ghost: Run) {
   }
 }
 
-export function compare(you: Run, ghost: Run) {
+export function compare(
+  you: Run,
+  ghost: Run,
+): {
+  matches: boolean;
+  reason: string | undefined;
+  ghostDistance: (d: number) => number;
+  courseDistance: (d: number) => number;
+  gap: (d: number) => number;
+  analysisKnots: () => number[];
+} {
+  if (ghost.composite && !you.composite) {
+    const reference = ghost.composite.reference;
+    const alignment = reference === you ? undefined : compare(reference, you);
+    const ghostDistance = alignment
+      ? alignment.courseDistance
+      : (d: number) => d;
+    const courseDistance = alignment
+      ? alignment.ghostDistance
+      : (d: number) => d;
+    return {
+      matches: alignment?.matches ?? true,
+      reason: alignment?.reason,
+      ghostDistance,
+      courseDistance,
+      gap: (d) =>
+        sample(ghost, "d", ghostDistance(d)).t - sample(you, "d", d).t,
+      analysisKnots: () => [
+        ...you.points.map((p) => p.d),
+        ...ghost.points.map((p) => courseDistance(p.d)),
+        ...(alignment?.analysisKnots().map(courseDistance) ?? []),
+      ],
+    };
+  }
   const n = Math.min(
     2000,
     Math.max(50, Math.ceil(Math.max(you.distance, ghost.distance) / 10)),

@@ -140,6 +140,9 @@ function alignedSplits(reference: Run, run: Run) {
     return {
       from: s.from,
       to: s.to,
+      start,
+      end,
+      elapsed: end - start,
       seconds: Math.round(end) - Math.round(start),
       run,
       gap,
