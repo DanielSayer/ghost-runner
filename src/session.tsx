@@ -12,15 +12,8 @@ import { hasDocuments } from "./incoming";
 import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
 import { Run } from "./race";
-import {
-  batch,
-  bookmark,
-  restore,
-  Pair,
-  Outcome,
-  editRun,
-  RunEdit,
-} from "./catalog";
+import { batch, Pair, Outcome, editRun, RunEdit } from "./catalog";
+import { bookmark, restore } from "./replayBookmark";
 import { CourseRecord, reconcile } from "./history";
 import {
   pick,
@@ -89,7 +82,13 @@ function useLibrary() {
               setInitialTime(resume.time);
               select(resume.pair);
               router.navigate("/replay");
-            } else if (!resume && value !== undefined) persist();
+            } else if (!resume && value !== undefined) {
+              persist();
+              if (value?.ghost === "theoretical-v1")
+                say(
+                  "Saved runs changed. Choose a theoretical best replay again.",
+                );
+            }
           } catch {
             say("Couldn’t restore the replay. Choose two runs to start again.");
           }
@@ -148,6 +147,9 @@ function useLibrary() {
         if (pair) {
           const resumed = restore(next, bookmark(pair, elapsed.current));
           select(resumed?.pair);
+          setInitialTime(resumed?.time ?? 0);
+          if (!resumed && pair[1].composite)
+            say("Saved runs changed. Choose a theoretical best replay again.");
           elapsed.current = resumed?.time ?? 0;
           persist(resumed?.pair);
         }

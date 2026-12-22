@@ -26,6 +26,7 @@ import {
   leadLabel,
 } from "./stretch";
 import { Run, sample, compare, clock } from "./race";
+import { TheoreticalDetails } from "./TheoreticalDetails";
 import { runLabel } from "./runLabel";
 import { ReplayMap } from "./ReplayMap";
 import { T, Row, Button, useTheme } from "./theme";
@@ -156,32 +157,34 @@ export function Replay({
             {runLabel(you)}
           </T>
         </View>
-        <Button
-          label="Swap runners"
-          press={() => {
-            play(false);
-            if (clip) {
-              const next = stretch(
-                ghost,
-                compare(ghost, you).gap,
-                race.ghostDistance(clip.from),
-                race.ghostDistance(clip.to),
-              );
-              select(next);
-              set(playbackWindow(next).start);
-            }
-            swap();
-          }}
-          style={{
-            backgroundColor: c.panel,
-            borderRadius: 24,
-            width: 44,
-            height: 44,
-            flexShrink: 0,
-          }}
-        >
-          <ArrowLeftRight size={19} color={c.ink} />
-        </Button>
+        {!ghost.composite && (
+          <Button
+            label="Swap runners"
+            press={() => {
+              play(false);
+              if (clip) {
+                const next = stretch(
+                  ghost,
+                  compare(ghost, you).gap,
+                  race.ghostDistance(clip.from),
+                  race.ghostDistance(clip.to),
+                );
+                select(next);
+                set(playbackWindow(next).start);
+              }
+              swap();
+            }}
+            style={{
+              backgroundColor: c.panel,
+              borderRadius: 24,
+              width: 44,
+              height: 44,
+              flexShrink: 0,
+            }}
+          >
+            <ArrowLeftRight size={19} color={c.ink} />
+          </Button>
+        )}
         <View style={{ flex: 1, gap: 3, alignItems: "flex-end" }}>
           <T color={c.ghost} size={12} style={{ letterSpacing: 1 }}>
             GHOST
@@ -195,6 +198,7 @@ export function Replay({
           </T>
         </View>
       </Row>
+      {ghost.composite && <TheoreticalDetails ghost={ghost} />}
       <Row style={{ marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
         <Button
           label={heat ? "Hide gains and losses" : "Show gains and losses"}
@@ -338,6 +342,7 @@ export function Replay({
             }}
           >
             <AnalysisSheet
+              composite={!!ghost.composite}
               {...chart}
               open={open}
               replay={replay}

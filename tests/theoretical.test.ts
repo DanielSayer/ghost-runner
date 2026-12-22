@@ -5,6 +5,7 @@ import {
   bestSections,
   courseReference,
   theoreticalBest,
+  sectionClocks,
 } from "../src/theoretical";
 import { bookmark, restore } from "../src/replayBookmark";
 import { decodeRuns, identity } from "../src/catalog";
@@ -163,4 +164,58 @@ test("recipe restores paused progress, survives rename/order, rejects changed/de
   assert.equal(restore(runs, { ...value, recipe: [] }), undefined);
   assert.equal(restore(runs, { ...value, time: -10 })?.time, 0);
   assert.equal(restore(runs, bookmark([a, b], 10))?.time, 10);
+});
+
+test("rounded section clocks balance the total without changing replay precision", () => {
+  const sections = [{ seconds: 1.4 }, { seconds: 1.4 }, { seconds: 1.4 }];
+  assert.deepEqual(sectionClocks(sections), [1, 2, 1]);
+});
+
+test("within-section changes in speed and short session endpoint holds survive replay", () => {
+  const base = attempt(0, 300, 300);
+  const points = base.points.map((p, i) => ({
+    ...p,
+    t: (i <= 50 ? p.t * 1.5 : i <= 100 ? 225 + (p.t - 150) * 0.5 : p.t) + 3,
+  }));
+  const run = { ...base, points, duration: base.duration + 8 };
+  const ghost = ghostOf([run, attempt(1, 500, 500, 200)]);
+  near(sample(ghost, "t", 2).d, 0);
+  near(sample(ghost, "t", 153).d, 1000 / 3);
+  near(sample(ghost, "t", 228).d, 500);
+  near(sample(ghost, "t", ghost.duration - 2).d, ghost.distance);
+  near(ghost.duration, run.duration);
+});
+
+test("out-and-back repetitions retain their lap-specific source pacing", () => {
+  function laps(day: number, first: number, second: number) {
+    return track(
+      `Lap ${day}`,
+      Array.from({ length: 401 }, (_, i) => {
+        const d = i * 5,
+          leg = Math.floor(d / 500),
+          within = d % 500;
+        const x = leg % 2 ? 500 - within : within;
+        return {
+          lat: 0,
+          lon: x / 111195,
+          t:
+            1600000000 +
+            day * 86400 +
+            (d <= 1000
+              ? (d * first) / 1000
+              : first + ((d - 1000) * second) / 1000),
+        };
+      }),
+    );
+  }
+  const a = laps(0, 300, 400),
+    b = laps(1, 400, 300);
+  const ghost = ghostOf([a, b]);
+  near(ghost.duration, 600);
+  assert.deepEqual(
+    ghost.composite!.sections.map((s) => s.run),
+    [a, b],
+  );
+  near(sample(ghost, "d", 1500).t, 450);
+  near(compare(b, ghost).ghostDistance(1500), 1500);
 });

@@ -7,6 +7,18 @@ export const courseReference = (runs: Run[]) =>
     (a, b) => a.start - b.start || identity(a).localeCompare(identity(b)),
   )[0];
 
+// Round cumulative boundaries so displayed rows add to the displayed total.
+export function sectionClocks(sections: { seconds: number }[]) {
+  if (sections.some((s) => !Number.isFinite(s.seconds)))
+    return sections.map((s) => Math.round(s.seconds));
+  let elapsed = 0;
+  return sections.map((s) => {
+    const start = elapsed;
+    elapsed += s.seconds;
+    return Math.round(elapsed) - Math.round(start);
+  });
+}
+
 export function bestSections(rows: ReturnType<typeof recordedSplits>[]) {
   return (rows[0] ?? []).map((section, i) => {
     const eligible = rows

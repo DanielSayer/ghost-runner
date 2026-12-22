@@ -5,7 +5,8 @@ import { Platform } from "react-native";
 import { readSources } from "./importFiles";
 import type { Source } from "./importFiles";
 import { Run } from "./race";
-import { bookmark, decodeRuns, orderedWriter, Picked } from "./catalog";
+import { decodeRuns, orderedWriter, Picked } from "./catalog";
+import { bookmark } from "./replayBookmark";
 import { CourseRecord, decodeCourses } from "./history";
 
 const key = "ghost-runs-v1";
@@ -20,6 +21,8 @@ export async function readRuns() {
   return decodeRuns(await Storage.getItem(key));
 }
 export async function saveRuns(runs: Run[]) {
+  if (runs.some((r) => r.composite))
+    throw Error("A theoretical ghost is not a saved activity.");
   await Storage.setItem(key, JSON.stringify(runs));
 }
 export async function readBookmark() {

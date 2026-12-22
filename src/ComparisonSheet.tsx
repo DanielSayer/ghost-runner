@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Modal,
   View,
@@ -14,6 +14,7 @@ import { mismatch, suggestions } from "./catalog";
 import { Row, T, Button, useTheme } from "./theme";
 import { useSession } from "./session";
 
+import { theoreticalBest } from "./theoretical";
 import { date, runLabel } from "./runLabel";
 function Summary({ run }: { run: Run }) {
   const c = useTheme();
@@ -57,7 +58,12 @@ export function ComparisonSheet({
   const c = useTheme(),
     insets = useSafeAreaInsets();
   const { groups } = useSession();
-  const courseName = groups.find((g) => g.runs.includes(you))?.name;
+  const group = groups.find((g) => g.runs.includes(you));
+  const courseName = group?.name;
+  const composite = useMemo(
+    () => (group ? theoreticalBest(group.runs).ghost : undefined),
+    [group],
+  );
   const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
   const [ghost, choose] = useState(fastest);
@@ -141,6 +147,38 @@ export function ComparisonSheet({
                 Import another run on this course to compare.
                 {others.length === 1 ? " " + mismatch(you, others[0]) : ""}
               </T>
+            )}
+            {composite && (
+              <Pressable
+                role="radio"
+                aria-checked={ghost === composite}
+                accessibilityState={{ checked: ghost === composite }}
+                accessibilityLabel={
+                  "Theoretical best, " +
+                  clock(composite.duration) +
+                  ", not a recorded run"
+                }
+                onPress={() => choose(composite)}
+                style={{
+                  padding: 14,
+                  marginBottom: 8,
+                  borderRadius: 16,
+                  borderWidth: 1.5,
+                  borderColor: ghost === composite ? c.ghost : c.line,
+                  backgroundColor: c.bg,
+                  gap: 6,
+                }}
+              >
+                <Row style={{ flexWrap: "wrap", gap: 8 }}>
+                  <T color={c.ghost}>Theoretical best</T>
+                  <T display size={26}>
+                    {clock(composite.duration)}
+                  </T>
+                </Row>
+                <T size={12} color={c.sub}>
+                  Fastest sections combined. Not a recorded run or prediction
+                </T>
+              </Pressable>
             )}
             {options.map((r, i) => {
               const selected = ghost === r;

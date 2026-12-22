@@ -216,6 +216,7 @@ function GapChart({
   );
 }
 export function AnalysisSheet({
+  composite,
   replay,
   choose,
   length,
@@ -226,6 +227,7 @@ export function AnalysisSheet({
   show,
   ...props
 }: Props & {
+  composite?: boolean;
   replay: (s: Split) => void;
   choose: (s: Split) => void;
   length: number;
@@ -400,6 +402,12 @@ export function AnalysisSheet({
                       ))}
                     </Row>
                     <GapChart {...props} />
+                    {composite && (
+                      <T color={c.sub} size={12}>
+                        Ghost combines fastest shared route sections, usually 1
+                        km. Smaller splits can still show gains.
+                      </T>
+                    )}
                     {run.warning && (
                       <T color={c.warning} size={12}>
                         {run.warning} Stretch times are interpolated estimates.

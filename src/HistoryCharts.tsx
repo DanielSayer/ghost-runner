@@ -3,8 +3,15 @@ import { View } from "react-native";
 import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
 import { Run, clock } from "./race";
 import { recordedSplits, statistics } from "./history";
+import {
+  bestSections,
+  courseReference,
+  theoreticalBest,
+  sectionClocks,
+} from "./theoretical";
+import { useSession } from "./session";
 import { date } from "./runLabel";
-import { Row, T, useTheme } from "./theme";
+import { Row, T, Button, useTheme } from "./theme";
 
 export function Progression({ runs }: { runs: Run[] }) {
   const c = useTheme();
@@ -131,11 +138,9 @@ export function Progression({ runs }: { runs: Run[] }) {
 
 export function BestSplits({ runs }: { runs: Run[] }) {
   const c = useTheme();
+  const { start } = useSession();
   // Oldest saved trace defines a shared route, including the final remainder.
-  const reference = useMemo(
-    () => [...runs].sort((a, b) => a.start - b.start)[0],
-    [runs],
-  );
+  const reference = useMemo(() => courseReference(runs), [runs]);
   const [loaded, setLoaded] = useState<{
     runs: Run[];
     rows: ReturnType<typeof recordedSplits>[];
@@ -158,6 +163,12 @@ export function BestSplits({ runs }: { runs: Run[] }) {
     };
   }, [reference, runs]);
   const rows = loaded?.runs === runs ? loaded.rows : undefined;
+  const result = useMemo(
+    () => (rows ? theoreticalBest(runs) : undefined),
+    [rows, runs],
+  );
+  const sections = rows ? bestSections(rows) : [];
+  const clocks = sectionClocks(sections);
   return (
     <View
       style={{
@@ -173,12 +184,9 @@ export function BestSplits({ runs }: { runs: Run[] }) {
       {!rows ? (
         <T color={c.sub}>Calculating recorded splits…</T>
       ) : (
-        rows[0].map((section, i) => {
-          const eligible = rows.map((r) => r[i]).filter((s) => s && !s.gap);
-          const best = eligible.length
-            ? Math.min(...eligible.map((s) => s.seconds))
-            : undefined;
-          const owners = eligible.filter((s) => s.seconds === best);
+        sections.map((section, i) => {
+          const best = section.run ? section.seconds : undefined;
+          const owners = section.ties;
           return (
             <Row
               key={i}
@@ -200,7 +208,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
                 color={c.sub}
               >
                 {owners.length
-                  ? date(owners[0].run) + (owners.length > 1 ? " · Tied" : "")
+                  ? date(owners[0]) + (owners.length > 1 ? " · Tied" : "")
                   : "GPS gap"}
               </T>
               <T
@@ -209,12 +217,51 @@ export function BestSplits({ runs }: { runs: Run[] }) {
                 style={{ minWidth: 60, textAlign: "right" }}
                 color={c.you}
               >
-                {best === undefined ? "—" : clock(best)}
+                {best === undefined ? "—" : clock(clocks[i])}
               </T>
             </Row>
           );
         })
       )}
+      {result?.ghost ? (
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderColor: c.line,
+            paddingTop: 14,
+            gap: 10,
+          }}
+        >
+          <Row style={{ flexWrap: "wrap", gap: 8 }}>
+            <T display size={26}>
+              Theoretical best
+            </T>
+            <T display size={32} color={c.ghost}>
+              {clock(result.ghost.duration)}
+            </T>
+          </Row>
+          <T size={12} color={c.sub}>
+            Fastest recorded sections combined. Not a recorded run or
+            prediction.
+          </T>
+          <Button
+            label="Replay latest vs theoretical best"
+            press={() => start(statistics(runs).latest, result.ghost!)}
+            style={{ backgroundColor: c.line, borderRadius: 14, minHeight: 52 }}
+          >
+            <T color={c.ghost} style={{ textAlign: "center" }}>
+              Replay latest vs theoretical best
+            </T>
+          </Button>
+          <T size={12} color={c.sub}>
+            Or choose Race on an attempt below.
+          </T>
+        </View>
+      ) : result?.reason ? (
+        <T size={12} color={c.sub}>
+          {result.reason}
+        </T>
+      ) : null}
       {rows?.some((row) => row.some((split) => split.gap)) && (
         <T size={12} color={c.sub}>
           GPS gaps over 10s excluded.
