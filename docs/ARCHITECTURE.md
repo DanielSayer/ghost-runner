@@ -12,7 +12,7 @@
 
 ## Keep the first version local
 
-One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at the library in src/app/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
+One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at the library in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
 - src/imports/localFiles.ts adapts the document picker and shared files to the same source interface as provider downloads. src/library/storage.ts owns the versioned AsyncStorage keys. This first pass serialises the library together. Move to indexed storage with per-activity track data before supporting large libraries. GPS data is sensitive and the store is not separately encrypted.
 - src/imports/decode.ts retains single-session FIT start, elapsed seconds, timer seconds and device metres separately from the timed GPS bounds. A session clock must encompass every fix. Otherwise replay uses the first and last fixes, as for GPX and multi-session files. Elapsed includes pauses. Stationary samples hold position. Between observations the engine interpolates, so the exact location of a pause without fixes is unknown. The first and last positions hold across missing session edges.
@@ -67,11 +67,11 @@ The analysis module derives highlights from the same course alignment as the rep
 
 src/ui/theme.tsx provides the default night palette, typography, radius, text, row and pressable primitives. Use useTheme() in screens and SVG graphics. Use you and ghost for identity and pair colour with text labels. Use onAccent on bright controls. Inter is the reading face and Barlow Condensed ExtraBold Italic is the display face. Both ship locally.
 
-To add a theme, define a value satisfying typeof night and wrap the app content in Theme.Provider above all consumers. Select status bar style for the background and load any additional fonts at the root. Verify contrast, map labels and the narrow layout. There is no theme picker yet.
+The Runs and Settings tabs share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Night is the fallback. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
 
 ### Native back transitions
 
-The root layout supplies the navigation theme and an opaque dark parent behind the Stack. Android can expose that parent for a frame while popping a native screen; without it the frame is white. Theme colours alone do not fix this.
+The root layout supplies the navigation theme and an opaque themed parent behind the Stack. Android can expose that parent for a frame while popping a native screen; without it the frame is white. Theme colours alone do not fix this.
 
 Manual regression check after changing the root layout, Expo Router or react-native-screens:
 

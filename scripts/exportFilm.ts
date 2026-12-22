@@ -1,3 +1,5 @@
+import { themedFilm } from "../src/share/filmTheme";
+import { savedPalette } from "../src/ui/palettes";
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
 import { story } from "../src/share/story";
@@ -7,7 +9,9 @@ async function main() {
   try {
     const page = await browser.newPage();
     page.on("pageerror", console.error);
-    await page.setContent(require("./filmHtml")());
+    await page.setContent(
+      themedFilm(require("./filmHtml")(), savedPalette(process.argv[3])),
+    );
     const film = await page.evaluate(
       async (data) => {
         const player = window as unknown as {

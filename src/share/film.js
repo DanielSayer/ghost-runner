@@ -1,11 +1,16 @@
 /* global HME */
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
-const bg = "#0D0F11",
-  ink = "#F6F7F4",
-  sub = "#ABAEB6",
-  you = "#D0FC50",
-  ghost = "#BEA2FF";
+const {
+  bg,
+  ink,
+  sub,
+  you,
+  ghost,
+  contour,
+  terrain: ground,
+  onAccent,
+} = window.palette;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
 const distance = (m) =>
@@ -74,7 +79,7 @@ const terrain = document.createElement("canvas");
 terrain.width = 720;
 terrain.height = 1600;
 const map = terrain.getContext("2d");
-map.fillStyle = "#172421";
+map.fillStyle = ground;
 map.fillRect(0, 0, 720, 1600);
 for (const [cx, cy, phase] of [
   [25, 0, 0],
@@ -94,7 +99,7 @@ for (const [cx, cy, phase] of [
           0.06 * Math.cos(a * 5));
       map.lineTo(cx + Math.cos(a) * b * 1.35, cy + Math.sin(a) * b * 0.84);
     }
-    map.strokeStyle = i % 5 ? "#41595057" : "#4159509a";
+    map.strokeStyle = contour + (i % 5 ? "57" : "9a");
     map.lineWidth = i % 5 ? 1.5 : 2;
     map.stroke();
   }
@@ -123,7 +128,7 @@ function marker([x, y], self) {
   ctx.roundRect(left, y - 25, 106, 50, 14);
   ctx.fillStyle = color;
   ctx.fill();
-  type(self ? "You" : "Ghost", left + 53, y + 9, 26, bg);
+  type(self ? "You" : "Ghost", left + 53, y + 9, 26, onAccent);
   dot(x, y, self ? 15 : 23, bg);
   dot(x, y, self ? 11 : 19, color);
   if (!self) dot(x, y, 14, bg);
@@ -148,7 +153,7 @@ function course(a, b) {
     if (Math.abs(k / 800 - mid) * zoom < 320) path.push(xy(k / 800));
   ctx.lineJoin = "round";
   stroke(path, bg, 19);
-  stroke(path, "#b7c6c1", 7);
+  stroke(path, sub, 7);
   // The only coloured stretch is the ground between the two efforts.
   const chase = Array.from({ length: 41 }, (_, k) =>
     xy(a + ((b - a) * k) / 40),
@@ -196,7 +201,7 @@ function chart(gaps, f) {
       [54, 997],
       [666, 997],
     ],
-    "#454a50",
+    sub + "66",
     2,
   );
   const path = [];

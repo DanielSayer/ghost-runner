@@ -1,3 +1,4 @@
+import { palettes } from "../src/ui/palettes";
 import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -47,7 +48,7 @@ test("film keeps a common clock through a pass and freezes at the first finish",
     {
       document: { querySelector: () => surface, createElement: () => surface },
       Path2D: class {},
-      window: {},
+      window: { palette: palettes[0] },
     },
   );
   const race = story(...example);
