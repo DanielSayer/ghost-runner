@@ -219,3 +219,96 @@ test("out-and-back repetitions retain their lap-specific source pacing", () => {
   near(sample(ghost, "d", 1500).t, 450);
   near(compare(b, ghost).ghostDistance(1500), 1500);
 });
+
+// True distance and elapsed clock are independent of the synthetic GPS drift.
+function observed(
+  day: number,
+  length: number,
+  turn?: number,
+  options: {
+    drift?: (d: number) => number;
+    from?: number;
+    to?: number;
+    speed?: number;
+    pauseAt?: number;
+  } = {},
+) {
+  const fixes = [];
+  const speed = options.speed ?? 3.33;
+  const from = options.from ?? 0,
+    to = options.to ?? length;
+  let elapsed = 0,
+    paused = false;
+  for (let i = 0; ; i++) {
+    const d = Math.min(to, from + i * speed);
+    const x = turn == null ? d : d <= turn ? d : 2 * turn - d;
+    const p = {
+      lat: ((options.drift?.(d) ?? 0) * (i % 2 ? 1 : -1)) / 111195,
+      lon: x / 111195,
+      t: 1600000000 + day * 86400 + elapsed,
+    };
+    fixes.push(p);
+    if (!paused && options.pauseAt != null && d >= options.pauseAt) {
+      paused = true;
+      for (let s = 1; s <= 60; s++) fixes.push({ ...p, t: p.t + s });
+      elapsed += 60;
+    }
+    if (d >= to) break;
+    elapsed++;
+  }
+  return track(`Observed ${day}`, fixes);
+}
+
+test("uneven distance drift around a return cannot manufacture a faster composite", () => {
+  const a = observed(0, 9940, 4970);
+  const b = observed(1, 9940, 4970, { drift: (d) => (d < 4970 ? 0.35 : 0) });
+  const c = observed(2, 9940, 4970, { drift: (d) => (d > 4970 ? 0.35 : 0) });
+  const ghost = ghostOf([a, b, c]);
+  assert.ok(
+    ghost.duration > a.duration - 0.1,
+    `${ghost.duration} vs ${a.duration}`,
+  );
+});
+
+test("short endpoint recordings cannot win time from uncovered route distance", () => {
+  const a = observed(0, 3060);
+  const shortFinish = observed(1, 3060, undefined, { to: 3030 });
+  const lateStart = observed(2, 3060, undefined, { from: 30 });
+  assert.ok(recordedSplits(a, shortFinish).at(-1)!.gap);
+  assert.ok(recordedSplits(a, lateStart)[0].gap);
+  const ghost = ghostOf([a, shortFinish, lateStart]);
+  assert.ok(ghost.duration > a.duration - 0.1);
+});
+
+test("pause after a shortened turnaround stays after every flat mapping crossing", () => {
+  const a = observed(0, 3000, 1500);
+  const b = observed(1, 2970, 1485, { speed: 4.5, pauseAt: 1485 });
+  const alignment = compare(a, b),
+    ghost = ghostOf([a, b]);
+  for (const d of [1480, 1490, 1500, 1510, 1514]) {
+    near(
+      sample(ghost, "d", d).t,
+      sample(b, "d", alignment.ghostDistance(d)).t,
+      1e-5,
+    );
+  }
+});
+
+test("restored sources and sensor enrichment preserve recipes, older algorithms do not", () => {
+  const a = attempt(0),
+    b = attempt(1);
+  const value = bookmark([a, ghostOf([a, b])], 42);
+  assert.equal(restore([a], value), undefined);
+  assert.equal(restore(decodeRuns(JSON.stringify([a, b])), value)?.time, 42);
+  assert.equal(
+    restore(
+      [a, { ...b, points: b.points.map((p) => ({ ...p, hr: 140 })) }],
+      value,
+    )?.time,
+    42,
+  );
+  assert.equal(
+    restore([a, b], { ...value, ghost: "theoretical-v1" }),
+    undefined,
+  );
+});

@@ -283,7 +283,21 @@ export function compare(
   const aligned = Array.from({ length: n + 1 }, (_, i) => {
     const f = i / n,
       p = sample(you, "d", f * you.distance);
-    const match = project(p, f * ghost.distance, ghost);
+    const global = f * ghost.distance;
+    const window = Math.min(150, ghost.distance * 0.05);
+    // Follow accepted progress through turns instead of snapping to a nearby
+    // outbound leg when GPS distance drift is uneven across the recording.
+    const expected = Math.max(
+      global - window,
+      Math.min(global + window, i ? last + ghost.distance / n : 0),
+    );
+    const match = projectNear(
+      p,
+      expected,
+      ghost,
+      global - window,
+      global + window,
+    );
     const reverse = project(
       sample(ghost, "d", f * ghost.distance),
       f * you.distance,

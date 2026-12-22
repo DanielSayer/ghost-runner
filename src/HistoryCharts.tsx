@@ -244,6 +244,13 @@ export function BestSplits({ runs }: { runs: Run[] }) {
             Fastest recorded sections combined. Not a recorded run or
             prediction.
           </T>
+          {result.ghost.duration >
+            Math.min(...runs.map((r) => r.duration)) + 0.5 && (
+            <T size={12} color={c.sub}>
+              Some PB sections have insufficient GPS coverage. This uses the
+              fastest eligible sections.
+            </T>
+          )}
           <Button
             label="Replay latest vs theoretical best"
             press={() => start(statistics(runs).latest, result.ghost!)}
@@ -264,7 +271,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
       ) : null}
       {rows?.some((row) => row.some((split) => split.gap)) && (
         <T size={12} color={c.sub}>
-          GPS gaps over 10s excluded.
+          GPS gaps or incomplete coverage excluded.
         </T>
       )}
     </View>

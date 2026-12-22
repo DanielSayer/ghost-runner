@@ -84,7 +84,7 @@ function useLibrary() {
               router.navigate("/replay");
             } else if (!resume && value !== undefined) {
               persist();
-              if (value?.ghost === "theoretical-v1")
+              if (value?.ghost === "theoretical-v2")
                 say(
                   "Saved runs changed. Choose a theoretical best replay again.",
                 );

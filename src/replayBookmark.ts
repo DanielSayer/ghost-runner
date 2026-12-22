@@ -32,7 +32,7 @@ export function bookmark(pair: Pair, time: number) {
   return composite
     ? {
         you: identity(pair[0]),
-        ghost: "theoretical-v1",
+        ghost: "theoretical-v2",
         time,
         recipe: signature(composite.sources),
       }
@@ -46,7 +46,7 @@ export function restore(
     !value ||
     typeof value !== "object" ||
     !("ghost" in value) ||
-    value.ghost !== "theoretical-v1"
+    value.ghost !== "theoretical-v2"
   )
     return realRestore(runs, value);
   if (

@@ -60,41 +60,46 @@ function build(runs: Run[]): { ghost?: Run; reason?: string } {
   const missing = best.find((s) => !s.run);
   if (missing)
     return {
-      reason: `No theoretical best yet: GPS gap at ${missing.from / 1000}–${Number((missing.to / 1000).toFixed(2))} km in every run.`,
+      reason: `No theoretical best yet: insufficient GPS coverage at ${missing.from / 1000}–${Number((missing.to / 1000).toFixed(2))} km in every run.`,
     };
   const sections = best.map((s) => ({ ...s, run: s.run! }));
   const points: Point[] = [];
+  const alignments = new Map<Run, ReturnType<typeof compare>>();
   let elapsed = 0;
   for (const section of sections) {
     const run = section.run;
-    const alignment = reference === run ? undefined : compare(reference, run);
+    let alignment = alignments.get(run);
+    if (reference !== run && !alignment) {
+      alignment = compare(reference, run);
+      alignments.set(run, alignment);
+    }
     const sourceDistance = alignment?.ghostDistance ?? ((d: number) => d);
     const referenceDistance = alignment?.courseDistance ?? ((d: number) => d);
     const start = sample(run, "d", sourceDistance(section.from)).t;
     const end = sample(run, "d", sourceDistance(section.to)).t;
     // Include every fix (including stationary fixes) and every mapping knot.
     // This preserves pacing under the piecewise linear geographic alignment.
-    const times = new Set([start, end]);
-    for (const p of run.points) if (p.t > start && p.t < end) times.add(p.t);
+    const events = [
+      { t: start, d: section.from },
+      { t: end, d: section.to },
+    ];
+    for (const p of run.points)
+      if (p.t > start && p.t < end)
+        events.push({ t: p.t, d: referenceDistance(p.d) });
     for (const d of alignment?.analysisKnots() ?? []) {
       if (d > section.from && d < section.to)
-        times.add(sample(run, "d", sourceDistance(d)).t);
+        events.push({ t: sample(run, "d", sourceDistance(d)).t, d });
     }
-    for (const t of [...times].sort((a, b) => a - b)) {
-      if (points.length && t === start) continue;
-      const d =
-        t === start
-          ? section.from
-          : t === end
-            ? section.to
-            : Math.max(
-                section.from,
-                Math.min(section.to, referenceDistance(sample(run, "t", t).d)),
-              );
-      const time = elapsed + (t - start);
+    for (const event of events.sort((a, b) => a.t - b.t || a.d - b.d)) {
+      const d = Math.max(section.from, Math.min(section.to, event.d));
+      let time = elapsed + (event.t - start);
       const last = points.at(-1);
-      // Coincident fix/mapping knots can differ by floating point dust.
-      if (last && time <= last.t + 1e-9) continue;
+      // Preserve both edges of a flat projection. Their crossing is effectively
+      // instantaneous; a sub-microsecond separates them for time interpolation.
+      if (last && time <= last.t + 1e-9) {
+        if (d <= last.d + 1e-6) continue;
+        time = last.t + 1e-7;
+      }
       const progress = Math.max(last?.d ?? 0, d);
       const p = sample(reference, "d", progress);
       points.push({ lat: p.lat, lon: p.lon, d: progress, t: time });

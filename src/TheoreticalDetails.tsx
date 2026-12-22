@@ -38,7 +38,8 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
         <View style={{ gap: 10 }}>
           <T color={c.sub} size={12}>
             Shared route sections, usually 1 km, including the finish. Recorded
-            pacing and elapsed pauses retained. GPS gaps over 10s excluded.
+            pacing and elapsed pauses retained. GPS gaps or incomplete coverage
+            excluded.
           </T>
           {sections.map((s, i) => {
             return (

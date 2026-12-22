@@ -1,6 +1,6 @@
 import { courses, identity } from "./catalog";
 import { analyse } from "./analysis";
-import { Run, compare, sample } from "./race";
+import { Run, compare, sample, offset } from "./race";
 
 export type CourseRecord = {
   id: string;
@@ -126,7 +126,18 @@ function alignedSplits(reference: Run, run: Run) {
     const start = sample(run, "d", from).t,
       end = sample(run, "d", to).t;
     // A missing observation cannot establish a best recorded section.
+    const separation = (
+      a: (typeof run.points)[number],
+      b: (typeof run.points)[number],
+    ) => {
+      const { x, y } = offset(a, b);
+      return Math.hypot(x, y);
+    };
     const gap =
+      (s.from === 0 && separation(reference.points[0], run.points[0]) > 10) ||
+      (s.to === reference.distance &&
+        separation(reference.points.at(-1)!, run.points.at(-1)!) > 10) ||
+      to - from < (s.to - s.from) * 0.9 ||
       run.points.some(
         (p, i) =>
           i > 0 &&
