@@ -8,7 +8,8 @@ import {
   ArrowLeftRight,
 } from "lucide-react-native";
 import Slider from "@react-native-community/slider";
-import { AnalysisSheet, GapChart } from "./AnalysisSheet";
+import { GapChart } from "./GapChart";
+import { AnalysisSheet } from "./AnalysisSheet";
 import { Split, duration, sectionPoints } from "../engine/analysis";
 import {
   playbackWindow,

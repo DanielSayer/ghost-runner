@@ -1,11 +1,9 @@
-import { useMemo, useState, useId } from "react";
+import { useMemo } from "react";
 import {
   View,
   Modal,
   Pressable,
   FlatList,
-  TextInput,
-  Keyboard,
   StyleSheet,
   PanResponder,
   useWindowDimensions,
@@ -17,17 +15,7 @@ import {
   ChevronUp,
   Play,
 } from "lucide-react-native";
-import Svg, {
-  Line,
-  Polyline,
-  Polygon,
-  Circle,
-  Defs,
-  LinearGradient,
-  Stop,
-  Rect,
-} from "react-native-svg";
-import { Analysis, Split, signed } from "../engine/analysis";
+import { Split } from "../engine/analysis";
 import {
   splitLengths,
   rangeLabel,
@@ -35,186 +23,11 @@ import {
   preciseTime,
   leadLabel,
 } from "../engine/stretch";
-import Slider from "@react-native-community/slider";
-import { Run, clock } from "../engine/race";
+import { clock } from "../engine/race";
 import { Button, T, Row, useTheme } from "../ui/theme";
+import { GapChart, type GapChartProps } from "./GapChart";
+import { CustomStretch } from "./CustomStretch";
 
-type Props = {
-  analysis: Analysis;
-  clip?: Split;
-  run: Run;
-  distance: number;
-  gap: number;
-  seek: (d: number) => void;
-};
-function GapChart({
-  analysis,
-  run,
-  distance,
-  gap,
-  seek,
-  clip: propsClip,
-}: Props) {
-  const c = useTheme();
-  const [width, resize] = useState(1);
-  const h = 84;
-  const gradient = "gap" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  const { line, y, top, bottom } = useMemo(() => {
-    const top = Math.max(5, Math.ceil(Math.max(...analysis.values))),
-      bottom = Math.min(-5, Math.floor(Math.min(...analysis.values)));
-    const y = (v: number) => 8 + ((top - v) / (top - bottom)) * (h - 16);
-    const line = analysis.values
-      .map((v, i) => (width * i) / (analysis.values.length - 1) + "," + y(v))
-      .join(" ");
-    return { line, y, top, bottom };
-  }, [analysis, width]);
-  const x = (distance / run.distance) * width;
-  const colour = gap < 0 ? c.ghost : c.you;
-  const toDistance = (px: number) =>
-    seek(run.distance * Math.max(0, Math.min(1, px / width)));
-  return (
-    <View>
-      <Row>
-        <T display size={22}>
-          Cumulative lead
-        </T>
-        <T size={12} color={colour}>
-          {signed(gap)} at {(distance / 1000).toFixed(2)} km
-        </T>
-      </Row>
-      <Row style={{ marginTop: 6 }}>
-        <View
-          style={{
-            width: 50,
-            height: h,
-            justifyContent: "space-between",
-            paddingVertical: 2,
-          }}
-        >
-          <T color={c.you} size={11}>
-            {signed(top)}
-          </T>
-          <T color={c.ghost} size={11}>
-            {signed(bottom)}
-          </T>
-        </View>
-        <View
-          style={{ flex: 1, height: h }}
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel="Course distance"
-          accessibilityValue={{
-            min: 0,
-            max: Math.ceil(run.distance),
-            now: Math.round(distance),
-            text: Math.round(distance) + " metres",
-          }}
-          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) =>
-            seek(
-              distance +
-                (e.nativeEvent.actionName === "increment" ? 100 : -100),
-            )
-          }
-          onLayout={(e) => resize(e.nativeEvent.layout.width)}
-          onStartShouldSetResponder={() => true}
-          onResponderTerminationRequest={() => false}
-          onResponderGrant={(e) => toDistance(e.nativeEvent.locationX)}
-          onResponderMove={(e) => toDistance(e.nativeEvent.locationX)}
-        >
-          <View pointerEvents="none">
-            <Svg height={h} width={width}>
-              <Defs>
-                <LinearGradient
-                  id={gradient}
-                  gradientUnits="userSpaceOnUse"
-                  x1={0}
-                  x2={0}
-                  y1={0}
-                  y2={h}
-                >
-                  <Stop offset={0} stopColor={c.you} />
-                  <Stop offset={y(0) / h} stopColor={c.you} />
-                  <Stop offset={y(0) / h} stopColor={c.ghost} />
-                  <Stop offset={1} stopColor={c.ghost} />
-                </LinearGradient>
-              </Defs>
-              {propsClip && (
-                <Rect
-                  x={(width * propsClip.from) / run.distance}
-                  y={0}
-                  width={
-                    (width * (propsClip.to - propsClip.from)) / run.distance
-                  }
-                  height={h}
-                  fill={c.ink}
-                  opacity={0.12}
-                />
-              )}
-              {analysis.splits.map((s) => (
-                <Line
-                  key={s.index}
-                  x1={(width * s.from) / run.distance}
-                  x2={(width * s.from) / run.distance}
-                  y1={6}
-                  y2={h - 6}
-                  stroke={c.line}
-                />
-              ))}
-              <Polygon
-                points={"0," + y(0) + " " + line + " " + width + "," + y(0)}
-                fill={"url(#" + gradient + ")"}
-                opacity={0.12}
-              />
-              <Line
-                x1={0}
-                x2={width}
-                y1={y(0)}
-                y2={y(0)}
-                stroke={c.sub}
-                strokeDasharray="4 4"
-              />
-              <Polyline
-                points={line}
-                fill="none"
-                stroke={"url(#" + gradient + ")"}
-                strokeWidth={2.4}
-                strokeLinejoin="round"
-              />
-              <Line
-                x1={x}
-                x2={x}
-                y1={0}
-                y2={h}
-                stroke={c.ink}
-                strokeWidth={1.5}
-              />
-              <Circle
-                cx={Math.max(5, Math.min(width - 5, x))}
-                cy={y(gap)}
-                r={4.5}
-                fill={colour}
-                stroke={c.ink}
-                strokeWidth={2}
-              />
-            </Svg>
-          </View>
-        </View>
-      </Row>
-      <Row style={{ marginLeft: 50 }}>
-        <T color={c.sub} size={11}>
-          0 km
-        </T>
-        <T color={c.sub} size={11}>
-          Drag to seek
-        </T>
-        <T color={c.sub} size={11}>
-          {(run.distance / 1000).toFixed(2)} km
-        </T>
-      </Row>
-    </View>
-  );
-}
 export function AnalysisSheet({
   composite,
   replay,
@@ -226,7 +39,7 @@ export function AnalysisSheet({
   close,
   show,
   ...props
-}: Props & {
+}: GapChartProps & {
   composite?: boolean;
   replay: (s: Split) => void;
   choose: (s: Split) => void;
@@ -557,127 +370,5 @@ export function AnalysisSheet({
         </Modal>
       )}
     </>
-  );
-}
-export { GapChart };
-
-function CustomStretch({
-  active,
-  run,
-  custom,
-}: {
-  active: Split;
-  run: Run;
-  custom: (a: number, b: number) => void;
-}) {
-  const c = useTheme();
-  const [editing, edit] = useState(false);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <View style={{ marginTop: 12, gap: 8 }}>
-      <Button
-        label="Select custom stretch"
-        press={() => {
-          edit(!editing);
-          setFrom(String(Math.round(active.from)));
-          setTo(String(Math.round(active.to)));
-        }}
-      >
-        <T color={c.you}>
-          {editing ? "Hide custom controls" : "Select custom stretch"}
-        </T>
-      </Button>
-      {editing && (
-        <>
-          <T size={12} color={c.sub}>
-            Enter course metres or adjust the endpoints.
-          </T>
-          <Row style={{ gap: 12, alignItems: "flex-end" }}>
-            {[
-              { value: from, setter: setFrom, label: "Start metres" },
-              { value: to, setter: setTo, label: "End metres" },
-            ].map(({ value, setter, label }) => (
-              <View key={label} style={{ flex: 1, gap: 4 }}>
-                <T size={12} color={c.sub}>
-                  {label}
-                </T>
-                <TextInput
-                  accessibilityLabel={label}
-                  keyboardType="decimal-pad"
-                  value={value}
-                  onChangeText={setter}
-                  style={{
-                    color: c.ink,
-                    backgroundColor: c.bg,
-                    padding: 12,
-                    borderRadius: 8,
-                    minHeight: 48,
-                  }}
-                />
-              </View>
-            ))}
-          </Row>
-          <Button
-            label="Apply custom stretch"
-            press={() => {
-              const a = Number(from),
-                b = Number(to);
-              if (
-                !from.trim() ||
-                !to.trim() ||
-                !Number.isFinite(a) ||
-                !Number.isFinite(b) ||
-                a < 0 ||
-                b > Math.ceil(run.distance) ||
-                b <= a
-              ) {
-                setError("Enter a start before the end, within the course.");
-                return;
-              }
-              setError("");
-              Keyboard.dismiss();
-              custom(a, b);
-            }}
-          >
-            <T color={c.you}>Apply stretch</T>
-          </Button>
-          {!!error && <T color={c.warning}>{error}</T>}
-          <T size={12}>Start {Math.round(active.from)} m</T>
-          <Slider
-            accessibilityLabel="Stretch start"
-            minimumValue={0}
-            maximumValue={run.distance}
-            step={1}
-            value={active.from}
-            onValueChange={(v) => {
-              custom(Math.min(v, active.to - 1), active.to);
-              setFrom(String(Math.round(Math.min(v, active.to - 1))));
-              setTo(String(Math.round(active.to)));
-            }}
-            minimumTrackTintColor={c.you}
-            thumbTintColor={c.you}
-            style={{ height: 44 }}
-          />
-          <T size={12}>End {Math.round(active.to)} m</T>
-          <Slider
-            accessibilityLabel="Stretch end"
-            minimumValue={0}
-            maximumValue={run.distance}
-            step={1}
-            value={active.to}
-            onValueChange={(v) => {
-              custom(active.from, Math.max(active.from + 1, v));
-              setFrom(String(Math.round(active.from)));
-              setTo(String(Math.round(Math.max(active.from + 1, v))));
-            }}
-            minimumTrackTintColor={c.you}
-            thumbTintColor={c.you}
-            style={{ height: 44 }}
-          />
-        </>
-      )}
-    </View>
   );
 }
