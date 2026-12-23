@@ -69,7 +69,11 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       );
       return;
     }
-    targets.save(id, p, plan);
+    targets.save(
+      id,
+      p.strategy === "custom" ? { ...p, customGoal: p.goal } : p,
+      plan,
+    );
     edit(advance && editing !== undefined ? editing + 1 : undefined);
     toggleDistance(false);
     say("");
@@ -100,6 +104,17 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       next.custom = pattern(plan);
     save(next);
   }
+  const previousCustom: Plan = {
+    ...plan,
+    goal: plan.customGoal ?? goal,
+    strategy: "custom",
+  };
+  const restoreCustom =
+    strategy !== "custom" &&
+    plan.customGoal &&
+    plan.custom &&
+    !allocate({ ...plan, strategy: "custom" }) &&
+    allocate(previousCustom);
   const explanation = {
     even: "Hold the same pace. Tap a split to customise.",
     negative: "Start easier and get faster each kilometre.",
@@ -108,7 +123,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       ((plan.courseCount ?? 0) < 3 ? "only " : "") +
       count(plan.courseCount ?? 0, "complete run") +
       ".",
-    custom: "Tap a split to fix it. Auto splits share the remaining time.",
+    custom: "Fixed splits stay put. Auto splits share the time left.",
   };
   const times = checkpoints(seconds);
   return (
@@ -210,8 +225,17 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
           ]}
         />
         <T color={notice ? c.warning : c.sub} size={13}>
-          {notice || explanation[strategy]}
+          {notice ||
+            (parts.length === 1
+              ? "One split covers this course. Tap to edit the finish."
+              : explanation[strategy])}
         </T>
+        {!!restoreCustom && (
+          <Action
+            label={"Restore " + clock(previousCustom.goal) + " custom plan"}
+            press={() => save(previousCustom)}
+          />
+        )}
         {stale && (
           <T color={c.sub} size={13}>
             {history.weights
@@ -243,7 +267,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
             <Button
               key={i}
               label={`Edit ${splitName(i, parts[i])}, ${clock(s)}, ${pinned ? "fixed" : "auto"}, checkpoint ${clock(elapsed)}, best ${best === undefined ? "unknown" : clock(best)}`}
-              press={() => edit(i)}
+              press={() => edit(seconds.length === 1 ? -1 : i)}
               style={{
                 borderTopWidth: 1,
                 borderColor: c.line,

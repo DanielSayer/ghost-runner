@@ -44,13 +44,17 @@ export function Assessment({
           {best > plan.goal
             ? duration(best - plan.goal) + " faster than PB. "
             : ""}
-          {faster > 0 ? count(faster, "split") + " faster than your best." : ""}
+          {faster > 0
+            ? count(faster, "split") +
+              (faster === 1 ? " needs" : " need") +
+              " a new best."
+            : ""}
           {faster > 0 && hardest !== last
             ? " " +
               splitName(hardest, sections[hardest].metres) +
-              " by " +
+              " is " +
               duration(extra[hardest]) +
-              "."
+              " under your best."
             : ""}
         </T>
       )}
@@ -59,7 +63,7 @@ export function Assessment({
           ? "No reliable finish split yet."
           : extra[last] > 0
             ? `${label} needs ${clock(seconds[last])} (${duration(extra[last])} faster). Your best was ${clock(finish.best)}${finish.bestStart ? " after " + clock(finish.bestStart) : ""}.`
-            : `${label} in ${clock(seconds[last])} or faster in ${beat} of ${finish.times.length} attempts.`}
+            : `You’ve run the ${label.toLowerCase()} in ${clock(seconds[last])} or faster ${beat} of ${finish.times.length} times.`}
       </T>
       <T size={12} color={c.sub}>
         {history.count < 3 ? "Limited history. " : ""}

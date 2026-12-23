@@ -57,6 +57,12 @@ export function TimeEditor({
   const reset = goal
     ? { ...plan, goal: value, strategy: "even" as const, custom: undefined }
     : pin(plan, index, null);
+  const last = before.length - 1;
+  const released =
+    goal && !free.length && value > 0 && seconds < 60 && !after
+      ? pin(next, last, null)
+      : undefined;
+  const releaseTime = released && allocate(released)?.[last];
   const changed = free.filter((i) => after && after[i] !== before[i]);
   const extreme = after?.findIndex((s, i) => s < metres[i] * 0.12) ?? -1;
   const invalid =
@@ -67,7 +73,7 @@ export function TimeEditor({
         : !free.length
           ? useSum
             ? `These splits add up to ${clock(combined)}, outside the ${clock(plan.goal)} goal.`
-            : "All splits are fixed. Release one to change the goal."
+            : "All splits are fixed. Choose which times to keep."
           : "Too little time left. Shorten a fixed split or increase the goal.";
   const replace =
     !goal &&
@@ -253,6 +259,17 @@ export function TimeEditor({
                 label="Release split to auto"
                 kind="plain"
                 press={() => apply(reset)}
+              />
+            )}
+            {released && releaseTime !== undefined && (
+              <Action
+                label={
+                  "Keep earlier splits · " +
+                  splitName(last, metres[last]) +
+                  " " +
+                  clock(releaseTime)
+                }
+                press={() => apply(released)}
               />
             )}
             {goal && !after && value > 0 && seconds < 60 && allocate(reset) && (

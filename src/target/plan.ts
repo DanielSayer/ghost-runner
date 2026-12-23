@@ -9,6 +9,7 @@ export type Plan = {
   goal: number;
   strategy: Strategy;
   custom?: Pattern;
+  customGoal?: number;
   course?: number[];
   courseCount?: number;
 };
@@ -152,6 +153,8 @@ export function validPlan(p: Plan) {
     p.distance > 1000000 ||
     !Number.isSafeInteger(p.goal) ||
     p.goal <= 0 ||
+    (p.customGoal !== undefined &&
+      (!Number.isSafeInteger(p.customGoal) || p.customGoal < 1)) ||
     (p.courseCount !== undefined &&
       (!Number.isSafeInteger(p.courseCount) || p.courseCount < 1)) ||
     !["even", "course", "negative", "custom"].includes(p.strategy)
