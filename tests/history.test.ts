@@ -36,6 +36,8 @@ test("course name survives restarts, reordering, import and deleting its origina
   assert.equal(deleted.groups.find((g) => g.id === id)?.name, "Test course");
   const restored = reconcile([a], reconcile([], deleted.records).records);
   assert.equal(restored.groups[0].name, "Test course");
+  assert.equal(restored.groups[0].named, true);
+  assert.equal(initial.groups[0].named, false);
 });
 test("refresh preserves identity and default names do not depend on list position", () => {
   const a = run(1),
@@ -142,10 +144,10 @@ test("historical PB and previous ignore later attempts while rank includes them"
   assert.equal(result.rank, 2);
   assert.equal(result.badge, "New PB");
   assert.deepEqual(
-    result.comparisons.map((x) => [x.ghost.start, x.difference]),
+    result.comparisons.map((x) => [x.baseline, x.ghost.start, x.difference]),
     [
-      [b.start, -40],
-      [a.start, -10],
+      ["previous", b.start, -40],
+      ["pb", a.start, -10],
     ],
   );
   assert.ok(result.insights[0].gain > 0);
@@ -158,6 +160,7 @@ test("rounded ties combine replay options and GPS gaps suppress observations", (
   assert.equal(result.tied, true);
   assert.equal(result.badge, "Matched PB");
   assert.equal(result.comparisons.length, 1);
+  assert.equal(result.comparisons[0].baseline, "both");
   assert.equal(result.comparisons[0].difference, 0);
   assert.deepEqual(result.insights, []);
   const slow = run(3, 660);

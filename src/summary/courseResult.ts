@@ -14,13 +14,13 @@ export function courseResult(run: Run, attempts: Run[]) {
   const delta = (other: Run) => seconds(run) - seconds(other);
   const rank = stats.rank(run);
   const tied = stats.tied(run);
-  const comparisons =
+  const comparisons: { baseline: "both" | "previous" | "pb"; ghost: Run }[] =
     previous && pb
       ? previous === pb
-        ? [{ label: "Previous & prior PB", ghost: previous }]
+        ? [{ baseline: "both", ghost: previous }]
         : [
-            { label: "Previous", ghost: previous },
-            { label: "Prior PB", ghost: pb },
+            { baseline: "previous", ghost: previous },
+            { baseline: "pb", ghost: pb },
           ]
       : [];
   return {

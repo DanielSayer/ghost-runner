@@ -71,7 +71,12 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
     }
     const entry = next[record];
     entry.members = [...new Set([...entry.members, ...members])];
-    return { ...g, id: entry.id, name: entry.name || entry.fallback };
+    return {
+      ...g,
+      id: entry.id,
+      name: entry.name || entry.fallback,
+      named: !!entry.name,
+    };
   });
   // A regrouped attempt belongs to exactly one active record. Retain only
   // deleted fingerprints elsewhere, so a split cannot reclaim another name.

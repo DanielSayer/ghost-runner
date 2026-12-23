@@ -1,13 +1,45 @@
 import { useMemo } from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { Run, clock } from "../engine/race";
 import { duration } from "../engine/analysis";
 import { useSession } from "../library/session";
-import { Action, Row, T, useTheme } from "../ui/theme";
+import { Action, Card, Row, T, useTheme } from "../ui/theme";
+import { date } from "../library/runLabel";
 import { courseResult } from "./courseResult";
 
+type Result = ReturnType<typeof courseResult>;
+
+function comparisonText({
+  baseline,
+  difference,
+}: Result["comparisons"][number]) {
+  if (baseline === "previous") {
+    if (!difference) return "Matched your last run";
+    return (
+      duration(difference) +
+      (difference < 0 ? " faster" : " slower") +
+      " than last\u00a0time"
+    );
+  }
+  if (!difference) return "Matched your PB";
+  return difference < 0
+    ? "Beat your PB by " + duration(difference)
+    : duration(difference) + " off your PB";
+}
+
+function insightText(insights: Result["insights"]) {
+  const changes = insights.map(
+    ({ gain, where }) =>
+      (gain > 0 ? "gained " : "lost ") +
+      duration(gain) +
+      " in " +
+      where.replace("km ", "km\u00a0"),
+  );
+  return "You " + changes.join(" and ") + ".";
+}
+
 export function CourseResult({ run }: { run: Run }) {
-  const { groups, start } = useSession();
+  const { groups } = useSession();
   const c = useTheme();
   const attempts = groups.find((g) => g.runs.includes(run))?.runs;
   const result = useMemo(
@@ -15,53 +47,80 @@ export function CourseResult({ run }: { run: Run }) {
     [run, attempts],
   );
   if (!result || !attempts || attempts.length < 2) return null;
-  const { badge, rank, tied, comparisons, insights } = result;
   return (
-    <View style={{ gap: 10 }}>
-      <T display size={18}>
-        {clock(run.duration)} · {tied ? "Tied " : ""}#{rank} of{" "}
-        {attempts.length} on course
-      </T>
-      {!!badge && (
-        <T weight="semi" color={c.you}>
-          {badge}
+    <View style={{ gap: 12 }}>
+      <Row style={{ gap: 8, flexWrap: "wrap" }}>
+        <T display size={18}>
+          {result.tied ? "Tied " : ""}#{result.rank} of {attempts.length} on
+          course
         </T>
-      )}
-      {comparisons.map(({ label, ghost, difference }) => (
-        <Row key={label} style={{ gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <T size={13} color={c.sub}>
-              {label} · {clock(ghost.duration)}
-            </T>
-            <T weight="semi">
-              {difference === 0
-                ? "Same time"
-                : duration(difference) +
-                  (difference < 0 ? " faster" : " slower")}
-            </T>
-          </View>
-          <Action
-            label={"Replay against " + label.toLowerCase()}
-            text="Replay"
-            kind="ghost"
-            press={() => start(run, ghost)}
-          />
-        </Row>
-      ))}
-      {!!insights.length && (
-        <T size={14}>
-          {"Vs previous · " +
-            insights
-              .map(
-                ({ gain, where }) =>
-                  (gain > 0 ? "gained " : "lost ") +
-                  duration(gain) +
-                  " in " +
-                  where,
-              )
-              .join(", ")}
-        </T>
-      )}
+        {!!result.badge && (
+          <T weight="semi" color={c.you}>
+            {result.badge}
+          </T>
+        )}
+      </Row>
+      <CourseComparisons run={run} result={result} />
     </View>
+  );
+}
+
+export function CourseComparisons({
+  run,
+  result,
+}: {
+  run: Run;
+  result: Result;
+}) {
+  const { start } = useSession();
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 360;
+  const space = compact ? 10 : 14;
+  const { comparisons, insights } = result;
+  if (!comparisons.length) return null;
+  return (
+    <Card style={{ gap: space, padding: compact ? 12 : 16 }}>
+      {comparisons.map((comparison) => {
+        const { baseline, ghost, difference } = comparison;
+        const previous = baseline !== "pb";
+        const reference = baseline === "both" ? "Previous run" : date(ghost);
+        return (
+          <View
+            key={baseline}
+            style={{
+              gap: 8,
+              ...(!previous
+                ? { borderTopWidth: 1, borderColor: c.line, paddingTop: space }
+                : {}),
+            }}
+          >
+            <Row style={{ gap: 10 }}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <T
+                  display
+                  size={compact ? 16 : 18}
+                  color={difference < 0 ? c.you : c.ink}
+                >
+                  {comparisonText(comparison)}
+                </T>
+                <T color={c.sub} size={13}>
+                  {reference} · {clock(ghost.duration)}
+                </T>
+              </View>
+              <Action
+                kind="ghost"
+                text="Replay"
+                label={`Replay against ${previous ? "previous run" : "prior PB"}, ${date(ghost)}`}
+                press={() => start(run, ghost)}
+              />
+            </Row>
+            {previous && insights.length > 0 && (
+              <T style={{ lineHeight: 20 }}>{insightText(insights)}</T>
+            )}
+          </View>
+        );
+      })}
+    </Card>
   );
 }
