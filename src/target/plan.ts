@@ -99,6 +99,10 @@ export function allocate(plan: Plan) {
     return;
   return seconds;
 }
+export function checkpoints(seconds: number[]) {
+  let total = 0;
+  return seconds.map((s) => (total += s));
+}
 export function pin(plan: Plan, index: number, value: number | null): Plan {
   const { weights, fixed } = pattern(plan);
   return {

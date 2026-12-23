@@ -8,6 +8,7 @@ import {
   useMemo,
   ReactNode,
 } from "react";
+import { useTargets } from "../target/useTargets";
 import { hasDocuments } from "../imports/incoming";
 import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
@@ -29,6 +30,8 @@ import { Button, T, useTheme } from "../ui/theme";
 
 function useLibrary() {
   const [records, setRecords] = useState<CourseRecord[]>([]);
+  const targets = useTargets();
+  const [showTarget, setShowTarget] = useState(false);
   const [courseId, setCourseId] = useState<string>();
   const [runs, store] = useState<Run[]>([]),
     [initialTime, setInitialTime] = useState(0),
@@ -176,7 +179,10 @@ function useLibrary() {
     importProgress,
     showProgress,
     courseId,
-    openCourse: (id: string) => {
+    targets,
+    showTarget,
+    openCourse: (id: string, target = false) => {
+      setShowTarget(target);
       setCourseId(id);
       router.push("/course");
     },

@@ -22,13 +22,23 @@ import {
 } from "../ui/theme";
 import { Activities } from "../library/Activities";
 import { BestSplits, Progression } from "../library/HistoryCharts";
+import { TargetPlanner } from "../target/TargetPlanner";
 import { CourseTrends } from "../library/CourseTrends";
 
 export default function CourseHistory() {
   const layout = useScreenLayout();
   const c = useTheme();
-  const { groups, courseId, busy, rename, runs, start, update, message } =
-    useSession();
+  const {
+    groups,
+    courseId,
+    showTarget,
+    busy,
+    rename,
+    runs,
+    start,
+    update,
+    message,
+  } = useSession();
   const group = groups.find((g) => g.id === courseId);
   const stats = useMemo(
     () => (group ? statistics(group.runs) : undefined),
@@ -38,7 +48,9 @@ export default function CourseHistory() {
     [name, setName] = useState(""),
     [error, setError] = useState("");
   const [swiped, swipe] = useState<Run>();
-  const [tab, setTab] = useState<"history" | "trends">("history");
+  const [tab, setTab] = useState<"history" | "trends" | "target">(
+    showTarget ? "target" : "history",
+  );
   if (!group || !stats) return busy ? <Loading /> : <Redirect href="/" />;
   async function save(value: string) {
     if (busy) return;
@@ -133,13 +145,16 @@ export default function CourseHistory() {
           options={[
             { value: "history", text: "History" },
             { value: "trends", text: "Trends" },
+            { value: "target", text: "Target time" },
           ]}
           change={(value) => {
             swipe(undefined);
             setTab(value);
           }}
         />
-        {tab === "trends" ? (
+        {tab === "target" ? (
+          <TargetPlanner key={group.id} id={group.id} runs={group.runs} />
+        ) : tab === "trends" ? (
           <CourseTrends runs={group.runs} />
         ) : (
           <>

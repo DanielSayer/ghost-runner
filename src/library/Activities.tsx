@@ -88,7 +88,7 @@ export function Activities({
   onlyCourse?: string;
 }) {
   const c = useTheme();
-  const { groups: allGroups, openCourse } = useSession();
+  const { groups: allGroups, openCourse, targets } = useSession();
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 360;
   const groups = useMemo(
@@ -128,6 +128,22 @@ export function Activities({
                   </View>
                   <ChevronRight size={20} color={c.sub} />
                 </Row>
+              </Button>
+            )}
+            {!onlyCourse && targets.plans[id] && (
+              <Button
+                label={`Open ${clock(targets.plans[id].goal)} target for ${name}`}
+                press={() => openCourse(id, true)}
+                style={{
+                  backgroundColor: c.line,
+                  flexDirection: "row",
+                  gap: 6,
+                }}
+              >
+                <T weight="bold" color={c.ghost}>
+                  {clock(targets.plans[id].goal)} target plan
+                </T>
+                <ChevronRight color={c.ghost} size={16} />
               </Button>
             )}
             {(onlyCourse ? members : members.slice(0, 3)).map((r, i) => {
