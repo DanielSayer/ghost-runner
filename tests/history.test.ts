@@ -130,3 +130,38 @@ test("aligned splits compare GPS sections when recorded route distances differ",
     Math.round(b.duration),
   );
 });
+import { courseResult } from "../src/summary/courseResult";
+
+test("historical PB and previous ignore later attempts while rank includes them", () => {
+  const a = run(1, 600),
+    b = run(2, 630),
+    c = run(3, 590),
+    d = run(4, 550);
+  const attempts = [d, a, c, b];
+  const result = courseResult(c, attempts);
+  assert.equal(result.rank, 2);
+  assert.equal(result.badge, "New PB");
+  assert.deepEqual(
+    result.comparisons.map((x) => [x.ghost.start, x.difference]),
+    [
+      [b.start, -40],
+      [a.start, -10],
+    ],
+  );
+  assert.ok(result.insights[0].gain > 0);
+  assert.deepEqual(courseResult(a, attempts).comparisons, []);
+});
+test("rounded ties combine replay options and GPS gaps suppress observations", () => {
+  const a = run(1),
+    b = run(2, 600.3);
+  const result = courseResult(b, [b, a]);
+  assert.equal(result.tied, true);
+  assert.equal(result.badge, "Matched PB");
+  assert.equal(result.comparisons.length, 1);
+  assert.equal(result.comparisons[0].difference, 0);
+  assert.deepEqual(result.insights, []);
+  const slow = run(3, 660);
+  assert.ok(courseResult(slow, [slow, a]).insights[0].gain < 0);
+  slow.warning = "GPS gap";
+  assert.deepEqual(courseResult(slow, [slow, a]).insights, []);
+});

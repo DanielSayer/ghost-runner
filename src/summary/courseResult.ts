@@ -1,0 +1,61 @@
+import { analyse } from "../engine/analysis";
+import { compare, Run } from "../engine/race";
+import { statistics } from "../library/history";
+
+export function courseResult(run: Run, attempts: Run[]) {
+  const stats = statistics(attempts);
+  const prior = stats.chronological.filter((r) => r.start < run.start);
+  const previous = prior.at(-1);
+  const seconds = (r: Run) => Math.round(r.duration);
+  const pb = prior.reduce<Run | undefined>(
+    (best, r) => (!best || seconds(r) <= seconds(best) ? r : best),
+    undefined,
+  );
+  const delta = (other: Run) => seconds(run) - seconds(other);
+  const rank = stats.rank(run);
+  const tied = stats.tied(run);
+  const comparisons =
+    previous && pb
+      ? previous === pb
+        ? [{ label: "Previous & prior PB", ghost: previous }]
+        : [
+            { label: "Previous", ghost: previous },
+            { label: "Prior PB", ghost: pb },
+          ]
+      : [];
+  return {
+    rank,
+    tied,
+    comparisons: comparisons.map((c) => ({ ...c, difference: delta(c.ghost) })),
+    badge: !pb
+      ? "First recorded attempt"
+      : delta(pb) < 0
+        ? "New PB"
+        : delta(pb) === 0
+          ? "Matched PB"
+          : "",
+    insights: previous ? stretches(run, previous) : [],
+  };
+}
+
+function stretches(run: Run, previous: Run) {
+  if (run.warning || previous.warning) return [];
+  const race = compare(run, previous);
+  if (!race.matches) return [];
+  const { best, worst } = analyse(run, race.gap);
+  return [best, worst].flatMap((split) => {
+    if (
+      !split ||
+      Math.abs(split.gain) < 2 ||
+      split.to - split.from < 100 ||
+      split.ghost <= 0
+    )
+      return [];
+    const { from, to, gain } = split;
+    const where =
+      to - from === 1000
+        ? "km " + (split.index + 1)
+        : "the final " + Math.round(to - from) + " m";
+    return [{ where, gain: Math.round(gain) }];
+  });
+}
