@@ -53,7 +53,7 @@ function build(runs: Run[]): { ghost?: Run; reason?: string } {
   if (runs.length < 2)
     return { reason: "Import another attempt to build a theoretical best." };
   const reference = courseReference(runs);
-  if (runs.some((r) => r.composite || mismatch(reference, r)))
+  if (runs.some((r) => r.composite || r.target || mismatch(reference, r)))
     return { reason: "Choose complete attempts on the same course." };
   const rows = runs.map((r) => recordedSplits(reference, r));
   const best = bestSections(rows);

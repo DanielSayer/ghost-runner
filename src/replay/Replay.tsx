@@ -1,3 +1,4 @@
+import { onPlanDistance } from "../target/plan";
 import { Film } from "../share/FilmModal";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Platform, View, AppState, useWindowDimensions } from "react-native";
@@ -32,7 +33,7 @@ import { ReplayMap } from "../maps/ReplayMap";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 
 export function Replay({
-  you,
+  you: attempt,
   ghost,
   swap,
   initialTime,
@@ -44,6 +45,10 @@ export function Replay({
   initialTime: number;
   progress: (time: number, paused: boolean) => void;
 }) {
+  const you = useMemo(
+    () => (ghost.target ? onPlanDistance(attempt, ghost.distance) : attempt),
+    [attempt, ghost],
+  );
   const { width } = useWindowDimensions();
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
@@ -188,7 +193,7 @@ export function Replay({
             {runLabel(you)}
           </T>
         </View>
-        {!ghost.composite && (
+        {!ghost.target && !ghost.composite && (
           <Button
             label="Swap runners"
             press={() => {
@@ -225,6 +230,12 @@ export function Replay({
           </T>
         </View>
       </Card>
+      {ghost.target && (
+        <T color={c.sub} size={13} style={{ marginBottom: 12 }}>
+          Your {(attempt.distance / 1000).toFixed(2)} km GPS track is scaled to
+          the target distance. Your time is unchanged.
+        </T>
+      )}
       {ghost.composite && <TheoreticalDetails ghost={ghost} />}
       <Row
         style={{
@@ -243,6 +254,7 @@ export function Replay({
         />
         {Platform.OS !== "web" &&
           race.matches &&
+          !ghost.target &&
           !ghost.composite &&
           !you.composite && (
             <Action
@@ -294,7 +306,8 @@ export function Replay({
                   {(p.d / 1000).toFixed(2)}
                 </T>
                 <T color={c.sub} size={13}>
-                  / {(you.distance / 1000).toFixed(2)} km GPS
+                  / {(you.distance / 1000).toFixed(2)} km{" "}
+                  {ghost.target ? "planned" : "GPS"}
                 </T>
               </Row>
             </Row>

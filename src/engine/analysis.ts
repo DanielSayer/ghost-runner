@@ -8,14 +8,21 @@ export function signed(seconds: number) {
   const v = Math.round(seconds);
   return (v === 0 ? "" : v > 0 ? "+" : "−") + duration(v);
 }
-export function analyse(run: Run, gap: (d: number) => number) {
+export function splitRanges(distance: number, exact = false) {
   const count = Math.max(
     1,
-    Math.floor(run.distance / 1000) + Number(run.distance % 1000 >= 50),
+    exact
+      ? Math.ceil(distance / 1000)
+      : Math.floor(distance / 1000) + Number(distance % 1000 >= 50),
   );
-  const splits = Array.from({ length: count }, (_, index) => {
+  return Array.from({ length: count }, (_, index) => {
     const from = index * 1000,
-      to = index === count - 1 ? run.distance : from + 1000;
+      to = index === count - 1 ? distance : from + 1000;
+    return { index, from, to };
+  });
+}
+export function analyse(run: Run, gap: (d: number) => number) {
+  const splits = splitRanges(run.distance).map(({ index, from, to }) => {
     const start = sample(run, "d", from).t,
       end = sample(run, "d", to).t;
     const before = gap(from),

@@ -6,6 +6,7 @@ import {
   courses,
 } from "./catalog";
 import { Run } from "../engine/race";
+import { targetGhost, validRecipe } from "../target/plan";
 import { theoreticalBest } from "./theoretical";
 
 // Versioned recipe, never a saved synthetic activity. Exact timing signature
@@ -28,6 +29,13 @@ function stamp(run: Run) {
 }
 const signature = (runs: Run[]) => JSON.stringify(runs.map(stamp).sort());
 export function bookmark(pair: Pair, time: number) {
+  if (pair[1].target)
+    return {
+      you: identity(pair[0]),
+      ghost: "target-v1",
+      recipe: pair[1].target,
+      time,
+    };
   const composite = pair[1].composite;
   return composite
     ? {
@@ -46,7 +54,7 @@ export function restore(
     !value ||
     typeof value !== "object" ||
     !("ghost" in value) ||
-    value.ghost !== "theoretical-v2"
+    (value.ghost !== "theoretical-v2" && value.ghost !== "target-v1")
   )
     return realRestore(runs, value);
   if (
@@ -59,6 +67,22 @@ export function restore(
     return;
   const matches = runs.filter((r) => identity(r) === value.you);
   if (matches.length !== 1) return;
+  if (value.ghost === "target-v1") {
+    const run = matches[0];
+    if (
+      !validRecipe(value.recipe) ||
+      Math.abs(value.recipe.distance / run.distance - 1) > 0.2
+    )
+      return;
+    const ghost = targetGhost(run, value.recipe);
+    return {
+      pair: [run, ghost],
+      time: Math.max(
+        0,
+        Math.min(value.time, Math.max(run.duration, ghost.duration)),
+      ),
+    };
+  }
   const group = courses(runs).find((g) => g.runs.includes(matches[0]));
   if (!group || signature(group.runs) !== value.recipe) return;
   const ghost = theoreticalBest(group.runs).ghost;

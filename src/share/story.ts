@@ -3,7 +3,13 @@ import { compare, sample, type Run } from "../engine/race";
 // The entire payload crossing into the renderer. No activity objects, GPS or labels.
 export function story(you: Run, ghost: Run) {
   const race = compare(you, ghost);
-  if (!race.matches || ghost.composite || you.composite)
+  if (
+    !race.matches ||
+    ghost.target ||
+    you.target ||
+    ghost.composite ||
+    you.composite
+  )
     throw Error("Choose two recorded runs on the same course.");
   const gaps = Array.from({ length: 501 }, (_, i) =>
     Number(race.gap((you.distance * i) / 500).toFixed(3)),

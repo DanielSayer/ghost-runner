@@ -75,6 +75,7 @@ function cleanSession(session?: Session): Session | undefined {
 }
 export type Run = {
   // Derived replay only. Never stored as an activity.
+  target?: { distance: number; seconds: number[] };
   composite?: {
     reference: Run;
     sources: Run[];
@@ -275,15 +276,19 @@ export function compare(
   gap: (d: number) => number;
   analysisKnots: () => number[];
 } {
-  if (ghost.composite && !you.composite) {
-    const reference = ghost.composite.reference;
+  if ((ghost.composite || ghost.target) && !you.composite) {
+    const reference = ghost.composite?.reference ?? you;
     const alignment = reference === you ? undefined : compare(reference, you);
-    const ghostDistance = alignment
-      ? alignment.courseDistance
-      : (d: number) => d;
-    const courseDistance = alignment
-      ? alignment.ghostDistance
-      : (d: number) => d;
+    const ghostDistance = ghost.target
+      ? (d: number) => (d / you.distance) * ghost.distance
+      : alignment
+        ? alignment.courseDistance
+        : (d: number) => d;
+    const courseDistance = ghost.target
+      ? (d: number) => (d / ghost.distance) * you.distance
+      : alignment
+        ? alignment.ghostDistance
+        : (d: number) => d;
     return {
       matches: alignment?.matches ?? true,
       reason: alignment?.reason,

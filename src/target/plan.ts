@@ -1,0 +1,195 @@
+import { splitRanges } from "../engine/analysis";
+import { clock, Run, sample } from "../engine/race";
+import { plannedSections } from "../library/history";
+
+export type Strategy = "even" | "course" | "negative" | "custom";
+export type Pattern = { weights: number[]; fixed: (number | null)[] };
+export type Plan = {
+  distance: number;
+  goal: number;
+  strategy: Strategy;
+  custom?: Pattern;
+  course?: number[];
+};
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+function median(xs: number[]) {
+  const sorted = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(xs.length / 2);
+  return (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
+}
+export function defaultPlan(runs: Run[]): Plan {
+  const gps = median(runs.map((r) => r.distance));
+  const distance = Math.abs(gps - 5000) <= 150 ? 5000 : Math.round(gps);
+  return {
+    distance,
+    goal: Math.max(
+      Math.ceil(distance / 1000),
+      Math.round(Math.min(...runs.map((r) => r.duration))),
+    ),
+    strategy: "even",
+  };
+}
+export function lengths(distance: number) {
+  return splitRanges(distance, true).map(({ from, to }) => to - from);
+}
+
+export function evidence(
+  distance: number,
+  attempts: ReturnType<typeof plannedSections>[],
+) {
+  const sections = lengths(distance).map((metres, i) => {
+    const times = attempts.flatMap((row) => {
+      const s = row[i];
+      return s && !s.gap && s.elapsed > 0 ? [s.elapsed] : [];
+    });
+    return {
+      metres,
+      times,
+      best: times.length ? Math.round(Math.min(...times)) : undefined,
+    };
+  });
+  // Use shares of elapsed time, so a slow training day doesn't dominate.
+  const complete = attempts.filter(
+    (row) =>
+      row.length === sections.length &&
+      row.every((s) => !s.gap && s.elapsed > 0),
+  );
+  const weights = complete.length
+    ? sections.map((_, i) =>
+        median(complete.map((row) => row[i].elapsed / row[i].run.duration)),
+      )
+    : undefined;
+  return { sections, weights, count: complete.length };
+}
+
+export function pattern(plan: Plan): Pattern {
+  if (plan.strategy === "custom" && plan.custom) return plan.custom;
+  const parts = lengths(plan.distance);
+  const weights =
+    plan.strategy === "course" && plan.course
+      ? plan.course
+      : parts.map((m, i) => {
+          const midpoint = (1000 * i + m / 2) / plan.distance;
+          return plan.strategy === "negative" ? m * (1.05 - 0.1 * midpoint) : m;
+        });
+  return { weights, fixed: parts.map(() => null) };
+}
+
+// Round cumulative shares, leaving pinned times untouched. The final free
+// section receives the exact remainder, including on fractional kilometres.
+export function allocate(plan: Plan) {
+  const { weights, fixed } = pattern(plan);
+  const budget = plan.goal - sum(fixed.map((s) => s ?? 0));
+  const total = sum(weights.map((w, i) => (fixed[i] === null ? w : 0)));
+  if (!total && budget !== 0) return;
+  let used = 0,
+    elapsed = 0;
+  const seconds = fixed.map((pinned, i) => {
+    if (pinned !== null) return pinned;
+    used += weights[i];
+    const next = Math.round((budget * used) / total);
+    const s = next - elapsed;
+    elapsed = next;
+    return s;
+  });
+  if (
+    seconds.some((s) => !Number.isSafeInteger(s) || s <= 0) ||
+    sum(seconds) !== plan.goal
+  )
+    return;
+  return seconds;
+}
+export function pin(plan: Plan, index: number, value: number | null): Plan {
+  const { weights, fixed } = pattern(plan);
+  return {
+    ...plan,
+    strategy: "custom",
+    custom: { weights, fixed: fixed.map((s, i) => (i === index ? value : s)) },
+  };
+}
+export function validRecipe(
+  value: unknown,
+): value is NonNullable<Run["target"]> {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("distance" in value) ||
+    !("seconds" in value)
+  )
+    return false;
+  const { distance, seconds } = value;
+  return (
+    typeof distance === "number" &&
+    Number.isSafeInteger(distance) &&
+    distance >= 50 &&
+    Array.isArray(seconds) &&
+    seconds.length === Math.ceil(distance / 1000) &&
+    seconds.every((s) => Number.isSafeInteger(s) && s > 0) &&
+    Number.isSafeInteger(sum(seconds))
+  );
+}
+export function validPlan(p: Plan) {
+  if (
+    !p ||
+    !Number.isSafeInteger(p.distance) ||
+    p.distance < 50 ||
+    p.distance > 1000000 ||
+    !Number.isSafeInteger(p.goal) ||
+    p.goal <= 0 ||
+    !["even", "course", "negative", "custom"].includes(p.strategy)
+  )
+    return false;
+  const n = Math.ceil(p.distance / 1000);
+  const weights = (xs: number[]) =>
+    Array.isArray(xs) &&
+    xs.length === n &&
+    xs.every((w) => Number.isFinite(w) && w > 0);
+  if (
+    (p.course !== undefined || p.strategy === "course") &&
+    !weights(p.course!)
+  )
+    return false;
+  if (
+    p.custom !== undefined &&
+    (!p.custom ||
+      !weights(p.custom.weights) ||
+      !Array.isArray(p.custom.fixed) ||
+      p.custom.fixed.length !== n ||
+      !p.custom.fixed.every(
+        (t) => t === null || (Number.isSafeInteger(t) && t > 0),
+      ))
+  )
+    return false;
+  return !!allocate(p);
+}
+
+export function targetGhost(run: Run, target: NonNullable<Run["target"]>): Run {
+  const { distance, seconds } = target;
+  let elapsed = 0;
+  const points = [0, ...seconds].map((s, i) => {
+    const d = Math.min(1000 * i, distance);
+    const { lat, lon } = sample(run, "d", (d / distance) * run.distance);
+    elapsed += s;
+    return { lat, lon, d, t: elapsed };
+  });
+  return {
+    target,
+    points,
+    distance,
+    duration: elapsed,
+    name: clock(elapsed) + " target",
+    start: 0,
+  };
+}
+
+// Keep the recorded clock and all fixes. Only the replay distance axis changes.
+export function onPlanDistance(run: Run, distance: number): Run {
+  return {
+    ...run,
+    distance,
+    points: run.points.map((p) => ({
+      ...p,
+      d: (p.d / run.distance) * distance,
+    })),
+  };
+}

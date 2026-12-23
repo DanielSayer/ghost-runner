@@ -1,5 +1,5 @@
 import { courses, identity } from "./catalog";
-import { analyse } from "../engine/analysis";
+import { splitRanges } from "../engine/analysis";
 import { Run, compare, sample, offset } from "../engine/race";
 
 export type CourseRecord = {
@@ -122,19 +122,24 @@ const splitCache = new WeakMap<
   Run,
   WeakMap<Run, ReturnType<typeof alignedTiming>>
 >();
-function alignedTiming(reference: Run, run: Run) {
-  const alignment = reference === run ? undefined : compare(reference, run);
+export function plannedSections(reference: Run, run: Run, distance: number) {
+  return alignedTiming(reference, run, distance).splits;
+}
+function alignedTiming(reference: Run, run: Run, plannedDistance?: number) {
+  const alignment =
+    plannedDistance || reference === run ? undefined : compare(reference, run);
   if (alignment && !alignment.matches)
     return { splits: [], halfway: undefined };
-  const middle = reference.distance / 2;
-  const halfway = sample(
-    run,
-    "d",
-    alignment?.ghostDistance(middle) ?? middle,
-  ).t;
-  const splits = analyse(reference, () => 0).splits.map((s) => {
-    const from = alignment ? alignment.ghostDistance(s.from) : s.from;
-    const to = alignment ? alignment.ghostDistance(s.to) : s.to;
+  const distance = plannedDistance ?? reference.distance;
+  const middle = distance / 2;
+  const position = (d: number) =>
+    plannedDistance
+      ? (d / plannedDistance) * run.distance
+      : (alignment?.ghostDistance(d) ?? d);
+  const halfway = sample(run, "d", position(middle)).t;
+  const splits = splitRanges(distance, !!plannedDistance).map((s) => {
+    const from = position(s.from);
+    const to = position(s.to);
     const start = sample(run, "d", from).t,
       end = sample(run, "d", to).t;
     // A missing observation cannot establish a best recorded section.
@@ -147,7 +152,7 @@ function alignedTiming(reference: Run, run: Run) {
     };
     const gap =
       (s.from === 0 && separation(reference.points[0], run.points[0]) > 10) ||
-      (s.to === reference.distance &&
+      (s.to === distance &&
         separation(reference.points.at(-1)!, run.points.at(-1)!) > 10) ||
       to - from < (s.to - s.from) * 0.9 ||
       run.points.some(
