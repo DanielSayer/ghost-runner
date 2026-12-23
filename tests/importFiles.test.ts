@@ -4,7 +4,12 @@ import { zipSync, strToU8 } from "fflate";
 import { limits } from "../src/imports/sources";
 import { readSources, importSummary } from "../src/imports/importFiles";
 import { batch, importComparison } from "../src/library/catalog";
-import { receiveDocument, takeDocuments, hasDocuments } from "../src/imports/incoming";
+import { importedRuns } from "../src/imports/results";
+import {
+  receiveDocument,
+  takeDocuments,
+  hasDocuments,
+} from "../src/imports/incoming";
 import { redirectSystemPath } from "../src/app/+native-intent";
 
 const activity = (start = 0) =>
@@ -36,6 +41,15 @@ test("phone picker and ZIP share parsing retain partial successes and skip dupli
     ["Imported", "Already saved", "Failed", "Failed", "Imported"],
   );
   assert.equal(result.runs.length, 2);
+  const pages = importedRuns(
+    [{ name: "Loop", runs: [...result.runs].reverse() }],
+    result.outcomes,
+  );
+  assert.deepEqual(
+    pages.map((p) => p.run.name),
+    ["later", "history/run"],
+  );
+  assert.ok(pages.every((p) => !p.updated));
   const unrelated = {
     runs: result.runs.map((r) => ({ ...r, start: r.start + 123 })),
   };
@@ -50,6 +64,38 @@ test("phone picker and ZIP share parsing retain partial successes and skip dupli
     "2 imported · 1 already saved · 2 failed",
   );
   assert.ok(messages.some((m) => /Reading 4 of 4/.test(m)));
+});
+
+test("import pages distinguish refreshed recordings from new runs across courses", async () => {
+  const files = await readSources(
+    [source("older.gpx", activity()), source("newer.gpx", activity(86400000))],
+    () => {},
+  );
+  const { runs, outcomes } = batch([], files);
+  const courses = runs
+    .map((run) => ({ name: run.name, runs: [run] }))
+    .reverse();
+  const refreshed = outcomes.map((o) => ({
+    ...o,
+    status: "Refreshed" as const,
+  }));
+  const pages = importedRuns(courses, [outcomes[0], ...refreshed]);
+  assert.deepEqual(
+    pages.map((p) => [p.course.name, p.updated]),
+    [
+      ["newer", true],
+      ["older", false],
+    ],
+  );
+  assert.deepEqual(importedRuns(courses, batch(runs, files).outcomes), []);
+  assert.deepEqual(
+    importedRuns(
+      courses,
+      outcomes.map((o) => ({ ...o, status: "Failed" })),
+    ),
+    [],
+  );
+  assert.deepEqual(importedRuns([], outcomes), []);
 });
 test("oversize input is refused before reading, and failures do not drop the next activity", async () => {
   let read = false;
