@@ -164,9 +164,13 @@ export function courseTrends(
     b = recent.flatMap((r) => r.effort ?? []);
   const first = earlier.flatMap((r) => r.halves ?? []),
     last = recent.flatMap((r) => r.halves ?? []);
+  // Compare within each run before taking a median. The two median half
+  // paces can come from different attempts.
+  const balance = (h: (typeof first)[number]) => h.second - h.first;
   const halves =
     first.length >= 3 && last.length >= 3
       ? {
+          balance: change(first.map(balance), last.map(balance)),
           first: change(
             first.map((r) => r.first),
             last.map((r) => r.first),

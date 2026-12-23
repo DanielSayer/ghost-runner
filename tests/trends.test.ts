@@ -58,6 +58,7 @@ test("flat finishes expose opposing aligned changes in halves and sections", () 
   const result = trends(runs.reverse());
   assert.equal(result.halves?.first.delta, 10);
   assert.equal(result.halves?.second.delta, -10);
+  assert.equal(result.halves?.balance.delta, -20);
   assert.deepEqual(
     result.sections.map((s) => [s.delta, s.consistent, s.repeats]),
     [
@@ -67,6 +68,36 @@ test("flat finishes expose opposing aligned changes in halves and sections", () 
   );
   assert.equal(result.paceAtHr, undefined);
   assert.equal(result.hrAtPace, undefined);
+});
+test("second-half change uses each run's own first half", () => {
+  const runs = [
+    run(0),
+    run(1),
+    run(2),
+    run(3, 290, 320),
+    run(4, 300, 310),
+    run(5, 310, 300),
+  ];
+  const { halves } = trends(runs);
+  assert.equal(halves?.balance.now, 10);
+  const mixed = trends([
+    ...runs.slice(0, 3),
+    run(3, 290, 310),
+    run(4, 300, 320),
+    run(5, 310, 300),
+  ]);
+  assert.equal(mixed.halves?.second.now, 310);
+  assert.equal(mixed.halves?.first.now, 300);
+  assert.equal(mixed.halves?.balance.now, 20);
+});
+test("halfway follows the aligned route despite uneven GPS distance drift", () => {
+  const ref = run(0),
+    drift = run(1);
+  for (const point of drift.points) point.d += Math.min(point.d, 1000) * 0.04;
+  drift.distance = drift.points.at(-1)!.d;
+  const result = measureAttempt(ref, drift);
+  assert.equal(Math.round(result.halves!.first), 300);
+  assert.equal(Math.round(result.halves!.second), 300);
 });
 test("ties, small shifts and an isolated slow run do not establish section trends", () => {
   const result = trends(
