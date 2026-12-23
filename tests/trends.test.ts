@@ -5,6 +5,7 @@ import {
   courseTrends,
   finishTrends,
   measureAttempt,
+  trendHighlights,
 } from "../src/library/trends";
 
 function run(day: number, first = 300, second = 300, hr?: number) {
@@ -30,6 +31,59 @@ function trends(runs: Run[]) {
 }
 const six = (make: (i: number) => Run) =>
   Array.from({ length: 6 }, (_, i) => make(i));
+
+function highlights(runs: Run[]) {
+  return trendHighlights(finishTrends(runs)!, trends(runs));
+}
+
+test("a flat finish can highlight lower heart rate or faster matched pace", () => {
+  const runs = six((i) => run(i, 300, 300, i < 3 ? 160 : 157));
+  assert.deepEqual(highlights(runs), {
+    lead: "effort",
+    effort: "hrAtPace",
+    rows: ["finish", "pacing", "consistency"],
+  });
+  // Different subsets can support pace and finish comparisons.
+  const periods = finishTrends(runs)!;
+  const data = trends(runs);
+  const paced = trendHighlights(periods, {
+    ...data,
+    hrAtPace: undefined,
+    paceAtHr: { ...data.paceAtHr!, now: 297, delta: -3 },
+  });
+  assert.equal(paced.lead, "effort");
+  assert.equal(paced.effort, "paceAtHr");
+});
+
+test("a faster or slower finish leads even if heart rate is lower", () => {
+  for (const change of [-5, 5]) {
+    const result = highlights(
+      six((i) =>
+        i < 3 ? run(i, 300, 300, 160) : run(i, 300, 300 + change, 157),
+      ),
+    );
+    assert.equal(result.lead, "finish");
+    assert.deepEqual(result.rows, ["effort", "pacing", "consistency"]);
+  }
+});
+
+test("pacing shifts and one bpm do not displace a steady finish", () => {
+  const runs = six((i) =>
+    i < 3 ? run(i, 300, 300, 160) : run(i, 310, 290, 159),
+  );
+  assert.equal(highlights(runs).lead, "finish");
+  const noTrace = highlights(six((i) => run(i)));
+  assert.deepEqual(noTrace.rows, ["pacing", "consistency"]);
+  assert.deepEqual(trendHighlights(finishTrends(runs.slice(0, 2))!).rows, []);
+});
+
+test("more consistent finishes can lead without any heart-rate data", () => {
+  const result = highlights(
+    [-10, 0, 10, 0, 0, 0].map((d, i) => run(i, 300, 300 + d)),
+  );
+  assert.equal(result.lead, "consistency");
+  assert.deepEqual(result.rows, ["finish", "pacing"]);
+});
 
 test("small histories distinguish individual finishes from consistency", () => {
   assert.equal(finishTrends([run(0)]), undefined);

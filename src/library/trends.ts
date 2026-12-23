@@ -189,3 +189,31 @@ export function courseTrends(
     hrAtPace: matched(a, b, "pace", 10),
   };
 }
+
+export type Trends = ReturnType<typeof courseTrends>;
+export type Periods = NonNullable<ReturnType<typeof finishTrends>>;
+export type Topic = "finish" | "effort" | "pacing" | "consistency";
+
+// These cut-offs only choose what gets top billing. The breakdown always
+// shows recorded differences, including small changes and contrary results.
+export function trendHighlights(periods: Periods, data?: Trends) {
+  const { finish, spread } = periods;
+  const { hrAtPace, paceAtHr } = data ?? {};
+  const rateDown = hrAtPace && hrAtPace.delta <= -2;
+  const paceFaster = paceAtHr && paceAtHr.delta <= -3;
+  const showPace = !hrAtPace || (!rateDown && paceFaster);
+  let lead: Topic = "finish";
+  if (spread && Math.abs(finish.delta) < 5) {
+    if (rateDown || paceFaster) lead = "effort";
+    else if (spread.delta <= -5) lead = "consistency";
+  }
+  const topics: Topic[] = ["finish"];
+  if (hrAtPace || paceAtHr) topics.push("effort");
+  if (data?.halves || data?.sections.length) topics.push("pacing");
+  if (spread) topics.push("consistency");
+  return {
+    lead,
+    rows: topics.filter((topic) => topic !== lead),
+    effort: showPace ? ("paceAtHr" as const) : ("hrAtPace" as const),
+  };
+}
