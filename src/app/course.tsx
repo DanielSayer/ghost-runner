@@ -3,13 +3,22 @@ import { useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Pencil } from "lucide-react-native";
+import { Pencil, Play } from "lucide-react-native";
 import { useSession } from "../library/session";
 import { statistics } from "../library/history";
 import { clock, Run } from "../engine/race";
 
 import { suggestions } from "../library/catalog";
-import { Metric, Button, Loading, Row, T, useTheme } from "../ui/theme";
+import {
+  Action,
+  Card,
+  IconButton,
+  Metric,
+  Loading,
+  Row,
+  T,
+  useTheme,
+} from "../ui/theme";
 import { Activities } from "../library/Activities";
 import { BestSplits, Progression } from "../library/HistoryCharts";
 
@@ -48,36 +57,27 @@ export default function CourseHistory() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={() => swipe(undefined)}
-        contentContainerStyle={{ ...layout, gap: 18 }}
+        contentContainerStyle={{ ...layout, gap: 16 }}
       >
         {!!message && <T color={c.warning}>{message}</T>}
         <ScreenHeader
           title={group.name}
           backLabel="Back to library"
           action={
-            <Button
+            <IconButton
               label="Rename course"
-              style={{ marginRight: -10 }}
+              icon={Pencil}
               press={() => {
                 setName(group.name);
                 edit(true);
                 setError("");
               }}
-            >
-              <Pencil size={21} color={c.you} />
-            </Button>
+            />
           }
         />
         {editing && (
-          <View
-            style={{
-              gap: 12,
-              backgroundColor: c.panel,
-              padding: 16,
-              borderRadius: c.radius,
-            }}
-          >
-            <T>Course name</T>
+          <Card style={{ gap: 12 }}>
+            <T weight="semi">Course name</T>
             <TextInput
               keyboardAppearance={c.dark ? "dark" : "light"}
               selectionColor={c.you}
@@ -94,44 +94,37 @@ export default function CourseHistory() {
                 fontSize: 18,
                 borderWidth: 1,
                 borderColor: c.sub,
-                borderRadius: 10,
+                borderRadius: 14,
                 padding: 12,
               }}
             />
             {!!error && <T color={c.warning}>{error}</T>}
-            <Row style={{ gap: 12, flexWrap: "wrap" }}>
-              <Button
+            <Row
+              style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-start" }}
+            >
+              <Action
+                kind="primary"
                 label="Save course name"
+                text={busy ? "Saving…" : "Save"}
                 press={() => void save(name)}
-                style={{
-                  backgroundColor: c.you,
-                  paddingHorizontal: 20,
-                  borderRadius: 12,
-                  minHeight: 48,
-                }}
-              >
-                <T color={c.onAccent}>{busy ? "Saving…" : "Save"}</T>
-              </Button>
-              <Button label="Cancel rename" press={() => edit(false)}>
-                <T>Cancel</T>
-              </Button>
-              <Button
+                style={{ paddingHorizontal: 24 }}
+              />
+              <Action
+                kind="plain"
+                label="Cancel rename"
+                text="Cancel"
+                press={() => edit(false)}
+              />
+              <Action
+                kind="plain"
                 label="Use default course name"
+                text="Use default"
                 press={() => void save("")}
-              >
-                <T color={c.sub}>Use default</T>
-              </Button>
+              />
             </Row>
-          </View>
+          </Card>
         )}
-        <View
-          style={{
-            backgroundColor: c.panel,
-            borderRadius: c.radius,
-            padding: 16,
-            gap: 16,
-          }}
-        >
+        <Card style={{ gap: 14 }}>
           <Row style={{ gap: 8, alignItems: "flex-end" }}>
             {(other
               ? [
@@ -151,33 +144,32 @@ export default function CourseHistory() {
           </Row>
           {other && (
             <T color={c.sub} size={13}>
-              Latest · {stats.tied(stats.latest) ? "Tied " : ""}#
+              Latest is {stats.tied(stats.latest) ? "tied " : ""}#
               {stats.rank(stats.latest)} of {group.runs.length}
             </T>
           )}
-        </View>
+        </Card>
         {other && (
-          <Button
+          <Action
+            kind="primary"
             label={replayLabel}
+            icon={Play}
             press={() => start(stats.latest, other)}
-            style={{ backgroundColor: c.you, minHeight: 54, borderRadius: 16 }}
-          >
-            <T color={c.onAccent}>{replayLabel} →</T>
-          </Button>
+          />
         )}
         {group.runs.length > 1 ? (
           <Progression runs={group.runs} />
         ) : (
-          <View style={{ gap: 8 }}>
-            <Button label="Import another attempt" press={() => void update()}>
-              <T color={c.you}>Import another run</T>
-            </Button>
-          </View>
+          <Action
+            label="Import another attempt"
+            text="Import another run"
+            press={() => void update()}
+          />
         )}
         <BestSplits runs={group.runs} />
         <View>
-          <T display size={28}>
-            Attempts · {group.runs.length}
+          <T display size={20}>
+            Attempts
           </T>
           <Activities
             runs={runs}

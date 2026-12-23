@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View, useWindowDimensions, type ViewStyle } from "react-native";
-import { Button, Row, T, useTheme } from "./theme";
+import { IconButton, Row, T, useTheme } from "./theme";
 
 export function useScreenLayout(): ViewStyle {
   const { width } = useWindowDimensions();
@@ -30,30 +30,27 @@ export function ScreenHeader({
   onBack?: () => void;
 }) {
   const c = useTheme();
-  const { width, fontScale } = useWindowDimensions();
   return (
-    <View>
-      <Row style={{ gap: 8 }}>
-        <Button
-          label={backLabel}
-          press={
-            onBack ??
-            (() => (router.canGoBack() ? router.back() : router.replace("/")))
-          }
-          style={{ marginLeft: -12 }}
-        >
-          <ChevronLeft size={26} color={c.you} />
-        </Button>
-        <T display size={width / fontScale < 360 ? 28 : 32} style={{ flex: 1 }}>
+    <Row style={{ gap: 12 }}>
+      <IconButton
+        label={backLabel}
+        icon={ChevronLeft}
+        press={
+          onBack ??
+          (() => (router.canGoBack() ? router.back() : router.replace("/")))
+        }
+      />
+      <View style={{ flex: 1, gap: 1 }}>
+        <T display size={20}>
           {title}
         </T>
-        {action}
-      </Row>
-      {subtitle ? (
-        <T color={c.sub} style={{ marginLeft: 40 }}>
-          {subtitle}
-        </T>
-      ) : null}
-    </View>
+        {subtitle ? (
+          <T color={c.sub} size={13}>
+            {subtitle}
+          </T>
+        ) : null}
+      </View>
+      {action}
+    </Row>
   );
 }

@@ -2,10 +2,15 @@ import { isRunningInExpoGo } from "expo";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useState } from "react";
 import { router } from "expo-router";
-import { ChevronDown, ChevronUp, FolderOpen } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  FolderOpen,
+} from "lucide-react-native";
 import { View, ScrollView, Linking, Platform, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, T, useTheme } from "../ui/theme";
+import { Action, Card, T, useTheme } from "../ui/theme";
 import { useSession } from "../library/session";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
@@ -58,39 +63,30 @@ export default function ImportRuns() {
         />
         {installed && <ProviderImport provider={provider} />}
         <View style={{ gap: 10 }}>
-          <Button
+          <Action
+            kind={installed ? "secondary" : "primary"}
             label="Choose files"
+            text={busy ? importProgress || "Importing…" : "Choose files"}
+            icon={FolderOpen}
             press={() => {
               if (!busy && !failed)
                 void update().then(() => router.dismissTo("/"));
             }}
-            style={{
-              backgroundColor: installed ? c.panel : c.you,
-              borderRadius: c.radius,
-              minHeight: 54,
-              flexDirection: "row",
-              paddingHorizontal: 12,
-              gap: 10,
-            }}
-          >
-            <FolderOpen size={20} color={installed ? c.you : c.onAccent} />
-            <T
-              color={installed ? c.you : c.onAccent}
-              style={{ flexShrink: 1, textAlign: "center" }}
-            >
-              {busy ? importProgress || "Importing…" : "Choose files"}
-            </T>
-          </Button>
+            style={{ minHeight: 52 }}
+          />
           <T color={c.sub} size={13} style={{ textAlign: "center" }}>
             FIT, GPX or ZIP
           </T>
         </View>
-        <View style={{ marginTop: 10 }}>
-          {topics.map(({ id, title, steps, url }) => {
+        <Card style={{ paddingVertical: 4 }}>
+          {topics.map(({ id, title, steps, url }, i) => {
             const expanded = help === id;
             const Chevron = expanded ? ChevronUp : ChevronDown;
             return (
-              <View key={id} style={{ borderTopWidth: 1, borderColor: c.line }}>
+              <View
+                key={id}
+                style={{ borderTopWidth: i ? 1 : 0, borderColor: c.line }}
+              >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}
@@ -102,14 +98,20 @@ export default function ImportRuns() {
                     gap: 12,
                   }}
                 >
-                  <T style={{ flex: 1 }}>{title}</T>
+                  <T weight="semi" size={15} style={{ flex: 1 }}>
+                    {title}
+                  </T>
                   <Chevron size={20} color={c.sub} />
                 </Pressable>
                 {expanded && (
                   <View style={{ gap: 10, paddingBottom: 12 }}>
                     {steps.map((step, index) => (
                       <View key={step} style={{ flexDirection: "row", gap: 8 }}>
-                        <T color={c.you} style={{ width: 20, lineHeight: 21 }}>
+                        <T
+                          weight="bold"
+                          color={c.you}
+                          style={{ width: 20, lineHeight: 21 }}
+                        >
                           {index + 1}
                         </T>
                         <T color={c.sub} style={{ flex: 1, lineHeight: 21 }}>
@@ -117,19 +119,20 @@ export default function ImportRuns() {
                         </T>
                       </View>
                     ))}
-                    <Button
+                    <Action
+                      kind="secondary"
                       label="Official COROS guide"
+                      text="COROS guide"
+                      icon={ExternalLink}
                       style={{ alignSelf: "flex-start" }}
                       press={() => void Linking.openURL(url).catch(() => {})}
-                    >
-                      <T color={c.you}>COROS guide &#8599;</T>
-                    </Button>
+                    />
                   </View>
                 )}
               </View>
             );
           })}
-        </View>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );

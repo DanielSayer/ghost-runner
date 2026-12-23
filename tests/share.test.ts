@@ -1,3 +1,4 @@
+import mark from "../src/brand/mark.json";
 import { palettes } from "../src/ui/palettes";
 import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
@@ -48,7 +49,7 @@ test("film keeps a common clock through a pass and freezes at the first finish",
     {
       document: { querySelector: () => surface, createElement: () => surface },
       Path2D: class {},
-      window: { palette: palettes[0] },
+      window: { palette: palettes[0], mark },
     },
   );
   const race = story(...example);

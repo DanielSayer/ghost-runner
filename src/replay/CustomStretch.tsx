@@ -3,7 +3,7 @@ import { View, TextInput, Keyboard } from "react-native";
 import { Split } from "../engine/analysis";
 import Slider from "@react-native-community/slider";
 import { Run } from "../engine/race";
-import { Button, T, Row, useTheme } from "../ui/theme";
+import { Action, T, Row, useTheme } from "../ui/theme";
 
 export function CustomStretch({
   active,
@@ -21,18 +21,15 @@ export function CustomStretch({
   const [error, setError] = useState("");
   return (
     <View style={{ marginTop: 12, gap: 8 }}>
-      <Button
+      <Action
         label="Select custom stretch"
+        text={editing ? "Hide custom controls" : "Select custom stretch"}
         press={() => {
           edit(!editing);
           setFrom(String(Math.round(active.from)));
           setTo(String(Math.round(active.to)));
         }}
-      >
-        <T color={c.you}>
-          {editing ? "Hide custom controls" : "Select custom stretch"}
-        </T>
-      </Button>
+      />
       {editing && (
         <>
           <T size={12} color={c.sub}>
@@ -58,14 +55,17 @@ export function CustomStretch({
                     color: c.ink,
                     backgroundColor: c.bg,
                     padding: 12,
-                    borderRadius: 8,
+                    borderRadius: 14,
+                    fontFamily: c.body,
                     minHeight: 48,
                   }}
                 />
               </View>
             ))}
           </Row>
-          <Button
+          <Action
+            kind="ghost"
+            text="Apply stretch"
             label="Apply custom stretch"
             press={() => {
               const a = Number(from),
@@ -86,9 +86,7 @@ export function CustomStretch({
               Keyboard.dismiss();
               custom(a, b);
             }}
-          >
-            <T color={c.you}>Apply stretch</T>
-          </Button>
+          />
           {!!error && <T color={c.warning}>{error}</T>}
           <T size={12}>Start {Math.round(active.from)} m</T>
           <Slider

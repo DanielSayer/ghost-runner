@@ -12,3 +12,6 @@ export function runLabel(run: Run) {
   const title = date(run);
   return run.name.replace(/^0/, "") === title ? title : run.name;
 }
+
+export const count = (n: number, noun: string) =>
+  `${n} ${noun}${n === 1 ? "" : "s"}`;

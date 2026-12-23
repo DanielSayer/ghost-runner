@@ -3,6 +3,7 @@ const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 const {
   bg,
+  panel,
   ink,
   sub,
   you,
@@ -14,7 +15,7 @@ const {
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
 const distance = (m) =>
-  m < 1000 ? Math.round(m) + " M" : (m / 1000).toFixed(2) + " KM";
+  m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(2) + " km";
 function clock(t) {
   const tenths = Math.round(t * 10);
   return (
@@ -38,10 +39,33 @@ function type(
   display = false,
   width = 615,
 ) {
+  const set = (px) => {
+    ctx.font = px + (display ? "px Display" : "px Body");
+    ctx.letterSpacing = display ? -0.022 * px + "px" : "0px";
+  };
   ctx.fillStyle = color;
   ctx.textAlign = align;
-  ctx.font = display ? size + "px Race" : size + "px Inter";
-  ctx.fillText(str, x, y, width);
+  set(size);
+  // Scale long lines down whole. fillText's own limit squashes the letters.
+  const wide = ctx.measureText(str).width;
+  if (wide > width) set((size * width) / wide);
+  ctx.fillText(str, x, y);
+}
+// Every digit takes the same room, so a running clock does not shake.
+function ticker(str, x, y, size, color) {
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.font = size + "px Display";
+  ctx.letterSpacing = "0px";
+  const digit = ctx.measureText("0").width;
+  const widths = [...str].map((s) =>
+    /\d/.test(s) ? digit : ctx.measureText(s).width,
+  );
+  let left = x - widths.reduce((a, b) => a + b, 0) / 2;
+  [...str].forEach((s, i) => {
+    ctx.fillText(s, left + widths[i] / 2, y);
+    left += widths[i];
+  });
 }
 function stroke(points, color, w) {
   ctx.beginPath();
@@ -56,21 +80,21 @@ function dot(x, y, r, color) {
   ctx.fillStyle = color;
   ctx.fill();
 }
-// Same Lucide ghost as the library masthead.
-const mark = new Path2D(
-  "M15 10v1 M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z M9 10v1",
-);
+const body = new Path2D(window.mark.body);
+const eyes = new Path2D(window.mark.eyes);
 function masthead(metres) {
   ctx.save();
-  ctx.translate(43, 73);
-  ctx.scale(2, 2);
+  ctx.translate(34, 62);
+  ctx.scale(1.35, 1.35);
+  ctx.fillStyle = you;
+  ctx.fill(body);
   ctx.lineCap = "round";
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = you;
-  ctx.stroke(mark);
+  ctx.lineWidth = 3.6;
+  ctx.strokeStyle = bg;
+  ctx.stroke(eyes);
   ctx.restore();
-  type("GHOST RUNNER", 102, 114, 44, ink, "left", true);
-  type(distance(metres), 670, 111, 28, sub, "right");
+  type("Ghost Runner", 112, 108, 38, ink, "left", true);
+  type(distance(metres), 684, 107, 28, sub, "right");
 }
 
 // Prepaint decorative contour lines using the Course map's terrain motif.
@@ -166,7 +190,7 @@ function course(a, b) {
         ctx.fillStyle = (k + row) % 2 ? bg : ink;
         ctx.fillRect(x - 50 + k * 10, y - 10 + row * 10, 10, 10);
       }
-    type(f ? "FINISH" : "START", x, y + (f ? -40 : 60), 24);
+    type(f ? "Finish" : "Start", x, y + (f ? -40 : 60), 24);
   }
   marker(xy(b), false);
   marker(xy(a), true);
@@ -240,6 +264,10 @@ function draw(data, t) {
   ctx.fillRect(0, 0, 720, 1280);
   masthead(metres);
   course(a, b);
+  ctx.beginPath();
+  ctx.roundRect(32, 937, 656, 291, 38);
+  ctx.fillStyle = panel;
+  ctx.fill();
   chart(gaps, f);
   const who = gap > 0 ? "You lead" : "Ghost leads";
   const title = level
@@ -251,12 +279,12 @@ function draw(data, t) {
       : hook
         ? (gap > 0 ? "Ghost trails by " : "You trail by ") + seconds(gap)
         : who + " by " + Math.abs(gap).toFixed(1) + "s";
-  type(finish ? "FINISH" : "AT " + distance(metres * f), 360, 192, 26, sub);
+  type(finish ? "Finish" : "At " + distance(metres * f), 360, 200, 28, sub);
   type(
     title,
     360,
-    301 + 14 * (1 - ease((t - (finish ? 12 : hook ? 0 : 2)) * 4)),
-    103,
+    282 + 14 * (1 - ease((t - (finish ? 12 : hook ? 0 : 2)) * 4)),
+    70,
     ink,
     "center",
     true,
@@ -265,16 +293,13 @@ function draw(data, t) {
   for (let n = 0; n < 2; n++) {
     const x = n ? 525 : 195,
       accent = n ? ghost : you;
-    type(n ? "GHOST" : "YOU", x, 1098, 26, accent);
-    type(
+    type(n ? "Ghost" : "You", x, 1106, 28, accent);
+    ticker(
       clock(finish ? times[n] : at(n ? other : splits, f)),
       x,
-      1180,
-      90,
+      1178,
+      70,
       ink,
-      "center",
-      true,
-      280,
     );
     if (finish && (n ? gap < 0 : gap > 0)) {
       const w = 110 * ease((t - 12) * 2);
@@ -296,8 +321,8 @@ let animation;
 window.preview = async (data) => {
   cancelAnimationFrame(animation);
   await Promise.all([
-    document.fonts.load("80px Race"),
-    document.fonts.load("28px Inter"),
+    document.fonts.load("80px Display"),
+    document.fonts.load("28px Body"),
   ]);
   const start = performance.now();
   function loop(now) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CheckCircle2, Circle } from "lucide-react-native";
 import { router } from "expo-router";
 import {
@@ -12,7 +12,7 @@ import {
 } from "./activityProvider";
 import { readSources } from "./importFiles";
 import { useSession } from "../library/session";
-import { Button, T, Row, useTheme } from "../ui/theme";
+import { Action, T, Row, useTheme } from "../ui/theme";
 
 function period(offset: number) {
   const end = new Date();
@@ -109,28 +109,16 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
     const primary = kind === "connect" || kind === "import";
     const loading = kind === "connect" && connecting;
     return (
-      <Button
+      <Action
+        kind={primary ? "primary" : "plain"}
         label={loading ? "Connecting to " + provider.name : label}
+        text={loading ? "Connecting…" : label}
+        loading={loading}
         press={() => {
           if (!disabled) void task(kind, handler);
         }}
-        style={{
-          opacity: disabled && !loading ? 0.55 : 1,
-          backgroundColor: primary ? c.you : "transparent",
-          minHeight: primary ? 52 : 44,
-          borderRadius: 16,
-          paddingHorizontal: 8,
-        }}
-      >
-        {loading ? (
-          <Row style={{ gap: 8 }}>
-            <ActivityIndicator color={c.onAccent} />
-            <T color={c.onAccent}>Connecting…</T>
-          </Row>
-        ) : (
-          <T color={primary ? c.onAccent : c.you}>{label}</T>
-        )}
-      </Button>
+        style={{ opacity: disabled && !loading ? 0.55 : 1 }}
+      />
     );
   }
   function connect() {
@@ -153,7 +141,9 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       {connected && (
         <>
           <Row>
-            <T size={17}>{provider.name} connected</T>
+            <T weight="semi" size={17}>
+              {provider.name} connected
+            </T>
             {action("Disconnect", async () => {
               try {
                 await provider.disconnect();
@@ -195,14 +185,16 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                 style={{
                   padding: 14,
                   backgroundColor: c.panel,
-                  borderRadius: 14,
+                  borderRadius: c.radius,
                   borderColor: checked ? c.you : c.line,
                   borderWidth: 1,
                 }}
               >
                 <Row>
                   <View style={{ gap: 4, flex: 1 }}>
-                    <T size={16}>{run.date}</T>
+                    <T weight="semi" size={16}>
+                      {run.date}
+                    </T>
                     <T color={c.sub} size={13}>
                       {run.description}
                     </T>
@@ -215,7 +207,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           {quantity > 0 && (
             <>
               <T color={c.sub} size={13}>
-                {selected.map((r) => r.date).join(" · ")}
+                {selected.map((r) => r.date).join(", ")}
               </T>
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
@@ -234,7 +226,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
             </>
           )}
           <T color={c.sub} size={13}>
-            Up to 10 runs at once / 50 downloads per 24 hours
+            Up to 10 runs at once, 50 downloads per 24 hours
           </T>
           {(error || connecting) && (
             <>

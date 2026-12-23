@@ -18,7 +18,7 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
   return (
     <View style={{ marginBottom: 10, gap: 8 }}>
       <T color={c.sub} size={12}>
-        Composite · Not a recorded run or prediction
+        Composite, not a recorded run or prediction
       </T>
       <Pressable
         accessibilityRole="button"
@@ -29,7 +29,7 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
         onPress={() => expand(!open)}
         style={{ minHeight: 44, justifyContent: "center" }}
       >
-        <T color={c.ghost}>
+        <T weight="semi" color={c.ghost}>
           Combined from {count} {count === 1 ? "attempt" : "attempts"}{" "}
           {open ? "−" : "+"}
         </T>

@@ -3,9 +3,10 @@ import { useMemo, useRef, useState } from "react";
 import { Modal, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+import { Clapperboard, Share } from "lucide-react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { Button, T, useTheme } from "../ui/theme";
+import { Action, T, useTheme } from "../ui/theme";
 import { ScreenHeader } from "../ui/ScreenHeader";
 import type { Run } from "../engine/race";
 import { story } from "./story";
@@ -37,12 +38,12 @@ export function Film({
   const [sharing, setSharing] = useState(false);
   const busy = progress !== undefined;
   const label = busy
-    ? "Creating video · " + progress + "%"
+    ? "Creating video, " + progress + "%"
     : file
       ? "Share video"
       : ready
         ? "Create video"
-        : "Loading preview...";
+        : "Loading preview…";
   function fail() {
     chunks.current = [];
     setProgress(undefined);
@@ -88,7 +89,7 @@ export function Film({
           title="Share full race"
           onBack={close}
           backLabel="Close preview"
-          action={<T color={c.sub}>15s · MP4</T>}
+          subtitle="15 second MP4"
         />
         <View
           style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
@@ -101,7 +102,7 @@ export function Film({
               ),
               aspectRatio: 9 / 16,
               overflow: "hidden",
-              borderRadius: 14,
+              borderRadius: 24,
               borderWidth: 1,
               borderColor: c.line,
             }}
@@ -153,16 +154,14 @@ export function Film({
           {error ||
             "Real splits on an illustrated course. Your GPS route, names and dates stay private."}
         </T>
-        <Button
+        <Action
+          kind="primary"
           label={label}
+          icon={file ? Share : Clapperboard}
+          loading={busy}
           disabled={!ready || busy || sharing}
           press={press}
-          style={{ backgroundColor: c.you, borderRadius: 28, minHeight: 54 }}
-        >
-          <T color={c.onAccent} size={17}>
-            {label}
-          </T>
-        </Button>
+        />
       </SafeAreaView>
     </Modal>
   );

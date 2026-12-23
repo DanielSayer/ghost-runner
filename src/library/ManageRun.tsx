@@ -15,7 +15,7 @@ import { Trash2, X } from "lucide-react-native";
 import { clock, type Run } from "../engine/race";
 import { date, runLabel } from "./runLabel";
 import { useSession } from "./session";
-import { Button, Row, T, useTheme } from "../ui/theme";
+import { Action, Button, IconButton, Row, T, useTheme } from "../ui/theme";
 
 export function ManageRun({
   run,
@@ -86,39 +86,30 @@ export function ManageRun({
             }}
           >
             <Row>
-              <T display size={30} style={{ flexShrink: 1 }}>
+              <T display size={24} style={{ flexShrink: 1 }}>
                 {confirm ? "Delete run?" : "Manage run"}
               </T>
-              <Button label="Close" style={{ marginRight: -10 }} press={cancel}>
-                <X color={c.sub} size={21} />
-              </Button>
+              <IconButton bare label="Close" icon={X} press={cancel} />
             </Row>
             {confirm ? (
               <>
                 <T>
                   {title}
-                  {title !== date(run) ? " · " + date(run) : ""} ·{" "}
+                  {title !== date(run) ? ", " + date(run) : ""},{" "}
                   {clock(run.duration)}
                 </T>
                 <T color={c.sub}>
                   This removes the saved run from this device. The original file
                   stays intact.
                 </T>
-                <Button
+                <Action
+                  kind="danger"
                   label="Delete run"
+                  text={busy ? "Deleting…" : "Delete run"}
                   disabled={busy}
                   press={save}
-                  style={{
-                    backgroundColor: c.destructive,
-                    borderRadius: 14,
-                    minHeight: 50,
-                  }}
-                >
-                  <T color={c.onAccent}>{busy ? "Deleting…" : "Delete run"}</T>
-                </Button>
-                <Button label="Cancel" press={cancel}>
-                  <T>Cancel</T>
-                </Button>
+                />
+                <Action label="Cancel" press={cancel} />
               </>
             ) : (
               <>
@@ -137,24 +128,19 @@ export function ManageRun({
                   style={{
                     backgroundColor: c.bg,
                     color: c.ink,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     fontFamily: c.body,
                     fontSize: 16,
                     padding: 14,
                   }}
                 />
-                <Button
+                <Action
+                  kind="primary"
                   label="Save name"
+                  text={busy ? "Saving…" : "Save name"}
                   disabled={!canSave}
                   press={save}
-                  style={{
-                    backgroundColor: c.you,
-                    borderRadius: 14,
-                    minHeight: 50,
-                  }}
-                >
-                  <T color={c.onAccent}>{busy ? "Saving…" : "Save name"}</T>
-                </Button>
+                />
                 <Button
                   label="Delete run"
                   press={() => {
@@ -167,7 +153,9 @@ export function ManageRun({
                 >
                   <Row style={{ gap: 8 }}>
                     <Trash2 size={17} color={c.destructive} />
-                    <T color={c.destructive}>Delete run</T>
+                    <T weight="semi" color={c.destructive}>
+                      Delete run
+                    </T>
                   </Row>
                 </Button>
               </>

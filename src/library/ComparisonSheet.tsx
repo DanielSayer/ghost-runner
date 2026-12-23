@@ -8,10 +8,11 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowRight, Check, Ghost, X } from "lucide-react-native";
+import { Check, Play, X } from "lucide-react-native";
 import { Run, clock } from "../engine/race";
 import { mismatch, suggestions } from "./catalog";
-import { Row, T, Button, useTheme } from "../ui/theme";
+import { Action, IconButton, Row, T, useTheme } from "../ui/theme";
+import { Mark } from "../brand/Logo";
 import { useSession } from "./session";
 
 import { useRecordedSections } from "./useRecordedSections";
@@ -23,8 +24,10 @@ function Summary({ run }: { run: Run }) {
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <Row style={{ flexWrap: "wrap", gap: 4, alignItems: "baseline" }}>
-        <T size={16}>{title}</T>
-        <T display size={26}>
+        <T weight="semi" size={16}>
+          {title}
+        </T>
+        <T display size={19}>
           {clock(run.duration)}
         </T>
       </Row>
@@ -35,7 +38,7 @@ function Summary({ run }: { run: Run }) {
       )}
       <T color={c.sub} size={13}>
         {(run.distance / 1000).toFixed(2)} km GPS
-        {!run.watchTime && " · GPS time"}
+        {!run.watchTime && ", GPS time"}
       </T>
       {run.warning && (
         <T color={c.warning} size={13}>
@@ -105,12 +108,10 @@ export function ComparisonSheet({
           }}
         >
           <Row style={{ marginBottom: 12 }}>
-            <T display size={32} style={{ flexShrink: 1 }}>
+            <T display size={24} style={{ flexShrink: 1 }}>
               Compare run
             </T>
-            <Button label="Close" style={{ marginRight: -10 }} press={close}>
-              <X size={21} color={c.sub} />
-            </Button>
+            <IconButton bare label="Close" icon={X} press={close} />
           </Row>
           <ScrollView
             style={{ flexShrink: 1 }}
@@ -122,8 +123,13 @@ export function ComparisonSheet({
               </T>
             )}
 
-            <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
-              YOU
+            <T
+              weight="semi"
+              color={c.you}
+              size={13}
+              style={{ marginBottom: 2 }}
+            >
+              You
             </T>
             <Row>
               <Summary run={you} />
@@ -139,8 +145,8 @@ export function ComparisonSheet({
                 marginBottom: 12,
               }}
             >
-              <Ghost size={20} color={c.ghost} />
-              <T display size={24}>
+              <Mark size={24} color={c.ghost} eyes={c.panel} />
+              <T display size={19}>
                 Choose a ghost
               </T>
             </Row>
@@ -177,8 +183,10 @@ export function ComparisonSheet({
                 }}
               >
                 <Row style={{ flexWrap: "wrap", gap: 8 }}>
-                  <T color={c.ghost}>Theoretical best</T>
-                  <T display size={26}>
+                  <T weight="semi" color={c.ghost}>
+                    Theoretical best
+                  </T>
+                  <T display size={19}>
                     {clock(composite.duration)}
                   </T>
                 </Row>
@@ -194,7 +202,7 @@ export function ComparisonSheet({
                 r === previous && "Previous",
               ]
                 .filter(Boolean)
-                .join(" \u00b7 ");
+                .join(", ");
               return (
                 <Pressable
                   key={i}
@@ -225,7 +233,7 @@ export function ComparisonSheet({
                         <Summary run={r} />
                       </Row>
                       {!!tags && (
-                        <T size={13} color={c.ghost}>
+                        <T weight="semi" size={13} color={c.ghost}>
                           {tags}
                         </T>
                       )}
@@ -252,22 +260,12 @@ export function ComparisonSheet({
             })}
           </ScrollView>
           {ghost && (
-            <Button
+            <Action
+              kind="primary"
               label="Start replay"
+              icon={Play}
               press={() => start(ghost)}
-              style={{
-                backgroundColor: c.you,
-                borderRadius: 16,
-                minHeight: 54,
-              }}
-            >
-              <Row style={{ gap: 8 }}>
-                <T color={c.onAccent} size={16}>
-                  Start replay
-                </T>
-                <ArrowRight size={19} color={c.onAccent} />
-              </Row>
-            </Button>
+            />
           )}
         </View>
       </View>

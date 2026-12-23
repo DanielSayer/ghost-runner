@@ -38,22 +38,20 @@ function Preview({ palette: p }: { palette: Palette }) {
         strokeWidth={2}
         fill="none"
       />
-      <Circle
-        cx={50}
-        cy={32}
-        r={8}
-        fill={p.bg}
-        stroke={p.ghost}
-        strokeWidth={4}
-      />
-      <Circle
-        cx={117}
-        cy={36}
-        r={9}
-        fill={p.you}
-        stroke={p.bg}
-        strokeWidth={3}
-      />
+      {[
+        [50, 32, p.ghost],
+        [117, 25, p.you],
+      ].map(([x, y, fill]) => (
+        <Circle
+          key={fill}
+          cx={x}
+          cy={y}
+          r={8}
+          fill={String(fill)}
+          stroke={p.bg}
+          strokeWidth={3}
+        />
+      ))}
     </Svg>
   );
 }
@@ -65,13 +63,13 @@ export default function Settings() {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={layout}>
-        <T display size={36}>
+        <T display size={28}>
           Settings
         </T>
-        <T size={18} style={{ marginTop: 22 }}>
+        <T weight="semi" size={17} style={{ marginTop: 22 }}>
           Theme
         </T>
-        <T color={c.sub} style={{ marginTop: 5, marginBottom: 16 }}>
+        <T color={c.sub} style={{ marginTop: 3, marginBottom: 16 }}>
           Applies to the app and new replay videos.
         </T>
         {!!error && <T color={c.warning}>{error}</T>}
@@ -95,7 +93,7 @@ export default function Settings() {
                 onPress={() => select(p)}
                 style={({ pressed }) => ({
                   width: width / fontScale < 285 ? "100%" : "48.5%",
-                  borderRadius: 16,
+                  borderRadius: c.radius,
                   overflow: "hidden",
                   borderColor: selected ? c.you : c.line,
                   borderWidth: 2,
@@ -104,8 +102,13 @@ export default function Settings() {
                 })}
               >
                 <Preview palette={p} />
-                <Row style={{ paddingHorizontal: 12, minHeight: 43, gap: 4 }}>
-                  <T color={p.ink} size={15} style={{ flexShrink: 1 }}>
+                <Row style={{ paddingHorizontal: 12, minHeight: 46, gap: 4 }}>
+                  <T
+                    weight="semi"
+                    color={p.ink}
+                    size={15}
+                    style={{ flexShrink: 1 }}
+                  >
                     {p.name}
                   </T>
                   {selected && (

@@ -8,7 +8,8 @@ import Svg, {
   Text as Label,
   Polyline,
 } from "react-native-svg";
-import { Fix, offset } from "../engine/race";
+import type { Fix } from "../engine/race";
+import { fit, outline } from "./fit";
 import type { MapProps } from "./mapProps";
 import { useTheme } from "../ui/theme";
 
@@ -62,35 +63,8 @@ export function Course({
   const runners = useRunners(playback);
   const c = useTheme();
   const { line, xy } = useMemo(() => {
-    const origin = run.points[0];
-    let left = 0,
-      right = 0,
-      top = 0,
-      bottom = 0;
-    for (const p of run.points) {
-      const { x, y } = offset(origin, p);
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
-    const scale = Math.min(286 / (right - left), 154 / (bottom - top));
-    const xy = (p: Fix) => {
-      const { x, y } = offset(origin, p);
-      return [
-        180 + (x - (left + right) / 2) * scale,
-        116 + (y - (top + bottom) / 2) * scale,
-      ];
-    };
-    const line = run.points
-      .filter(
-        (_, i) =>
-          i % Math.ceil(run.points.length / 1200) === 0 ||
-          i === run.points.length - 1,
-      )
-      .map((p) => xy(p).join(","))
-      .join(" ");
-    return { line, xy };
+    const xy = fit(run.points, 360, 232, 37, 39);
+    return { line: outline(run.points, xy, 1200), xy };
   }, [run]);
   const overlays = useMemo(
     () => (
@@ -130,11 +104,11 @@ export function Course({
         />
         <Circle r={13} fill={color} opacity={0.2} />
         <Circle r={6} fill={color} stroke={c.bg} strokeWidth={2} />
-        <Rect x={-23} y={dy} width={46} height={20} rx={7} fill={color} />
+        <Rect x={-23} y={dy} width={46} height={20} rx={10} fill={color} />
         <Label
           x={0}
           y={dy + 14}
-          fontFamily="Inter"
+          fontFamily={c.semi}
           fontSize={11}
           textAnchor="middle"
           fill={c.onAccent}

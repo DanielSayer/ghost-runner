@@ -6,6 +6,8 @@ import {
   Play,
   RotateCcw,
   SkipBack,
+  Share,
+  ChartNoAxesColumn,
   ArrowLeftRight,
 } from "lucide-react-native";
 import Slider from "@react-native-community/slider";
@@ -27,7 +29,7 @@ import { runLabel } from "../library/runLabel";
 import type { Runners } from "../maps/mapProps";
 import { replayClock } from "./replayClock";
 import { ReplayMap } from "../maps/ReplayMap";
-import { T, Row, Button, useTheme } from "../ui/theme";
+import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 
 export function Replay({
   you,
@@ -169,12 +171,20 @@ export function Replay({
   };
   return (
     <>
-      <Row style={{ gap: 10, marginBottom: 10 }}>
-        <View style={{ flex: 1, gap: 3 }}>
-          <T color={c.you} size={12} style={{ letterSpacing: 1 }}>
-            YOU
+      <Card
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 12,
+          paddingVertical: 12,
+        }}
+      >
+        <View style={{ flex: 1, gap: 1 }}>
+          <T weight="semi" color={c.you} size={13}>
+            You
           </T>
-          <T display size={width < 360 ? 20 : width < 390 ? 23 : 27}>
+          <T weight="bold" size={16}>
             {runLabel(you)}
           </T>
         </View>
@@ -196,62 +206,59 @@ export function Replay({
               swap();
             }}
             style={{
-              backgroundColor: c.panel,
-              borderRadius: 24,
+              backgroundColor: c.line,
+              borderRadius: 22,
               width: 44,
               height: 44,
               flexShrink: 0,
             }}
           >
-            <ArrowLeftRight size={19} color={c.ink} />
+            <ArrowLeftRight size={18} color={c.ink} />
           </Button>
         )}
-        <View style={{ flex: 1, gap: 3, alignItems: "flex-end" }}>
-          <T color={c.ghost} size={12} style={{ letterSpacing: 1 }}>
-            GHOST
+        <View style={{ flex: 1, gap: 1, alignItems: "flex-end" }}>
+          <T weight="semi" color={c.ghost} size={13}>
+            Ghost
           </T>
-          <T
-            display
-            size={width < 360 ? 20 : width < 390 ? 23 : 27}
-            style={{ textAlign: "right" }}
-          >
+          <T weight="bold" size={16} style={{ textAlign: "right" }}>
             {runLabel(ghost)}
           </T>
         </View>
-      </Row>
+      </Card>
       {ghost.composite && <TheoreticalDetails ghost={ghost} />}
-      <Row style={{ marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
-        <Button
+      <Row
+        style={{
+          marginBottom: 12,
+          flexWrap: "wrap",
+          gap: 8,
+          justifyContent: "flex-start",
+        }}
+      >
+        <Action
+          kind={heat ? "ghost" : "secondary"}
+          icon={ChartNoAxesColumn}
           label={heat ? "Hide gains and losses" : "Show gains and losses"}
+          text="Gains and losses"
           press={() => showHeat(!heat)}
-        >
-          <T color={c.you}>
-            {heat ? "Hide gains / losses" : "Show gains / losses"}
-          </T>
-        </Button>
+        />
         {Platform.OS !== "web" &&
           race.matches &&
           !ghost.composite &&
           !you.composite && (
-            <Button
+            <Action
               label="Share full race video"
+              text="Share video"
+              icon={Share}
               press={() => {
                 play(false);
                 share(true);
               }}
-              style={{
-                backgroundColor: c.panel,
-                borderRadius: 24,
-                paddingHorizontal: 14,
-              }}
-            >
-              <T color={c.you}>Share video</T>
-            </Button>
+            />
           )}
         {sharing && <Film you={you} ghost={ghost} close={() => share(false)} />}
         {heat && (
-          <T size={11} color={c.sub}>
-            Solid: gain | Dashed: loss
+          <T size={12} color={c.sub}>
+            Solid line: gaining. Dashed: losing.
           </T>
         )}
       </Row>
@@ -270,12 +277,12 @@ export function Replay({
           runners={runners}
         >
           <View
-            style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}
+            style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 }}
           >
             <Row style={{ flexWrap: "wrap", gap: 4 }}>
               <T
                 display
-                size={width < 360 ? 29 : 34}
+                size={width < 360 ? 23 : 28}
                 color={ahead ? c.you : c.ghost}
               >
                 {lead === 0
@@ -283,8 +290,10 @@ export function Replay({
                   : duration(lead) + " " + (ahead ? "ahead" : "behind")}
               </T>
               <Row style={{ gap: 5, alignItems: "baseline" }}>
-                <T size={16}>{(p.d / 1000).toFixed(2)}</T>
-                <T color={c.sub} size={12}>
+                <T weight="bold" size={15}>
+                  {(p.d / 1000).toFixed(2)}
+                </T>
+                <T color={c.sub} size={13}>
                   / {(you.distance / 1000).toFixed(2)} km GPS
                 </T>
               </Row>
@@ -309,7 +318,7 @@ export function Replay({
                 {clock(stop)}
               </T>
             </Row>
-            <Row style={{ paddingHorizontal: 22, marginTop: 2 }}>
+            <Row style={{ paddingHorizontal: 16, marginTop: 4 }}>
               <Button
                 label="Restart"
                 press={() => {
@@ -342,14 +351,20 @@ export function Replay({
               </Button>
               <Button
                 label="Playback speed"
-                style={{ backgroundColor: c.line, borderRadius: 22 }}
+                style={{
+                  backgroundColor: c.line,
+                  borderRadius: 22,
+                  minWidth: 52,
+                }}
                 press={() =>
                   rate(
                     speed === 1 ? 5 : speed === 5 ? 20 : speed === 20 ? 60 : 1,
                   )
                 }
               >
-                <T size={14}>{speed}×</T>
+                <T weight="semi" size={14}>
+                  {speed}×
+                </T>
               </Button>
             </Row>
           </View>
@@ -357,20 +372,19 @@ export function Replay({
           {clip && (
             <View style={{ paddingHorizontal: 16 }}>
               <Row style={{ borderTopWidth: 1, borderColor: c.line }}>
-                <T size={13}>
-                  {rangeLabel(clip)} {"\u00b7"} {changeLabel(clip.gain)}
+                <T weight="semi" size={13}>
+                  {rangeLabel(clip)}, {changeLabel(clip.gain)}
                 </T>
                 <Button label="Exit split" press={() => select(undefined)}>
-                  <T color={c.you} size={13}>
+                  <T weight="semi" color={c.you} size={13}>
                     Full race
                   </T>
                 </Button>
               </Row>
               <T size={12}>
-                You {preciseTime(clip.elapsed)} | Ghost{" "}
-                {preciseTime(clip.ghost)}
+                You {preciseTime(clip.elapsed)}, ghost {preciseTime(clip.ghost)}
               </T>
-              <T size={11} color={c.sub} style={{ marginVertical: 5 }}>
+              <T size={12} color={c.sub} style={{ marginVertical: 5 }}>
                 Lead {leadLabel(clip.before)} to {leadLabel(clip.after)}
               </T>
             </View>
@@ -397,9 +411,9 @@ export function Replay({
           </View>
         </ReplayMap>
       </View>
-      <View style={{ marginTop: 10 }}>
+      <Card style={{ marginTop: 12 }}>
         <GapChart {...chart} />
-      </View>
+      </Card>
     </>
   );
 }

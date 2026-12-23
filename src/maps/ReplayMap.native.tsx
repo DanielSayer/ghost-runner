@@ -137,14 +137,14 @@ const Runner = memo(function Runner({
           style={{
             backgroundColor: color,
             paddingHorizontal: 8,
-            borderRadius: 8,
+            borderRadius: 12,
             height: 23,
             justifyContent: "center",
             borderColor: c.bg,
             borderWidth: 1,
           }}
         >
-          <T color={c.onAccent} size={12}>
+          <T weight="semi" color={c.onAccent} size={12}>
             {isYou ? "You" : "Ghost"}
           </T>
         </View>
@@ -328,7 +328,11 @@ export function ReplayMap({ children, ...positions }: MapProps) {
               <Row style={{ gap: 6 }}>
                 <Scan size={20} color={mode === "overview" ? c.you : c.sub} />
                 {!compact && (
-                  <T size={13} color={mode === "overview" ? c.you : c.sub}>
+                  <T
+                    weight="semi"
+                    size={13}
+                    color={mode === "overview" ? c.you : c.sub}
+                  >
                     Whole course
                   </T>
                 )}
@@ -343,7 +347,11 @@ export function ReplayMap({ children, ...positions }: MapProps) {
                 <Row style={{ gap: 6 }}>
                   <Focus size={20} color={mode === "follow" ? c.you : c.sub} />
                   {!compact && (
-                    <T size={13} color={mode === "follow" ? c.you : c.sub}>
+                    <T
+                      weight="semi"
+                      size={13}
+                      color={mode === "follow" ? c.you : c.sub}
+                    >
                       Follow
                     </T>
                   )}
@@ -396,7 +404,9 @@ export function ReplayMap({ children, ...positions }: MapProps) {
               </T>
               {!offline && (
                 <Button label="Retry map" press={() => fail(false)}>
-                  <T color={c.you}>Retry map</T>
+                  <T weight="semi" color={c.you}>
+                    Retry map
+                  </T>
                 </Button>
               )}
             </Row>

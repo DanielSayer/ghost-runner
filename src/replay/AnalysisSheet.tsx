@@ -24,7 +24,15 @@ import {
   leadLabel,
 } from "../engine/stretch";
 import { clock } from "../engine/race";
-import { Button, T, Row, useTheme } from "../ui/theme";
+import {
+  Action,
+  Button,
+  IconButton,
+  Segmented,
+  T,
+  Row,
+  useTheme,
+} from "../ui/theme";
 import { GapChart, type GapChartProps } from "./GapChart";
 import { CustomStretch } from "./CustomStretch";
 
@@ -88,7 +96,7 @@ export function AnalysisSheet({
           {title}
         </T>
         <Row>
-          <T display size={22} color={tint}>
+          <T display size={19} color={tint}>
             {changeLabel(s.gain)}
           </T>
           <Play size={15} color={tint} fill={tint} />
@@ -108,7 +116,9 @@ export function AnalysisSheet({
           <Row>
             <Row style={{ gap: 8 }}>
               <ChartNoAxesColumn size={19} color={c.you} />
-              <T size={15}>Race analysis</T>
+              <T weight="semi" size={15}>
+                Race analysis
+              </T>
             </Row>
             <Row style={{ gap: 6 }}>
               <T color={c.sub} size={12}>
@@ -167,16 +177,15 @@ export function AnalysisSheet({
                   }}
                 />
                 <Row>
-                  <T display size={32}>
+                  <T display size={24}>
                     Race analysis
                   </T>
-                  <Button
+                  <IconButton
+                    bare
                     label="Collapse analysis"
-                    style={{ marginRight: -10 }}
+                    icon={ChevronDown}
                     press={close}
-                  >
-                    <ChevronDown color={c.ink} />
-                  </Button>
+                  />
                 </Row>
               </View>
               <FlatList
@@ -187,33 +196,22 @@ export function AnalysisSheet({
                 contentContainerStyle={{ paddingBottom: 16 }}
                 ListHeaderComponent={
                   <>
-                    <Row style={{ marginVertical: 8, gap: 4 }}>
-                      {splitLengths.map((n) => (
-                        <Pressable
-                          key={n}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected: length === n }}
-                          accessibilityLabel={
+                    <View style={{ marginTop: 8, marginBottom: 18 }}>
+                      <Segmented
+                        role="radio"
+                        track={c.bg}
+                        value={length}
+                        change={setLength}
+                        options={splitLengths.map((n) => ({
+                          value: n,
+                          text: n === 1000 ? "1 km" : n + " m",
+                          label:
                             n === 1000
                               ? "1 kilometre splits"
-                              : n + " metre splits"
-                          }
-                          onPress={() => setLength(n)}
-                          style={{
-                            minHeight: 44,
-                            flex: 1,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: 12,
-                            backgroundColor: length === n ? c.you : c.bg,
-                          }}
-                        >
-                          <T color={length === n ? c.onAccent : c.ink}>
-                            {n === 1000 ? "1 km" : n + " m"}
-                          </T>
-                        </Pressable>
-                      ))}
-                    </Row>
+                              : n + " metre splits",
+                        }))}
+                      />
+                    </View>
                     <GapChart {...props} />
                     {composite && (
                       <T color={c.sub} size={12}>
@@ -247,11 +245,11 @@ export function AnalysisSheet({
                     </T>
                     <CustomStretch active={active} run={run} custom={custom} />
                     <View style={{ paddingVertical: 12, gap: 5 }}>
-                      <T display size={23}>
+                      <T display size={19}>
                         {rangeLabel(active)}
                       </T>
                       <T>
-                        You {preciseTime(active.elapsed)} | Ghost{" "}
+                        You {preciseTime(active.elapsed)}, ghost{" "}
                         {preciseTime(active.ghost)}
                       </T>
                       <T
@@ -269,19 +267,20 @@ export function AnalysisSheet({
                         Lead: {leadLabel(active.before)} to{" "}
                         {leadLabel(active.after)}
                       </T>
-                      <Button
+                      <Action
+                        kind="primary"
+                        icon={Play}
                         label={"Replay selected stretch " + rangeLabel(active)}
+                        text="Replay stretch"
                         press={() => replay(active)}
-                        style={{ backgroundColor: c.you, borderRadius: 12 }}
-                      >
-                        <T color={c.onAccent}>Replay stretch</T>
-                      </Button>
+                        style={{ marginTop: 8 }}
+                      />
                     </View>
-                    <T display size={24}>
+                    <T display size={19}>
                       Select a split
                     </T>
                     <T color={c.sub} size={12}>
-                      Change is gained (+) or lost (-) within each split.
+                      Change is gained (+) or lost (−) within each split.
                     </T>
                     <Row style={{ paddingVertical: 10, paddingHorizontal: 9 }}>
                       {["To km", "You", "Ghost", "Change s"].map((v, j) => (
@@ -313,7 +312,7 @@ export function AnalysisSheet({
                       alignItems: "stretch",
                       padding: 9,
                       minHeight: 52,
-                      borderRadius: 10,
+                      borderRadius: 14,
                       backgroundColor:
                         s.from === active.from && s.to === active.to
                           ? c.terrain
@@ -327,7 +326,7 @@ export function AnalysisSheet({
                         preciseTime(s.ghost),
                         Math.abs(s.gain) < 0.05
                           ? "Level"
-                          : (s.gain > 0 ? "+" : "-") +
+                          : (s.gain > 0 ? "+" : "−") +
                             Math.abs(s.gain).toFixed(1),
                       ].map((v, j) => (
                         <T
@@ -352,15 +351,15 @@ export function AnalysisSheet({
                         </T>
                       ))}
                     </Row>
-                    <T size={11} color={c.sub} style={{ textAlign: "right" }}>
+                    <T size={12} color={c.sub} style={{ textAlign: "right" }}>
                       Lead {leadLabel(s.after)}
                     </T>
                   </Button>
                 )}
                 ListFooterComponent={
                   <T size={12} color={c.sub} style={{ marginTop: 12 }}>
-                    Finish: You {clock(run.duration)} | Ghost{" "}
-                    {clock(run.duration + analysis.values[200])} to{" "}
+                    Finish: you {clock(run.duration)}, ghost{" "}
+                    {clock(run.duration + analysis.values[200])},{" "}
                     {leadLabel(analysis.values[200])}
                   </T>
                 }

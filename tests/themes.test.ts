@@ -1,13 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { palettes, savedPalette } from "../src/ui/palettes";
+import { palettes, savedPalette, tint } from "../src/ui/palettes";
 import { themedFilm } from "../src/share/filmTheme";
 
-test("saved themes round trip and unavailable themes fall back to Night", () => {
+test("saved themes round trip and unavailable themes fall back to Pacer", () => {
   for (const p of palettes) assert.equal(savedPalette(p.name), p);
   for (const invalid of [null, "", "removed"])
-    assert.equal(savedPalette(invalid).name, "Night");
+    assert.equal(savedPalette(invalid).name, "Pacer");
 });
+test("a theme saved before the redesign stays light or dark", () => {
+  for (const name of ["Night", "Tide", "Ember", "Orchid"])
+    assert.equal(savedPalette(name).dark, true, name);
+  for (const name of ["Glacier", "Dune", "Fern", "Lilac"])
+    assert.equal(savedPalette(name).dark, false, name);
+});
+function blend(over: string, under: string) {
+  const channels = (hex: string) =>
+    hex.match(/[0-9A-F]{2}/gi)!.map((v) => parseInt(v, 16));
+  const [r, g, b, a] = channels(over);
+  const alpha = a / 255;
+  return (
+    "#" +
+    channels(under)
+      .map((v, i) => Math.round([r, g, b][i] * alpha + v * (1 - alpha)))
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
 function luminance(hex: string) {
   const [r, g, b] = hex
     .slice(1)
@@ -40,6 +59,9 @@ test("text, runner labels and actions stay readable in every theme", () => {
       ])
         readable(p.name, text, surface);
     }
+    readable(p.name, p.ink, p.line);
+    for (const accent of [p.you, p.ghost])
+      readable(p.name, accent, blend(tint(accent), p.panel));
     for (const accent of [p.you, p.ghost, p.destructive])
       readable(p.name, p.onAccent, accent);
   }

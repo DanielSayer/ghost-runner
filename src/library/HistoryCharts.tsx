@@ -7,7 +7,7 @@ import { bestSections, theoreticalBest, sectionClocks } from "./theoretical";
 import { useRecordedSections } from "./useRecordedSections";
 import { useSession } from "./session";
 import { date } from "./runLabel";
-import { Row, T, Button, useTheme } from "../ui/theme";
+import { Row, Action, Card, T, useTheme } from "../ui/theme";
 
 export function Progression({ runs }: { runs: Run[] }) {
   const c = useTheme();
@@ -25,19 +25,19 @@ export function Progression({ runs }: { runs: Run[] }) {
     (last === first
       ? i / Math.max(1, runs.length - 1)
       : (r.start - first) / (last - first)) *
-      250;
+      (width - 70);
   const y = (r: Run) =>
     24 + ((Math.round(r.duration) - low) / Math.max(1, high - low)) * 108;
   const label = `${date(run)}, ${clock(run.duration)}, ${data.tied(run) ? "tied " : ""}rank ${data.rank(run)} of ${runs.length}`;
   return (
-    <View style={{ gap: 10 }}>
+    <Card style={{ gap: 10 }}>
       <Row style={{ flexWrap: "wrap", gap: 6 }}>
-        <T display size={26}>
+        <T display size={19}>
           Finish times
         </T>
         {run !== data.latest && (
           <T size={13} color={c.you}>
-            {date(run)} · {clock(run.duration)}
+            {date(run)}, {clock(run.duration)}
           </T>
         )}
       </Row>
@@ -61,7 +61,7 @@ export function Progression({ runs }: { runs: Run[] }) {
         onLayout={(e) => measure(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderRelease={(e) => {
-          const at = (e.nativeEvent.locationX / width) * 320;
+          const at = e.nativeEvent.locationX;
           select(
             data.chronological.reduce(
               (best, r, i) =>
@@ -74,28 +74,29 @@ export function Progression({ runs }: { runs: Run[] }) {
           );
         }}
       >
-        <Svg
-          width="100%"
-          height={132}
-          viewBox="0 6 320 144"
-          preserveAspectRatio="none"
-        >
+        <Svg width="100%" height={144} viewBox={`0 6 ${width} 144`}>
           {[24, 132].map((v, i) => (
             <Line
               key={v}
               x1={54}
-              x2={310}
+              x2={width - 6}
               y1={v}
               y2={v}
               stroke={c.line}
               strokeDasharray="4 4"
             />
           ))}
-          <SvgText x={0} y={28} fill={c.sub} fontSize={12}>
+          <SvgText fontFamily={c.body} x={0} y={28} fill={c.sub} fontSize={12}>
             {clock(low)}
           </SvgText>
           {high !== low && (
-            <SvgText x={0} y={136} fill={c.sub} fontSize={12}>
+            <SvgText
+              fontFamily={c.body}
+              x={0}
+              y={136}
+              fill={c.sub}
+              fontSize={12}
+            >
               {clock(high)}
             </SvgText>
           )}
@@ -104,8 +105,9 @@ export function Progression({ runs }: { runs: Run[] }) {
               .map((r, i) => `${x(r, i)},${y(r)}`)
               .join(" ")}
             fill="none"
-            stroke={c.ghost}
-            strokeWidth={2}
+            stroke={c.you}
+            strokeWidth={2.5}
+            strokeLinejoin="round"
           />
           {data.chronological.map((r, i) => (
             <Circle
@@ -113,9 +115,9 @@ export function Progression({ runs }: { runs: Run[] }) {
               cx={x(r, i)}
               cy={y(r)}
               r={i === index ? 6 : 4}
-              fill={i === index ? c.you : c.ghost}
-              stroke={Math.round(r.duration) === low ? c.you : c.panel}
-              strokeWidth={2}
+              fill={Math.round(r.duration) === low ? c.you : c.panel}
+              stroke={i === index ? c.ink : c.you}
+              strokeWidth={2.5}
             />
           ))}
         </Svg>
@@ -128,7 +130,7 @@ export function Progression({ runs }: { runs: Run[] }) {
           {date(data.latest)}
         </T>
       </Row>
-    </View>
+    </Card>
   );
 }
 
@@ -143,15 +145,8 @@ export function BestSplits({ runs }: { runs: Run[] }) {
   const sections = rows ? bestSections(rows) : [];
   const clocks = sectionClocks(sections);
   return (
-    <View
-      style={{
-        backgroundColor: c.panel,
-        borderRadius: c.radius,
-        padding: 16,
-        gap: 12,
-      }}
-    >
-      <T display size={26}>
+    <Card style={{ gap: 12 }}>
+      <T display size={19}>
         {runs.length === 1 ? "Splits" : "Best splits"}
       </T>
       {!rows ? (
@@ -181,12 +176,12 @@ export function BestSplits({ runs }: { runs: Run[] }) {
                 color={c.sub}
               >
                 {owners.length
-                  ? date(owners[0]) + (owners.length > 1 ? " · Tied" : "")
+                  ? date(owners[0]) + (owners.length > 1 ? ", tied" : "")
                   : "GPS gap"}
               </T>
               <T
                 display
-                size={24}
+                size={17}
                 style={{ minWidth: 60, textAlign: "right" }}
                 color={c.you}
               >
@@ -206,10 +201,10 @@ export function BestSplits({ runs }: { runs: Run[] }) {
           }}
         >
           <Row style={{ flexWrap: "wrap", gap: 8 }}>
-            <T display size={26}>
+            <T display size={19}>
               Theoretical best
             </T>
-            <T display size={32} color={c.ghost}>
+            <T display size={24} color={c.ghost}>
               {clock(result.ghost.duration)}
             </T>
           </Row>
@@ -224,15 +219,12 @@ export function BestSplits({ runs }: { runs: Run[] }) {
               fastest eligible sections.
             </T>
           )}
-          <Button
+          <Action
+            kind="ghost"
             label="Replay latest vs theoretical best"
             press={() => start(statistics(runs).latest, result.ghost!)}
-            style={{ backgroundColor: c.line, borderRadius: 14, minHeight: 52 }}
-          >
-            <T color={c.ghost} style={{ textAlign: "center" }}>
-              Replay latest vs theoretical best
-            </T>
-          </Button>
+            style={{ minHeight: 52 }}
+          />
           <T size={12} color={c.sub}>
             Or choose Race on an attempt below.
           </T>
@@ -247,6 +239,6 @@ export function BestSplits({ runs }: { runs: Run[] }) {
           GPS gaps or incomplete coverage excluded.
         </T>
       )}
-    </View>
+    </Card>
   );
 }

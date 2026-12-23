@@ -35,8 +35,8 @@ export function HeartChart({ run }: { run: Run }) {
                 flex: 1,
                 height: 120,
                 overflow: "hidden",
-                borderRadius: 6,
-                backgroundColor: c.panel,
+                borderRadius: 12,
+                backgroundColor: c.bg,
               }}
             >
               <Svg
@@ -104,7 +104,7 @@ export function HeartChart({ run }: { run: Run }) {
       {total > 0 && (
         <View style={{ marginTop: 8, gap: 10 }}>
           <Row>
-            <T display size={24}>
+            <T weight="semi" size={16}>
               Time in zones
             </T>
             <T color={c.sub} size={12}>

@@ -50,17 +50,17 @@ export function GapChart({
   return (
     <View>
       <Row>
-        <T display size={22}>
-          Cumulative lead
+        <T weight="semi" size={16}>
+          Lead over the course
         </T>
-        <T size={12} color={colour}>
+        <T weight="semi" size={13} color={colour}>
           {signed(gap)} at {(distance / 1000).toFixed(2)} km
         </T>
       </Row>
-      <Row style={{ marginTop: 6 }}>
+      <Row style={{ marginTop: 10 }}>
         <View
           style={{
-            width: 50,
+            width: 42,
             height: h,
             justifyContent: "space-between",
             paddingVertical: 2,
@@ -176,7 +176,7 @@ export function GapChart({
           </View>
         </View>
       </Row>
-      <Row style={{ marginLeft: 50 }}>
+      <Row style={{ marginLeft: 42 }}>
         <T color={c.sub} size={11}>
           0 km
         </T>

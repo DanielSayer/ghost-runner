@@ -36,8 +36,9 @@ function Navigation() {
     [c, base],
   );
   const [fonts, error] = useFonts({
-    Sport: require("@expo-google-fonts/barlow-condensed/800ExtraBold_Italic/BarlowCondensed_800ExtraBold_Italic.ttf"),
-    Inter: require("@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"),
+    "Figtree-Medium": require("@expo-google-fonts/figtree/500Medium/Figtree_500Medium.ttf"),
+    "Figtree-SemiBold": require("@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf"),
+    "Figtree-Bold": require("@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf"),
   });
 
   if (!fonts && !error) return <Loading />;
