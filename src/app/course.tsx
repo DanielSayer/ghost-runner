@@ -16,11 +16,13 @@ import {
   Metric,
   Loading,
   Row,
+  Segmented,
   T,
   useTheme,
 } from "../ui/theme";
 import { Activities } from "../library/Activities";
 import { BestSplits, Progression } from "../library/HistoryCharts";
+import { CourseTrends } from "../library/CourseTrends";
 
 export default function CourseHistory() {
   const layout = useScreenLayout();
@@ -36,6 +38,7 @@ export default function CourseHistory() {
     [name, setName] = useState(""),
     [error, setError] = useState("");
   const [swiped, swipe] = useState<Run>();
+  const [tab, setTab] = useState<"history" | "trends">("history");
   if (!group || !stats) return busy ? <Loading /> : <Redirect href="/" />;
   async function save(value: string) {
     if (busy) return;
@@ -124,62 +127,80 @@ export default function CourseHistory() {
             </Row>
           </Card>
         )}
-        <Card style={{ gap: 14 }}>
-          <Row style={{ gap: 8, alignItems: "flex-end" }}>
-            {(other
-              ? [
-                  ["Personal best", clock(stats.best)],
-                  ["Average", clock(stats.average)],
-                  ["Latest", clock(stats.latest.duration)],
-                ]
-              : [["First attempt", clock(stats.latest.duration)]]
-            ).map(([label, value]) => (
-              <Metric
-                key={label}
-                label={label}
-                value={value}
-                color={label === "Personal best" ? c.you : c.ink}
-              />
-            ))}
-          </Row>
-          {other && (
-            <T color={c.sub} size={13}>
-              Latest is {stats.tied(stats.latest) ? "tied " : ""}#
-              {stats.rank(stats.latest)} of {group.runs.length}
-            </T>
-          )}
-        </Card>
-        {other && (
-          <Action
-            kind="primary"
-            label={replayLabel}
-            icon={Play}
-            press={() => start(stats.latest, other)}
-          />
-        )}
-        {group.runs.length > 1 ? (
-          <Progression runs={group.runs} />
+        <Segmented
+          role="tab"
+          value={tab}
+          options={[
+            { value: "history", text: "History" },
+            { value: "trends", text: "Trends" },
+          ]}
+          change={(value) => {
+            swipe(undefined);
+            setTab(value);
+          }}
+        />
+        {tab === "trends" ? (
+          <CourseTrends runs={group.runs} />
         ) : (
-          <Action
-            label="Import another attempt"
-            text="Import another run"
-            press={() => void update()}
-          />
+          <>
+            <Card style={{ gap: 14 }}>
+              <Row style={{ gap: 8, alignItems: "flex-end" }}>
+                {(other
+                  ? [
+                      ["Personal best", clock(stats.best)],
+                      ["Average", clock(stats.average)],
+                      ["Latest", clock(stats.latest.duration)],
+                    ]
+                  : [["First attempt", clock(stats.latest.duration)]]
+                ).map(([label, value]) => (
+                  <Metric
+                    key={label}
+                    label={label}
+                    value={value}
+                    color={label === "Personal best" ? c.you : c.ink}
+                  />
+                ))}
+              </Row>
+              {other && (
+                <T color={c.sub} size={13}>
+                  Latest is {stats.tied(stats.latest) ? "tied " : ""}#
+                  {stats.rank(stats.latest)} of {group.runs.length}
+                </T>
+              )}
+            </Card>
+            {other && (
+              <Action
+                kind="primary"
+                label={replayLabel}
+                icon={Play}
+                press={() => start(stats.latest, other)}
+              />
+            )}
+            {group.runs.length > 1 ? (
+              <Progression runs={group.runs} />
+            ) : (
+              <Action
+                label="Import another attempt"
+                text="Import another run"
+                press={() => void update()}
+              />
+            )}
+            <BestSplits runs={group.runs} />
+            <View>
+              <T display size={20}>
+                Attempts
+              </T>
+              <Activities
+                runs={runs}
+                onlyCourse={group.id}
+                start={start}
+                busy={busy}
+                swiped={swiped}
+                swipe={swipe}
+              />
+            </View>
+          </>
         )}
-        <BestSplits runs={group.runs} />
-        <View>
-          <T display size={20}>
-            Attempts
-          </T>
-          <Activities
-            runs={runs}
-            onlyCourse={group.id}
-            start={start}
-            busy={busy}
-            swiped={swiped}
-            swipe={swipe}
-          />
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
