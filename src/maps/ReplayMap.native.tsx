@@ -309,13 +309,15 @@ export function ReplayMap({ children, ...positions }: MapProps) {
   const visible = !diagramOnly && !offline && !failed;
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
+  const preview = !positions.runners && !full;
+  const previewHeight = Math.max(240, Math.min(420, height * 0.39));
   const body = (
     <>
-      {visible && (
+      {visible && !preview && (
         <Row
           style={{
             paddingHorizontal: 10,
-            backgroundColor: positions.runners || full ? c.panel : c.bg,
+            backgroundColor: c.panel,
             minHeight: 54,
           }}
         >
@@ -381,16 +383,43 @@ export function ReplayMap({ children, ...positions }: MapProps) {
             full
               ? { flex: 1 }
               : !positions.runners
-                ? { flexGrow: 1, minHeight: 260 }
+                ? { height: previewHeight }
                 : { height: Math.min(320, Math.max(208, height * 0.32)) }
           }
         >
-          <Geographic
-            {...positions}
-            mode={mode}
-            manual={() => change("manual")}
-            failed={unavailable}
-          />
+          <View pointerEvents={preview ? "none" : "auto"} style={{ flex: 1 }}>
+            <Geographic
+              {...positions}
+              mode={mode}
+              manual={() => change("manual")}
+              failed={unavailable}
+            />
+          </View>
+          {preview && (
+            <Button
+              label="Open full screen map"
+              press={() => expand(true)}
+              style={{
+                ...StyleSheet.absoluteFill,
+                justifyContent: "flex-start",
+                alignItems: "flex-end",
+                padding: 12,
+              }}
+            >
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: c.panel,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Maximize2 size={19} color={c.ink} />
+              </View>
+            </Button>
+          )}
         </View>
       ) : (
         <>
@@ -418,10 +447,13 @@ export function ReplayMap({ children, ...positions }: MapProps) {
   );
   if (!full || !visible) return body;
   return (
-    <Modal visible onRequestClose={() => expand(false)}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.panel }}>
-        {body}
-      </SafeAreaView>
-    </Modal>
+    <>
+      {!positions.runners && <View style={{ height: previewHeight }} />}
+      <Modal visible onRequestClose={() => expand(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: c.panel }}>
+          {body}
+        </SafeAreaView>
+      </Modal>
+    </>
   );
 }

@@ -11,19 +11,13 @@ import { summarise, Split } from "../summary/summary";
 import { ManageRun } from "../library/ManageRun";
 import { ReplayMap } from "../maps/ReplayMap";
 import { HeartChart } from "../summary/HeartChart";
-import {
-  Action,
-  Card,
-  Loading,
-  Metric,
-  Row,
-  Segmented,
-  T,
-  useTheme,
-} from "../ui/theme";
+import { Action, Card, Loading, Metric, Row, T, useTheme } from "../ui/theme";
+
+const previewCount = 6;
 
 function Splits({ splits }: { splits: Split[] }) {
   const c = useTheme();
+  const [expanded, setExpanded] = useState(false);
   const hasHr = splits.some((s) => s.avgHr != null);
   const fastest = Math.min(...splits.map((s) => s.pace));
   const slowest = Math.max(...splits.map((s) => s.pace));
@@ -52,7 +46,7 @@ function Splits({ splits }: { splits: Split[] }) {
           </T>
         )}
       </Row>
-      {splits.map((s, i) => (
+      {(expanded ? splits : splits.slice(0, previewCount)).map((s, i) => (
         <Row
           key={i}
           style={{
@@ -97,21 +91,23 @@ function Splits({ splits }: { splits: Split[] }) {
           )}
         </Row>
       ))}
+      {splits.length > previewCount && (
+        <Action
+          kind="plain"
+          label={
+            expanded ? "Show fewer splits" : `Show all ${splits.length} splits`
+          }
+          press={() => setExpanded(!expanded)}
+        />
+      )}
     </Card>
   );
 }
-
-const tabs = [
-  { value: "Splits", text: "Splits" },
-  { value: "Heart rate", text: "Heart rate" },
-  { value: "Map", text: "Map" },
-] as const;
 
 export default function ActivitySummary() {
   const layout = useScreenLayout();
   const c = useTheme();
   const [managing, manage] = useState(false);
-  const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("Splits");
   const { id } = useLocalSearchParams<{ id: string }>();
   const { runs, busy } = useSession();
   const run = runs.find((r) => identity(r) === id);
@@ -120,8 +116,8 @@ export default function ActivitySummary() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ ...layout, gap: 14, paddingBottom: 14 }}>
+      <ScrollView>
+        <View style={{ ...layout, paddingBottom: 12 }}>
           <ScreenHeader
             title={runLabel(run)}
             subtitle={
@@ -139,7 +135,10 @@ export default function ActivitySummary() {
               />
             }
           />
-          <Card style={{ flexDirection: "row", gap: 8 }}>
+        </View>
+        <ReplayMap run={run} />
+        <View style={{ ...layout, paddingTop: 20, gap: 24 }}>
+          <Row style={{ gap: 8 }}>
             <Metric
               label="GPS distance"
               value={(run.distance / 1000).toFixed(2) + " km"}
@@ -149,45 +148,45 @@ export default function ActivitySummary() {
               value={clock(run.duration)}
             />
             <Metric label="Pace /km" value={clock(data.pace)} />
-          </Card>
+          </Row>
 
           {run.warning && <T color={c.warning}>{run.warning}</T>}
-          <Segmented role="tab" options={tabs} value={tab} change={setTab} />
-        </View>
-        {tab === "Map" ? (
-          <ReplayMap run={run} />
-        ) : (
-          <View style={{ ...layout, paddingTop: 0 }}>
-            {tab === "Heart rate" ? (
-              <Card style={{ gap: 14 }}>
-                {data.avgHr || data.maxHr ? (
-                  <Row style={{ alignItems: "flex-end", gap: 8 }}>
-                    {data.avgHr != null && (
-                      <Metric
-                        label="Average bpm"
-                        value={String(Math.round(data.avgHr))}
-                      />
-                    )}
-                    {data.maxHr != null && (
-                      <Metric
-                        label="Max bpm"
-                        value={String(Math.round(data.maxHr))}
-                      />
-                    )}
-                  </Row>
-                ) : run.session?.hrZones ? null : (
-                  <T color={c.sub} style={{ lineHeight: 20 }}>
-                    No heart rate saved. If your watch recorded it, re-import
-                    the original file.
-                  </T>
-                )}
-                <HeartChart run={run} />
-              </Card>
-            ) : (
-              <Splits splits={data.splits} />
-            )}
+          <View style={{ gap: 10 }}>
+            <T display size={20}>
+              Splits
+            </T>
+            <Splits splits={data.splits} />
           </View>
-        )}
+          <View style={{ gap: 10 }}>
+            <T display size={20}>
+              Heart rate
+            </T>
+            <Card style={{ gap: 14 }}>
+              {data.avgHr || data.maxHr ? (
+                <Row style={{ alignItems: "flex-end", gap: 8 }}>
+                  {data.avgHr != null && (
+                    <Metric
+                      label="Average bpm"
+                      value={String(Math.round(data.avgHr))}
+                    />
+                  )}
+                  {data.maxHr != null && (
+                    <Metric
+                      label="Max bpm"
+                      value={String(Math.round(data.maxHr))}
+                    />
+                  )}
+                </Row>
+              ) : run.session?.hrZones ? null : (
+                <T color={c.sub} style={{ lineHeight: 20 }}>
+                  No heart rate saved. If your watch recorded it, re-import the
+                  original file.
+                </T>
+              )}
+              <HeartChart run={run} />
+            </Card>
+          </View>
+        </View>
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}
     </SafeAreaView>
