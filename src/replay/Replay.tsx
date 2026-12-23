@@ -89,8 +89,8 @@ export function Replay({
   const start = clip ? playbackWindow(clip).start : 0;
   const stop = clip ? playbackWindow(clip).end : end;
   const analysis = useMemo(
-    () => granular(you, race.gap, length, race.analysisKnots()),
-    [you, race, length],
+    () => granular(you, race.gap, length, race.analysisKnots(), !!ghost.target),
+    [you, race, length, ghost.target],
   );
   const segments = useMemo(() => {
     const merged: { points: typeof you.points; gain: number }[] = [];

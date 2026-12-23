@@ -10,6 +10,7 @@ export type Plan = {
   strategy: Strategy;
   custom?: Pattern;
   course?: number[];
+  courseCount?: number;
 };
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 function median(xs: number[]) {
@@ -17,20 +18,25 @@ function median(xs: number[]) {
   const mid = Math.floor(xs.length / 2);
   return (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
 }
+export function distances(runs: Run[]) {
+  const gps = Math.round(median(runs.map((r) => r.distance)));
+  const standard = [5000, 10000, 21098, 42195].find(
+    (d) => Math.abs(gps - d) <= d * 0.03,
+  );
+  const km = Math.round(gps / 1000) * 1000;
+  return { gps, suggested: standard ?? (Math.abs(km - gps) < 50 ? km : gps) };
+}
 export function defaultPlan(runs: Run[]): Plan {
-  const gps = median(runs.map((r) => r.distance));
-  const distance = Math.abs(gps - 5000) <= 150 ? 5000 : Math.round(gps);
-  return {
-    distance,
-    goal: Math.max(
-      Math.ceil(distance / 1000),
-      Math.round(Math.min(...runs.map((r) => r.duration))),
-    ),
-    strategy: "even",
-  };
+  const distance = distances(runs).suggested;
+  const goal = Math.round(Math.min(...runs.map((r) => r.duration)));
+  const initial: Plan = { distance, goal, strategy: "even" };
+  // An implausibly short recording can leave a section below one second.
+  return allocate(initial)
+    ? initial
+    : { ...initial, goal: Math.ceil(distance * 0.3) };
 }
 export function lengths(distance: number) {
-  return splitRanges(distance, true).map(({ from, to }) => to - from);
+  return splitRanges(distance).map(({ from, to }) => to - from);
 }
 
 export function evidence(
@@ -38,14 +44,19 @@ export function evidence(
   attempts: ReturnType<typeof plannedSections>[],
 ) {
   const sections = lengths(distance).map((metres, i) => {
-    const times = attempts.flatMap((row) => {
-      const s = row[i];
-      return s && !s.gap && s.elapsed > 0 ? [s.elapsed] : [];
-    });
+    const usable = attempts
+      .map((row) => row[i])
+      .filter((s) => s && !s.gap && s.elapsed > 0);
+    const times = usable.map((s) => s.elapsed);
+    const fastest = usable.reduce<(typeof usable)[number] | undefined>(
+      (a, b) => (!a || a.elapsed > b.elapsed ? b : a),
+      undefined,
+    );
     return {
       metres,
       times,
-      best: times.length ? Math.round(Math.min(...times)) : undefined,
+      best: fastest ? Math.round(fastest.elapsed) : undefined,
+      bestStart: fastest ? Math.round(fastest.start) : undefined,
     };
   });
   // Use shares of elapsed time, so a slow training day doesn't dominate.
@@ -127,7 +138,8 @@ export function validRecipe(
     Number.isSafeInteger(distance) &&
     distance >= 50 &&
     Array.isArray(seconds) &&
-    seconds.length === Math.ceil(distance / 1000) &&
+    distance <= 1000000 &&
+    seconds.length === lengths(distance).length &&
     seconds.every((s) => Number.isSafeInteger(s) && s > 0) &&
     Number.isSafeInteger(sum(seconds))
   );
@@ -140,10 +152,12 @@ export function validPlan(p: Plan) {
     p.distance > 1000000 ||
     !Number.isSafeInteger(p.goal) ||
     p.goal <= 0 ||
+    (p.courseCount !== undefined &&
+      (!Number.isSafeInteger(p.courseCount) || p.courseCount < 1)) ||
     !["even", "course", "negative", "custom"].includes(p.strategy)
   )
     return false;
-  const n = Math.ceil(p.distance / 1000);
+  const n = lengths(p.distance).length;
   const weights = (xs: number[]) =>
     Array.isArray(xs) &&
     xs.length === n &&
@@ -170,8 +184,9 @@ export function validPlan(p: Plan) {
 export function targetGhost(run: Run, target: NonNullable<Run["target"]>): Run {
   const { distance, seconds } = target;
   let elapsed = 0;
+  const sections = splitRanges(distance);
   const points = [0, ...seconds].map((s, i) => {
-    const d = Math.min(1000 * i, distance);
+    const d = i === 0 ? 0 : sections[i - 1].to;
     const { lat, lon } = sample(run, "d", (d / distance) * run.distance);
     elapsed += s;
     return { lat, lon, d, t: elapsed };

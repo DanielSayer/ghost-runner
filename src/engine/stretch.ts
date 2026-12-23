@@ -1,4 +1,4 @@
-import { Split } from "./analysis";
+import { Split, splitRanges } from "./analysis";
 import { Run, sample } from "./race";
 
 export const splitLengths = [100, 250, 500, 1000] as const;
@@ -42,15 +42,23 @@ export function granular(
   gap: (d: number) => number,
   length = 1000,
   knots = run.points.map((p) => p.d),
+  planned = false,
 ) {
   if (!(length > 0) || !Number.isFinite(length))
     throw Error("Invalid split length");
-  const splits: Split[] = [];
-  for (let from = 0; from < run.distance - 1e-6; from += length)
-    splits.push({
-      ...stretch(run, gap, from, Math.min(run.distance, from + length)),
-      index: splits.length,
-    });
+  const usePlan = planned && length === 1000;
+  const splits: Split[] = usePlan
+    ? splitRanges(run.distance).map(({ from, to, index }) => ({
+        ...stretch(run, gap, from, to),
+        index,
+      }))
+    : [];
+  if (!usePlan)
+    for (let from = 0; from < run.distance - 1e-6; from += length)
+      splits.push({
+        ...stretch(run, gap, from, Math.min(run.distance, from + length)),
+        index: splits.length,
+      });
   const window = Math.min(length, run.distance),
     last = run.distance - window;
   const starts = [

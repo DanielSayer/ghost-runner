@@ -8,6 +8,9 @@ import { bookmark, restore } from "../src/library/replayBookmark";
 import {
   allocate,
   defaultPlan,
+  checkpoints,
+  distances,
+  validRecipe,
   evidence,
   onPlanDistance,
   pin,
@@ -53,7 +56,7 @@ test("23:00 over five kilometres, deliberate edits and recovery", () => {
   }
 });
 test("presets and partial distances land on the goal", () => {
-  for (const distance of [200, 2499, 3010, 5000, 10100, 21097]) {
+  for (const distance of [200, 2499, 3050, 5000, 10100, 21097]) {
     const p = { ...even, distance, goal: Math.round(distance * 0.277) };
     for (const strategy of ["even", "negative"] as const) {
       const parts = allocate({ ...p, strategy })!;
@@ -117,4 +120,54 @@ test("target replay and analysis use planned distances and real clock, restore w
     restore([a], { ...value, recipe: { distance: 5000, seconds: [2] } }),
     undefined,
   );
+});
+test("GPS drift at the endpoints keeps matched attempts in the plan", () => {
+  const runs = [0, 12, -12].map((offset) => {
+    const run = effort(5000);
+    run.points.forEach((p) => (p.lat += offset / 111195));
+    return run;
+  });
+  const result = evidence(
+    5000,
+    runs.map((r) => plannedSections(runs[0], r, 5000)),
+  );
+  assert.equal(result.count, 3);
+  assert.equal(result.sections[4].times.length, 3);
+  assert.equal(result.sections[4].bestStart, 1200);
+});
+test("tiny GPS tails fold into the last split for planning and replay", () => {
+  for (const distance of [1001, 3001, 7002, 10001, 10049]) {
+    const a = effort(distance);
+    const p = { ...even, distance, goal: Math.round(distance * 0.276) };
+    const seconds = allocate(p)!;
+    assert.equal(seconds.length, Math.floor(distance / 1000));
+    assert.ok(validPlan(p));
+    assert.ok(validRecipe({ distance, seconds }));
+    const ghost = targetGhost(a, { distance, seconds });
+    assert.equal(ghost.points.at(-1)?.d, distance);
+    const you = onPlanDistance(a, distance);
+    const race = compare(you, ghost);
+    assert.deepEqual(
+      granular(you, race.gap, 1000, race.analysisKnots(), true).splits.map(
+        (s) => Math.round(s.ghost),
+      ),
+      seconds,
+    );
+  }
+  assert.equal(distances([effort(10060)]).suggested, 10000);
+  assert.equal(distances([effort(21120)]).suggested, 21098);
+  assert.equal(distances([effort(4900)]).gps, 4900);
+  assert.ok(allocate(defaultPlan([{ ...effort(1050), duration: 1 }])));
+});
+test("progressive checkpoints, changing the goal and releasing fixed splits", () => {
+  let p = even;
+  for (const [i, s] of [285, 282, 279, 274].entries()) p = pin(p, i, s);
+  assert.deepEqual(checkpoints(allocate(p)!), [285, 567, 846, 1120, 1380]);
+  const conflict = pin(p, 4, 270);
+  assert.equal(allocate(conflict), undefined);
+  assert.deepEqual(
+    allocate({ ...conflict, goal: 1390 }),
+    [285, 282, 279, 274, 270],
+  );
+  assert.deepEqual(allocate(pin(conflict, 0, null)), [275, 282, 279, 274, 270]);
 });

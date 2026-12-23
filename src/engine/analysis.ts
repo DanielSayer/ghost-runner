@@ -8,12 +8,10 @@ export function signed(seconds: number) {
   const v = Math.round(seconds);
   return (v === 0 ? "" : v > 0 ? "+" : "−") + duration(v);
 }
-export function splitRanges(distance: number, exact = false) {
+export function splitRanges(distance: number) {
   const count = Math.max(
     1,
-    exact
-      ? Math.ceil(distance / 1000)
-      : Math.floor(distance / 1000) + Number(distance % 1000 >= 50),
+    Math.floor(distance / 1000) + Number(distance % 1000 >= 50),
   );
   return Array.from({ length: count }, (_, index) => {
     const from = index * 1000,

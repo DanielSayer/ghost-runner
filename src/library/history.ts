@@ -137,7 +137,7 @@ function alignedTiming(reference: Run, run: Run, plannedDistance?: number) {
       ? (d / plannedDistance) * run.distance
       : (alignment?.ghostDistance(d) ?? d);
   const halfway = sample(run, "d", position(middle)).t;
-  const splits = splitRanges(distance, !!plannedDistance).map((s) => {
+  const splits = splitRanges(distance).map((s) => {
     const from = position(s.from);
     const to = position(s.to);
     const start = sample(run, "d", from).t,
@@ -150,9 +150,14 @@ function alignedTiming(reference: Run, run: Run, plannedDistance?: number) {
       const { x, y } = offset(a, b);
       return Math.hypot(x, y);
     };
+    // Planned splits compare progress within an already matched course.
+    // Keep strict endpoint checks for geographic bests only.
     const gap =
-      (s.from === 0 && separation(reference.points[0], run.points[0]) > 10) ||
-      (s.to === distance &&
+      (!plannedDistance &&
+        s.from === 0 &&
+        separation(reference.points[0], run.points[0]) > 10) ||
+      (!plannedDistance &&
+        s.to === distance &&
         separation(reference.points.at(-1)!, run.points.at(-1)!) > 10) ||
       to - from < (s.to - s.from) * 0.9 ||
       run.points.some(
