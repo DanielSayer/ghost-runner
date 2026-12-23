@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { ChevronDown, Lock, Pencil, Play } from "lucide-react-native";
+import { duration } from "../engine/analysis";
 import { clock, Run } from "../engine/race";
 import { identity } from "../library/catalog";
 import { plannedSections, statistics } from "../library/history";
@@ -64,9 +65,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       JSON.stringify(history.weights) !== JSON.stringify(plan.course));
   function save(p: Plan, advance = false) {
     if (!allocate(p)) {
-      say(
-        "The fixed splits don’t fit this goal. Increase your finish time first.",
-      );
+      say("Unlock a split or increase the finish time.");
       return;
     }
     targets.save(
@@ -115,15 +114,23 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
     plan.custom &&
     !allocate({ ...plan, strategy: "custom" }) &&
     allocate(previousCustom);
+  const free = fixed.filter((v) => v === null).length;
+  const autoIndex = fixed.indexOf(null);
   const explanation = {
-    even: "Hold the same pace. Tap a split to customise.",
-    negative: "Start easier and get faster each kilometre.",
+    even: "Tap a split to customise.",
+    negative: "Start easy, finish faster.",
     course:
       "Matches your pacing from " +
       ((plan.courseCount ?? 0) < 3 ? "only " : "") +
       count(plan.courseCount ?? 0, "complete run") +
       ".",
-    custom: "Fixed splits stay put. Auto splits share the time left.",
+    custom: !canRelease
+      ? "Tap a split to lock its time."
+      : free === 0
+        ? "All splits locked"
+        : free === 1
+          ? splitName(autoIndex, parts[autoIndex]) + " adjusts automatically."
+          : free + " splits adjust automatically.",
   };
   const times = checkpoints(seconds);
   return (
@@ -191,7 +198,10 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
         )}
         <Row>
           <T size={13} color={c.sub}>
-            PB {clock(stats.best)} · {count(runs.length, "attempt")}
+            PB {clock(stats.best)} ·{" "}
+            {goal < stats.best
+              ? duration(stats.best - goal) + " to gain"
+              : count(runs.length, "attempt")}
           </T>
           <T color={c.sub} size={13}>
             {!saved
@@ -199,7 +209,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
                 ? "Starts at PB"
                 : "Suggested"
               : targets.status === "saved"
-                ? "Saved on device"
+                ? "Saved"
                 : targets.status === "saving"
                   ? "Saving…"
                   : "Unsaved"}
@@ -227,7 +237,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
         <T color={notice ? c.warning : c.sub} size={13}>
           {notice ||
             (parts.length === 1
-              ? "One split covers this course. Tap to edit the finish."
+              ? "Tap to change the finish."
               : explanation[strategy])}
         </T>
         {!!restoreCustom && (
@@ -266,13 +276,13 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
           return (
             <Button
               key={i}
-              label={`Edit ${splitName(i, parts[i])}, ${clock(s)}, ${pinned ? "fixed" : "auto"}, checkpoint ${clock(elapsed)}, best ${best === undefined ? "unknown" : clock(best)}`}
+              label={`Edit ${splitName(i, parts[i])}, ${clock(s)}, ${pinned ? "locked" : "auto"}, checkpoint ${clock(elapsed)}, best ${best === undefined ? "unknown" : clock(best)}`}
               press={() => edit(seconds.length === 1 ? -1 : i)}
               style={{
                 borderTopWidth: 1,
                 borderColor: c.line,
                 flexDirection: "row",
-                minHeight: 49,
+                minHeight: 46,
               }}
             >
               <View style={{ flex: 1 }}>
@@ -286,18 +296,9 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
                     <Pencil size={11} color={c.sub} />
                   )}
                 </Row>
-                {(strategy === "custom" || partial) && (
-                  <T size={11} color={pinned ? c.you : c.sub}>
-                    {pinned ? "Fixed" : "Auto"}
-                  </T>
-                )}
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
-                <T
-                  display
-                  size={18}
-                  color={best !== undefined && best > s ? c.warning : c.you}
-                >
+                <T display size={18} color={c.you}>
                   {clock((s * 1000) / parts[i])}
                 </T>
                 {partial && <T size={12}>{clock(s)} split</T>}
@@ -316,17 +317,12 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
             </Button>
           );
         })}
-        <Assessment
-          history={history}
-          seconds={seconds}
-          plan={plan}
-          best={stats.best}
-        />
+        <Assessment history={history} seconds={seconds} plan={plan} />
         {(undo || canRelease) && (
           <Row style={{ justifyContent: "flex-end", gap: 6 }}>
             {canRelease && (
               <Action
-                label="Release all"
+                label="Unlock all"
                 kind="plain"
                 press={() =>
                   save({
@@ -354,30 +350,41 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
         )}
       </Card>
       <View style={{ gap: 8 }}>
-        <T display size={18}>
-          Replay against target
-        </T>
-        <Button
-          label="Choose saved attempt"
-          press={() => choose(!choosing)}
-          style={{
-            flexDirection: "row",
-            gap: 8,
-            backgroundColor: c.panel,
-            borderRadius: 16,
-            paddingHorizontal: 14,
-            minHeight: 50,
-          }}
-        >
-          <T style={{ flex: 1 }}>
-            {attempt === stats.latest ? "Latest · " : ""}
-            {date(attempt)}
-          </T>
-          <T display size={17}>
-            {clock(attempt.duration)}
-          </T>
-          <ChevronDown color={c.sub} size={18} />
-        </Button>
+        <Row style={{ gap: 10 }}>
+          <Button
+            label="Choose saved attempt"
+            press={() => choose(!choosing)}
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              backgroundColor: c.panel,
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              flex: 1,
+              minHeight: 52,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <T size={13} color={c.sub} fit>
+                {date(attempt)}
+              </T>
+              <T display size={16} fit>
+                {attempt === stats.latest ? "Latest · " : ""}
+                {clock(attempt.duration)}
+              </T>
+            </View>
+            <ChevronDown color={c.sub} size={18} />
+          </Button>
+          <Action
+            label={"Replay vs " + clock(goal) + " target"}
+            kind="primary"
+            text="Replay"
+            icon={Play}
+            press={() => {
+              start(attempt, targetGhost(attempt, { distance, seconds }));
+            }}
+          />
+        </Row>
         {choosing &&
           runs.map((r) => (
             <Action
@@ -389,14 +396,6 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
               }}
             />
           ))}
-        <Action
-          label={"Replay vs " + clock(goal) + " target"}
-          kind="primary"
-          icon={Play}
-          press={() => {
-            start(attempt, targetGhost(attempt, { distance, seconds }));
-          }}
-        />
       </View>
       {editing !== undefined && (
         <TimeEditor

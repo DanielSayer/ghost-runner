@@ -1,8 +1,10 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { clock } from "../engine/race";
 import { duration } from "../engine/analysis";
 import { count } from "../library/runLabel";
-import { T, useTheme } from "../ui/theme";
+import { Row, T, useTheme } from "../ui/theme";
 import { evidence, Plan } from "./plan";
 import { splitName } from "./TimeEditor";
 
@@ -10,14 +12,13 @@ export function Assessment({
   history,
   seconds,
   plan,
-  best,
 }: {
   history?: ReturnType<typeof evidence>;
   seconds: number[];
   plan: Plan;
-  best: number;
 }) {
   const c = useTheme();
+  const [open, setOpen] = useState(false);
   if (!history) return <T>Checking past splits…</T>;
   const { sections } = history;
   const last = sections.length - 1;
@@ -31,45 +32,71 @@ export function Assessment({
   const hardest = extra.indexOf(Math.max(...extra));
   const faster = extra.filter((v) => v > 0).length;
   const extreme = seconds.findIndex((s, i) => s < sections[i].metres * 0.12);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const focus = extra[last] > 0 ? last : hardest;
+  const where =
+    focus === last ? label : splitName(focus, sections[focus].metres);
+  const summary =
+    extreme >= 0
+      ? `Check ${splitName(extreme, sections[extreme].metres)} · faster than 2:00/km`
+      : faster
+        ? `${where} · ${duration(extra[focus])} faster than your best`
+        : finish.best === undefined
+          ? "No reliable finish split yet"
+          : `${label} on pace in ${beat} of ${count(finish.times.length, "run")}`;
   return (
-    <View style={{ gap: 5, paddingVertical: 7 }}>
-      {extreme >= 0 && (
-        <T color={c.warning} weight="bold">
-          {splitName(extreme, sections[extreme].metres)} requires a pace faster
-          than 2:00/km. Check your splits.
-        </T>
+    <View style={{ borderTopWidth: 1, borderColor: c.line }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityHint="Compare the plan with your past runs"
+        onPress={() => setOpen(!open)}
+      >
+        <Row style={{ minHeight: 48, gap: 8 }}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <T weight="semi" color={extreme >= 0 ? c.warning : c.ink}>
+              {summary}
+            </T>
+            {history.count < 3 && (
+              <T size={12} color={c.sub}>
+                Limited history · {count(history.count, "complete run")}
+              </T>
+            )}
+          </View>
+          <Chevron size={18} color={c.sub} />
+        </Row>
+      </Pressable>
+      {open && (
+        <View style={{ gap: 6, paddingBottom: 10 }}>
+          {faster > 0 && (
+            <T>
+              {faster} of {count(sections.length, "split")} would set{" "}
+              {faster === 1 ? "a new best" : "new bests"}.
+            </T>
+          )}
+          {extra[hardest] > 0 && hardest !== focus && (
+            <T>
+              {splitName(hardest, sections[hardest].metres)} needs the biggest
+              gain · {duration(extra[hardest])}
+            </T>
+          )}
+          {finish.best !== undefined ? (
+            <T>
+              Best {label.toLowerCase()} · {clock(finish.best)}
+              {finish.bestStart ? " after " + clock(finish.bestStart) : ""}
+            </T>
+          ) : (
+            faster > 0 && <T>No reliable finish split yet.</T>
+          )}
+          <T size={13} color={c.sub}>
+            {history.count >= 3
+              ? count(history.count, "complete run") + " · "
+              : ""}
+            GPS scaled to {plan.distance / 1000} km. Best splits can come from
+            different runs.
+          </T>
+        </View>
       )}
-      {(best > plan.goal || faster > 0) && (
-        <T weight="semi" color={c.warning}>
-          {best > plan.goal
-            ? duration(best - plan.goal) + " faster than PB. "
-            : ""}
-          {faster > 0
-            ? count(faster, "split") +
-              (faster === 1 ? " needs" : " need") +
-              " a new best."
-            : ""}
-          {faster > 0 && hardest !== last
-            ? " " +
-              splitName(hardest, sections[hardest].metres) +
-              " is " +
-              duration(extra[hardest]) +
-              " under your best."
-            : ""}
-        </T>
-      )}
-      <T color={extra[last] > 0 ? c.warning : c.ink} weight="semi">
-        {finish.best === undefined
-          ? "No reliable finish split yet."
-          : extra[last] > 0
-            ? `${label} needs ${clock(seconds[last])} (${duration(extra[last])} faster). Your best was ${clock(finish.best)}${finish.bestStart ? " after " + clock(finish.bestStart) : ""}.`
-            : `You’ve run the ${label.toLowerCase()} in ${clock(seconds[last])} or faster ${beat} of ${finish.times.length} times.`}
-      </T>
-      <T size={12} color={c.sub}>
-        {history.count < 3 ? "Limited history. " : ""}
-        {count(history.count, "complete run")} · GPS scaled to{" "}
-        {plan.distance / 1000} km. Best splits can come from different runs.
-      </T>
     </View>
   );
 }

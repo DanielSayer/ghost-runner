@@ -73,8 +73,8 @@ export function TimeEditor({
         : !free.length
           ? useSum
             ? `These splits add up to ${clock(combined)}, outside the ${clock(plan.goal)} goal.`
-            : "All splits are fixed. Choose which times to keep."
-          : "Too little time left. Shorten a fixed split or increase the goal.";
+            : "All splits are locked."
+          : "Unlock a split or allow more time.";
   const replace =
     !goal &&
     plan.strategy !== "custom" &&
@@ -139,33 +139,23 @@ export function TimeEditor({
                 <T color={c.warning}>{invalid}</T>
               ) : (
                 <>
-                  <T weight="semi">
-                    {goal
-                      ? clock(value) + " finish"
-                      : "Fix this split at " +
-                        clock(value) +
-                        " · " +
-                        clock(plan.goal) +
-                        " finish"}
-                  </T>
-                  {!goal && best?.[index] !== undefined && (
-                    <T
-                      color={best[index] > value ? c.warning : c.sub}
-                      size={13}
-                    >
-                      Your best here is {clock(best[index])}
-                      {value < best[index]
-                        ? " · " + (best[index] - value) + "s faster needed"
-                        : ""}
+                  <Row>
+                    <T weight="semi">
+                      {goal ? "New splits" : "Finish " + clock(plan.goal)}
                     </T>
-                  )}
+                    {!goal && best?.[index] !== undefined && (
+                      <T size={13} color={c.sub}>
+                        Best {clock(best[index])}
+                      </T>
+                    )}
+                  </Row>
                   {changed.slice(0, 5).map((i) => {
                     const prior = best?.[i];
                     const delta = prior === undefined ? 0 : prior - after[i];
                     return (
                       <Row key={i}>
                         <T size={13}>{splitName(i, metres[i])}</T>
-                        <T size={13} color={delta > 0 ? c.warning : c.sub}>
+                        <T size={13} color={c.sub}>
                           {clock(before[i])} → {clock(after[i])}
                           {delta > 0 ? " · " + delta + "s under best" : ""}
                         </T>
@@ -177,7 +167,7 @@ export function TimeEditor({
                   )}
                   {!changed.length && (
                     <T size={13} color={c.sub}>
-                      Other splits stay the same.
+                      No other changes.
                     </T>
                   )}
                   {extreme >= 0 && (
@@ -241,7 +231,7 @@ export function TimeEditor({
                   ? "Set target"
                   : replace
                     ? "Replace custom plan"
-                    : "Fix split"
+                    : "Lock split"
               }
               press={() => apply(next)}
             />
@@ -252,11 +242,11 @@ export function TimeEditor({
               />
             )}
             {!goal && !replace && after && index < before.length - 1 && (
-              <Action label="Fix & next" press={() => apply(next, true)} />
+              <Action label="Lock & next" press={() => apply(next, true)} />
             )}
             {pinned && (
               <Action
-                label="Release split to auto"
+                label="Unlock split"
                 kind="plain"
                 press={() => apply(reset)}
               />
@@ -274,7 +264,7 @@ export function TimeEditor({
             )}
             {goal && !after && value > 0 && seconds < 60 && allocate(reset) && (
               <Action
-                label="Clear fixed splits and use even pace"
+                label="Unlock all and use even pace"
                 kind="plain"
                 press={() => apply(reset)}
               />
