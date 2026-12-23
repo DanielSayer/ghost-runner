@@ -120,12 +120,19 @@ export function statistics(runs: Run[]) {
 
 const splitCache = new WeakMap<
   Run,
-  WeakMap<Run, ReturnType<typeof alignedSplits>>
+  WeakMap<Run, ReturnType<typeof alignedTiming>>
 >();
-function alignedSplits(reference: Run, run: Run) {
+function alignedTiming(reference: Run, run: Run) {
   const alignment = reference === run ? undefined : compare(reference, run);
-  if (alignment && !alignment.matches) return [];
-  return analyse(reference, () => 0).splits.map((s) => {
+  if (alignment && !alignment.matches)
+    return { splits: [], halfway: undefined };
+  const middle = reference.distance / 2;
+  const halfway = sample(
+    run,
+    "d",
+    alignment?.ghostDistance(middle) ?? middle,
+  ).t;
+  const splits = analyse(reference, () => 0).splits.map((s) => {
     const from = alignment ? alignment.ghostDistance(s.from) : s.from;
     const to = alignment ? alignment.ghostDistance(s.to) : s.to;
     const start = sample(run, "d", from).t,
@@ -164,11 +171,15 @@ function alignedSplits(reference: Run, run: Run) {
       gap,
     };
   });
+  return { splits, halfway };
 }
 export function recordedSplits(reference: Run, run: Run) {
+  return recordedTiming(reference, run).splits;
+}
+export function recordedTiming(reference: Run, run: Run) {
   let row = splitCache.get(reference);
   if (!row) splitCache.set(reference, (row = new WeakMap()));
   let result = row.get(run);
-  if (!result) row.set(run, (result = alignedSplits(reference, run)));
+  if (!result) row.set(run, (result = alignedTiming(reference, run)));
   return result;
 }
