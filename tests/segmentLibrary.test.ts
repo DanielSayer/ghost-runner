@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { track } from "../src/engine/race";
+import {
+  decodeSegments,
+  definition,
+  windows,
+  best,
+  duration,
+} from "../src/segments/model";
+
+const run = track(
+  "Test",
+  [0, 1, 2, 3].map((i) => ({ lat: i * 0.002, lon: 0, t: i * 40 })),
+);
+test("segment records contain no track and retain boundaries on rename", () => {
+  const span = { from: 100, to: 600 };
+  const segment = definition(run, span, "  Hill ");
+  assert.equal(segment.name, "Hill");
+  assert.equal(
+    segment.sourceId,
+    definition({ ...run, name: "New" }, span, "Other").sourceId,
+  );
+  const raw = JSON.stringify([segment]);
+  assert.equal(raw.includes("points"), false);
+  assert.deepEqual(decodeSegments(raw), [segment]);
+  for (const value of [[segment, segment], [{}], [{ ...segment, to: 8 }], null])
+    assert.throws(() => decodeSegments(JSON.stringify(value)));
+});
+test("sliding sequences retain stops, exclude gaps from bests and never jump between runs or detached laps", () => {
+  const laps = Array.from({ length: 5 }, (_, i) => ({
+    source: run,
+    start: 105 * i,
+    end: 105 * i + 100,
+    from: i * 400,
+    to: (i + 1) * 400,
+    uncertain: i === 1,
+  }));
+  const all = [
+    ...laps,
+    { ...laps[0], from: 2100, to: 2500 },
+    { ...laps[0], source: { ...run }, from: 2500, to: 2900 },
+  ];
+  const pairs = windows(all, 2);
+  assert.deepEqual(
+    pairs.map((e) => e.number),
+    [1, 2, 3, 4],
+  );
+  assert.equal(duration(pairs[0]), 205);
+  assert.equal(best(pairs), pairs[2]);
+  assert.equal(windows(all, 5).length, 1);
+  assert.equal(windows(all, 6).length, 0);
+});
