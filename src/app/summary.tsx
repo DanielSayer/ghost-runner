@@ -1,4 +1,5 @@
 import { CourseResult } from "../summary/CourseResultPanel";
+import { ActivitySegments } from "../segments/ActivitySegments";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
@@ -153,6 +154,7 @@ export default function ActivitySummary() {
           </Row>
 
           <CourseResult run={run} />
+          <ActivitySegments run={run} />
           {run.warning && <T color={c.warning}>{run.warning}</T>}
           <View style={{ gap: 10 }}>
             <T display size={20}>

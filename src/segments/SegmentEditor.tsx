@@ -485,7 +485,15 @@ function Boundary({
   );
 }
 
-function Preview({ run, span, focus }: { run: Run; span: Span; focus?: Span }) {
+export function Preview({
+  run,
+  span,
+  focus,
+}: {
+  run: Run;
+  span: Span;
+  focus?: Span;
+}) {
   const c = useTheme();
   const from = focus?.from,
     to = focus?.to;

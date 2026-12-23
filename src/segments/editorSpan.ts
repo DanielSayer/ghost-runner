@@ -5,7 +5,7 @@ export type Draft = { from: string; to: string };
 export const minimumSpan = 100;
 
 export const usable = (run: Run) =>
-  !run.composite && !run.target && run.distance >= minimumSpan;
+  !run.composite && !run.target && !run.effort && run.distance >= minimumSpan;
 
 const lastStart = (distance: number) => Math.floor(distance - minimumSpan);
 
@@ -63,7 +63,9 @@ const km = (metres: number) => String(Number((metres / 1000).toFixed(2)));
 export const spanName = ({ from, to }: Span) => `${km(from)}–${km(to)} km`;
 
 export function spanSummary(run: Run, { from, to }: Span) {
-  const time = sample(run, "d", to).t - sample(run, "d", from).t;
+  const time =
+    (to >= run.distance ? run.points.at(-1)!.t : sample(run, "d", to).t) -
+    (from <= 0 ? run.points[0].t : sample(run, "d", from).t);
   const metres = to - from;
   return {
     length: Math.round(metres) + " m",

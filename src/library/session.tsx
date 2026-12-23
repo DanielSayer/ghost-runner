@@ -9,6 +9,7 @@ import {
   ReactNode,
 } from "react";
 import { useTargets } from "../target/useTargets";
+import { useSegments } from "../segments/useSegments";
 import { hasDocuments } from "../imports/incoming";
 import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
@@ -43,6 +44,7 @@ function useLibrary() {
     [importProgress, showProgress] = useState(""),
     [unsaved, warn] = useState(false);
   const updating = useRef(false);
+  const segments = useSegments(runs);
   const elapsed = useRef(0),
     lastWrite = useRef(0);
   const groups = useMemo(
@@ -179,6 +181,7 @@ function useLibrary() {
   }
 
   return {
+    segments,
     groups,
     importProgress,
     showProgress,

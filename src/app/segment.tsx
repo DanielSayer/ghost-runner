@@ -1,0 +1,170 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { ScrollView, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useSession } from "../library/session";
+import {
+  Action,
+  Card,
+  Loading,
+  Row,
+  Segmented,
+  T,
+  useTheme,
+} from "../ui/theme";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
+import { metres, segmentKey, Route } from "../segments/model";
+import { Preview } from "../segments/SegmentEditor";
+import { EffortRace } from "../segments/EffortRace";
+import { SegmentInsights } from "../segments/SegmentInsights";
+import { count } from "../library/runLabel";
+
+function Manage({
+  route,
+  saved,
+  close,
+}: {
+  route: Route;
+  saved: boolean;
+  close: () => void;
+}) {
+  const { segments } = useSession();
+  const c = useTheme();
+  const [name, rename] = useState(route.name);
+  const [failed, fail] = useState(false);
+  const [confirm, ask] = useState(false);
+  async function change(remove = false) {
+    if (
+      !(await segments.write(
+        { ...route, name: remove ? route.name : name },
+        remove,
+      ))
+    ) {
+      fail(true);
+      return;
+    }
+    if (remove) router.back();
+    else close();
+  }
+  return (
+    <Card style={{ gap: 12 }}>
+      {confirm ? (
+        <T>
+          Remove this saved segment? Runs stay in your library. A repeated route
+          may still appear under Discovered.
+        </T>
+      ) : (
+        <>
+          <T weight="semi">Segment name</T>
+          <TextInput
+            value={name}
+            accessibilityLabel="Segment name"
+            onChangeText={rename}
+            maxLength={60}
+            selectTextOnFocus
+            style={{
+              fontFamily: c.body,
+              fontSize: 16,
+              padding: 12,
+              minHeight: 48,
+              borderRadius: 12,
+              backgroundColor: c.bg,
+              color: c.ink,
+            }}
+          />
+          {saved && (
+            <Action
+              label="Remove segment"
+              kind="plain"
+              disabled={segments.writing}
+              press={() => ask(true)}
+            />
+          )}
+        </>
+      )}
+      {failed && <T color={c.warning}>Couldn’t save changes. Try again.</T>}
+      <Row>
+        <Action label="Cancel" disabled={segments.writing} press={close} />
+        <Action
+          label={confirm ? "Confirm removal" : "Save name"}
+          kind={confirm ? "danger" : "primary"}
+          disabled={segments.writing || (!confirm && !name.trim())}
+          press={() => void change(confirm)}
+        />
+      </Row>
+    </Card>
+  );
+}
+export default function SegmentDetail() {
+  const { segments, busy } = useSession();
+  const { results, current, focus } = segments;
+  const layout = useScreenLayout();
+  const [tab, change] = useState("efforts");
+  const [editing, manage] = useState(false);
+  const [map, show] = useState(false);
+  const result = results?.find((r) => segmentKey(r.route) === current);
+  const saved = !!segments.saved?.some((s) => segmentKey(s) === current);
+  if (!result && (!results || busy) && !segments.error) return <Loading />;
+  if (!result)
+    return (
+      <SafeAreaView style={layout}>
+        <ScreenHeader title="Segment unavailable" />
+      </SafeAreaView>
+    );
+  const { route, efforts } = result;
+  const subtitle = [
+    metres(route.to - route.from),
+    count(efforts.length, "effort"),
+    count(new Set(efforts.map((e) => e.source)).size, "run"),
+  ].join(" · ");
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ ...layout, gap: 14 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <ScreenHeader
+          title={route.name}
+          subtitle={subtitle}
+          action={
+            !editing && (
+              <Action
+                label={saved ? "Manage segment" : "Save segment"}
+                text={saved ? "Manage" : "Save"}
+                press={() => manage(true)}
+              />
+            )
+          }
+        />
+        {editing && (
+          <Manage route={route} saved={saved} close={() => manage(false)} />
+        )}
+        <View style={{ gap: 4 }}>
+          <Preview
+            run={route.source}
+            span={route}
+            focus={map ? undefined : route}
+          />
+          <Action
+            kind="plain"
+            label={map ? "Zoom to segment" : "Show whole route"}
+            press={() => show(!map)}
+          />
+        </View>
+        <Segmented
+          role="tab"
+          value={tab}
+          change={change}
+          options={[
+            { value: "efforts", text: "Efforts" },
+            { value: "insights", text: "Insights" },
+          ]}
+        />
+        <View style={{ display: tab === "efforts" ? "flex" : "none" }}>
+          <EffortRace result={result} focus={focus} />
+        </View>
+        {tab === "insights" && <SegmentInsights efforts={efforts} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
