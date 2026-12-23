@@ -65,9 +65,11 @@ The analysis module derives highlights from the same course alignment as the rep
 
 ## Theme contract
 
-src/ui/theme.tsx provides the default night palette, typography, radius, text, row and pressable primitives. Use useTheme() in screens and SVG graphics. Use you and ghost for identity and pair colour with text labels. Use onAccent on bright controls. Inter is the reading face and Barlow Condensed ExtraBold Italic is the display face. Both ship locally.
+src/ui/theme.tsx provides typography, buttons, cards, segmented controls, text, row and pressable primitives. Use useTheme() in screens and SVG graphics. Use you and ghost for identity and pair colour with text labels. Use onAccent on bright controls. Figtree is the only typeface and ships locally in three weights: Medium for reading, SemiBold for labels and buttons, Bold for headings and times. Pass display to T for headings and times, which also fixes digit widths. Use Action for text buttons, IconButton for round ones and Card for surfaces so spacing and corners stay the same everywhere.
 
-The Runs and Settings tabs share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Night is the fallback. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
+The ghost mark lives in src/brand/mark.json. The app header, race films and app icons all draw that path. After changing it or the first palette, run npx tsx scripts/brandIcons.ts and make a new native build. Icons do not update over Metro.
+
+The Runs and Settings tabs share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
 
 ### Native back transitions
 
