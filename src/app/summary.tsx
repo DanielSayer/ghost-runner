@@ -1,3 +1,4 @@
+import { CourseResult } from "../summary/CourseResultPanel";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
@@ -151,6 +152,7 @@ export default function ActivitySummary() {
             <Metric label="Pace /km" value={clock(data.pace)} />
           </Row>
 
+          <CourseResult run={run} />
           {run.warning && <T color={c.warning}>{run.warning}</T>}
           <View style={{ gap: 10 }}>
             <T display size={20}>
