@@ -14,6 +14,9 @@ export function useTargets() {
   const [status, setStatus] = useState<
     "loading" | "unavailable" | "saving" | "failed" | "saved"
   >("loading");
+  const [retry, reload] = useState(0);
+  const [invalid, flag] = useState<string[]>([]);
+  const [past, record] = useState<Record<string, Plan[]>>({});
   const latest = useRef(plans);
   useEffect(() => {
     let active = true;
@@ -21,14 +24,15 @@ export function useTargets() {
       .then((raw) => {
         if (!active) return;
         const values = JSON.parse(raw ?? "{}");
-        if (
-          !values ||
-          typeof values !== "object" ||
-          Array.isArray(values) ||
-          !Object.values<Plan>(values).every(validPlan)
-        )
+        if (!values || typeof values !== "object" || Array.isArray(values))
           throw Error("Invalid targets");
-        setPlans((latest.current = values));
+        const entries = Object.entries<Plan>(values);
+        flag(entries.filter(([, p]) => !validPlan(p)).map(([id]) => id));
+        setPlans(
+          (latest.current = Object.fromEntries(
+            entries.filter(([, p]) => validPlan(p)),
+          )),
+        );
         setStatus("saved");
       })
       .catch(() => {
@@ -37,9 +41,15 @@ export function useTargets() {
     return () => {
       active = false;
     };
-  }, []);
-  function save(id: string, plan: Plan) {
+  }, [retry]);
+  function save(id: string, plan: Plan, previous?: Plan) {
     if (status === "loading" || status === "unavailable") return;
+    if (previous && JSON.stringify(previous) !== JSON.stringify(plan))
+      record((old) => ({
+        ...old,
+        [id]: [previous, ...(old[id] ?? [])].slice(0, 10),
+      }));
+    flag((ids) => ids.filter((k) => k !== id));
     const next = { ...latest.current, [id]: plan };
     latest.current = next;
     setPlans(next);
@@ -53,5 +63,22 @@ export function useTargets() {
       },
     );
   }
-  return { plans, status, save };
+  function undo(id: string) {
+    const [plan, ...rest] = past[id] ?? [];
+    if (!plan) return;
+    record((old) => ({ ...old, [id]: rest }));
+    save(id, plan);
+  }
+  return {
+    plans,
+    status,
+    save,
+    past,
+    undo,
+    invalid,
+    retry: () => {
+      setStatus("loading");
+      reload((i) => i + 1);
+    },
+  };
 }

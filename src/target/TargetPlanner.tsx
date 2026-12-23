@@ -12,6 +12,7 @@ import {
   allocate,
   checkpoints,
   defaultPlan,
+  distances,
   evidence,
   lengths,
   pattern,
@@ -19,6 +20,7 @@ import {
   Strategy,
   targetGhost,
 } from "./plan";
+import { Assessment } from "./Assessment";
 import { TimeEditor, splitName } from "./TimeEditor";
 
 export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
@@ -41,37 +43,42 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
   const [selected, select] = useState<Run>();
   const [choosing, choose] = useState(false);
   const [notice, say] = useState("");
-  const [undo, remember] = useState<Plan>();
+  const [distanceOpen, toggleDistance] = useState(false);
+  const undo = targets.past[id]?.length > 0;
+  const { gps, suggested } = distances(runs);
+  const choices = [...new Set([gps, suggested, distance])];
   const attempt = selected && runs.includes(selected) ? selected : stats.latest;
   if (targets.status === "loading") return <T>Loading target…</T>;
   if (targets.status === "unavailable")
     return (
-      <T color={c.warning}>
-        Couldn’t read saved plans. Reopen the app to try again.
-      </T>
+      <Action label="Couldn’t read plans. Tap to retry" press={targets.retry} />
     );
   const parts = lengths(distance);
   const seconds = allocate(plan)!;
   const fixed = pattern(plan).fixed;
-  const last = seconds.length - 1;
-  const final = history?.sections[last];
-  const beat =
-    final?.times.filter((t) => Math.round(t) <= seconds[last]).length ?? 0;
-  const stretch = final?.best !== undefined && final.best > seconds[last];
-  const extreme = seconds.findIndex((s, i) => s < parts[i] * 0.12);
-  function save(p: Plan) {
+  const canRelease = fixed.some((v) => v !== null);
+  const stale =
+    strategy === "course" &&
+    history &&
+    (history.count !== plan.courseCount ||
+      JSON.stringify(history.weights) !== JSON.stringify(plan.course));
+  function save(p: Plan, advance = false) {
     if (!allocate(p)) {
       say(
         "The fixed splits don’t fit this goal. Increase your finish time first.",
       );
       return;
     }
-    remember(plan);
-    targets.save(id, p);
-    edit(undefined);
+    targets.save(id, p, plan);
+    edit(advance && editing !== undefined ? editing + 1 : undefined);
+    toggleDistance(false);
     say("");
   }
   function change(s: Strategy) {
+    if (s === strategy && !stale) {
+      say("");
+      return;
+    }
     if (s === "course" && !history?.weights) {
       say(
         history
@@ -85,14 +92,22 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       return;
     }
     const next = { ...plan, strategy: s };
-    if (s === "course") next.course = history?.weights;
-    if (s === "custom" && !next.custom) next.custom = pattern(plan);
+    if (s === "course") {
+      next.course = history?.weights;
+      next.courseCount = history?.count;
+    }
+    if (s === "custom" && !next.custom?.fixed.some((v) => v !== null))
+      next.custom = pattern(plan);
     save(next);
   }
   const explanation = {
     even: "Hold the same pace. Tap a split to customise.",
     negative: "Start easier and get faster each kilometre.",
-    course: "Based on your typical pacing across complete runs.",
+    course:
+      "Matches your pacing from " +
+      ((plan.courseCount ?? 0) < 3 ? "only " : "") +
+      count(plan.courseCount ?? 0, "complete run") +
+      ".",
     custom: "Tap a split to fix it. Auto splits share the remaining time.",
   };
   const times = checkpoints(seconds);
@@ -115,22 +130,59 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
               <Pencil size={16} color={c.you} />
             </Row>
           </Button>
-          <View style={{ alignItems: "flex-end" }}>
+          <Button
+            label="Plan distance"
+            press={() => toggleDistance(!distanceOpen)}
+            style={{ alignItems: "flex-end" }}
+          >
             <T color={c.sub} size={13}>
-              {distance / 1000} km plan
+              {distance / 1000} km plan ▾
             </T>
             <T display size={23}>
               {clock((goal * 1000) / distance)}/km
             </T>
-          </View>
+          </Button>
         </Row>
+        {distanceOpen && (
+          <View style={{ gap: 6 }}>
+            <T size={13} color={c.sub}>
+              Median GPS distance {gps / 1000} km. Splits use the same fraction
+              of each run.
+            </T>
+            {choices.length > 1 && (
+              <>
+                <T size={13}>Changing distance resets splits to even pace.</T>
+                <Row style={{ gap: 6 }}>
+                  {choices.map((m) => (
+                    <Action
+                      key={m}
+                      label={m / 1000 + " km"}
+                      style={{ flex: 1 }}
+                      disabled={m === distance}
+                      press={() =>
+                        save({ goal, distance: m, strategy: "even" })
+                      }
+                    />
+                  ))}
+                </Row>
+              </>
+            )}
+          </View>
+        )}
+        {targets.invalid.includes(id) && (
+          <T color={c.warning}>
+            This saved target was unreadable. Set a finish to replace it.
+          </T>
+        )}
         <Row>
           <T size={13} color={c.sub}>
             PB {clock(stats.best)} · {count(runs.length, "attempt")}
           </T>
           <T color={c.sub} size={13}>
             {!saved
-              ? "Starts at PB"
+              ? goal === stats.best
+                ? "Starts at PB"
+                : "Suggested"
               : targets.status === "saved"
                 ? "Saved on device"
                 : targets.status === "saving"
@@ -160,10 +212,17 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
         <T color={notice ? c.warning : c.sub} size={13}>
           {notice || explanation[strategy]}
         </T>
+        {stale && (
+          <T color={c.sub} size={13}>
+            {history.weights
+              ? "History changed. Tap Course to update."
+              : "Saved pacing · no complete attempts left."}
+          </T>
+        )}
       </View>
       <Card style={{ paddingVertical: 10, gap: 4 }}>
         <Row style={{ minHeight: 26 }}>
-          {["Split", "Pace /km", "At", "Best split"].map((title, i) => (
+          {["Split", "Pace /km", "Elapsed", "Best split"].map((title, i) => (
             <T
               key={title}
               size={12}
@@ -210,7 +269,11 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
                 )}
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
-                <T display size={18} color={c.you}>
+                <T
+                  display
+                  size={18}
+                  color={best !== undefined && best > s ? c.warning : c.you}
+                >
                   {clock((s * 1000) / parts[i])}
                 </T>
                 {partial && <T size={12}>{clock(s)} split</T>}
@@ -221,7 +284,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
               <T
                 display
                 size={15}
-                color={best !== undefined && best > s ? c.warning : c.sub}
+                color={c.sub}
                 style={{ flex: 1, textAlign: "right" }}
               >
                 {best === undefined ? "—" : clock(best)}
@@ -229,48 +292,40 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
             </Button>
           );
         })}
-        <View style={{ gap: 4, paddingVertical: 7 }}>
-          {extreme >= 0 && (
-            <T color={c.warning} weight="bold">
-              {splitName(extreme, parts[extreme])} requires a pace faster than
-              2:00/km. Check your splits.
-            </T>
-          )}
-          <T color={stretch ? c.warning : c.ink} weight="semi">
-            {!history
-              ? "Checking past splits…"
-              : final?.best === undefined
-                ? "No reliable finish split yet."
-                : stretch
-                  ? `Last ${parts[last] === 1000 ? "km" : parts[last] + " m"} needs ${clock(seconds[last])} · ${final.best - seconds[last]}s faster than your best.`
-                  : `You ran the last ${parts[last] === 1000 ? "km" : parts[last] + " m"} in ${clock(seconds[last])} or faster in ${beat} of ${final.times.length} attempts.`}
-          </T>
-          {history && (
-            <T size={12} color={c.sub}>
-              {history.count < 3 ? "Limited history. " : ""}
-              {count(history.count, "complete run")} · GPS scaled to{" "}
-              {distance / 1000} km. Best splits can come from different runs.
-            </T>
-          )}
-        </View>
-        {undo && (
+        <Assessment
+          history={history}
+          seconds={seconds}
+          plan={plan}
+          best={stats.best}
+        />
+        {(undo || canRelease) && (
           <Row style={{ justifyContent: "flex-end", gap: 6 }}>
-            {strategy === "custom" && fixed.some((v) => v !== null) && (
+            {canRelease && (
               <Action
                 label="Release all"
                 kind="plain"
-                press={() => save({ ...plan, custom: undefined })}
+                press={() =>
+                  save({
+                    ...plan,
+                    custom: {
+                      weights: pattern(plan).weights,
+                      fixed: fixed.map(() => null),
+                    },
+                  })
+                }
               />
             )}
-            <Action
-              label="Undo"
-              kind="plain"
-              press={() => {
-                targets.save(id, undo);
-                remember(undefined);
-                say("");
-              }}
-            />
+            {undo && (
+              <Action
+                label="Undo"
+                kind="plain"
+                press={() => {
+                  targets.undo(id);
+                  say("");
+                  toggleDistance(false);
+                }}
+              />
+            )}
           </Row>
         )}
       </Card>
@@ -315,7 +370,6 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
           kind="primary"
           icon={Play}
           press={() => {
-            if (!saved) save(plan);
             start(attempt, targetGhost(attempt, { distance, seconds }));
           }}
         />
@@ -323,6 +377,8 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       {editing !== undefined && (
         <TimeEditor
           plan={plan}
+          key={editing}
+          best={history?.sections.map((s) => s.best)}
           index={editing}
           close={() => edit(undefined)}
           apply={save}

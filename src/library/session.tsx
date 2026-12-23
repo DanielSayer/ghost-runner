@@ -88,6 +88,8 @@ function useLibrary() {
               router.navigate("/replay");
             } else if (!resume && value !== undefined) {
               persist();
+              if (value?.ghost === "target-v1")
+                say("Target replay unavailable. Choose another saved attempt.");
               if (value?.ghost === "theoretical-v2")
                 say(
                   "Saved runs changed. Choose a theoretical best replay again.",
@@ -153,6 +155,8 @@ function useLibrary() {
           const resumed = restore(next, bookmark(pair, elapsed.current));
           select(resumed?.pair);
           setInitialTime(resumed?.time ?? 0);
+          if (!resumed && pair[1].target)
+            say("Target replay unavailable. Choose another saved attempt.");
           if (!resumed && pair[1].composite)
             say("Saved runs changed. Choose a theoretical best replay again.");
           elapsed.current = resumed?.time ?? 0;

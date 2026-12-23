@@ -21,12 +21,14 @@ export function splitName(i: number, metres: number) {
 export function TimeEditor({
   plan,
   index,
+  best,
   apply,
   close,
 }: {
   plan: Plan;
   index: number;
-  apply: (next: Plan) => void;
+  best?: (number | undefined)[];
+  apply: (next: Plan, advance?: boolean) => void;
   close: () => void;
 }) {
   const c = useTheme();
@@ -35,6 +37,7 @@ export function TimeEditor({
   const initial = goal ? plan.goal : before[index];
   const metres = lengths(plan.distance);
   const [input, set] = useState<string>();
+  const [adjusted, mark] = useState(false);
   const raw = input ?? clock(initial).replace(":", "");
   const digits = raw.padStart(3, "0");
   const seconds = Number(digits.slice(-2));
@@ -43,6 +46,13 @@ export function TimeEditor({
   const after = seconds < 60 && value > 0 ? allocate(next) : undefined;
   const fixed = pattern(next).fixed;
   const free = fixed.flatMap((s, i) => (s === null ? [i] : []));
+  const combined = fixed.reduce<number>((a, v) => a + (v ?? 0), 0);
+  const useSum =
+    !goal &&
+    seconds < 60 &&
+    value > 0 &&
+    !free.length &&
+    combined !== plan.goal;
   const pinned = !goal && pattern(plan).fixed[index] !== null;
   const reset = goal
     ? { ...plan, goal: value, strategy: "even" as const, custom: undefined }
@@ -55,13 +65,16 @@ export function TimeEditor({
       : !value
         ? "Enter minutes and seconds."
         : !free.length
-          ? "All splits are fixed. Release a split to make room."
+          ? useSum
+            ? `These splits add up to ${clock(combined)}, outside the ${clock(plan.goal)} goal.`
+            : "All splits are fixed. Release one to change the goal."
           : "Too little time left. Shorten a fixed split or increase the goal.";
   const replace =
     !goal &&
     plan.strategy !== "custom" &&
     plan.custom?.fixed.some((s) => s !== null);
   function adjust(delta: number) {
+    mark(true);
     set(clock(Math.max(1, Math.min(value + delta, 599999))).replace(":", ""));
   }
   return (
@@ -115,7 +128,7 @@ export function TimeEditor({
                 press={() => adjust(5)}
               />
             </Row>
-            <View style={{ gap: 4, minHeight: 68, justifyContent: "center" }}>
+            <View style={{ gap: 4, minHeight: 112, justifyContent: "center" }}>
               {!after ? (
                 <T color={c.warning}>{invalid}</T>
               ) : (
@@ -129,24 +142,38 @@ export function TimeEditor({
                         clock(plan.goal) +
                         " finish"}
                   </T>
-                  <T color={c.sub} size={13}>
-                    {changed.length
-                      ? changed
-                          .slice(0, 5)
-                          .map(
-                            (i) =>
-                              splitName(i, metres[i]) +
-                              " " +
-                              clock(before[i]) +
-                              " → " +
-                              clock(after[i]),
-                          )
-                          .join("   ") +
-                        (changed.length > 5
-                          ? "   +" + (changed.length - 5) + " more"
-                          : "")
-                      : "Other splits stay the same."}
-                  </T>
+                  {!goal && best?.[index] !== undefined && (
+                    <T
+                      color={best[index] > value ? c.warning : c.sub}
+                      size={13}
+                    >
+                      Your best here is {clock(best[index])}
+                      {value < best[index]
+                        ? " · " + (best[index] - value) + "s faster needed"
+                        : ""}
+                    </T>
+                  )}
+                  {changed.slice(0, 5).map((i) => {
+                    const prior = best?.[i];
+                    const delta = prior === undefined ? 0 : prior - after[i];
+                    return (
+                      <Row key={i}>
+                        <T size={13}>{splitName(i, metres[i])}</T>
+                        <T size={13} color={delta > 0 ? c.warning : c.sub}>
+                          {clock(before[i])} → {clock(after[i])}
+                          {delta > 0 ? " · " + delta + "s under best" : ""}
+                        </T>
+                      </Row>
+                    );
+                  })}
+                  {changed.length > 5 && (
+                    <T size={13}>+{changed.length - 5} more auto splits</T>
+                  )}
+                  {!changed.length && (
+                    <T size={13} color={c.sub}>
+                      Other splits stay the same.
+                    </T>
+                  )}
                   {extreme >= 0 && (
                     <T color={c.warning}>
                       {splitName(extreme, metres[extreme])} would be faster than
@@ -172,15 +199,16 @@ export function TimeEditor({
                   <Button
                     key={k}
                     label={k}
-                    press={() =>
+                    press={() => {
+                      mark(false);
                       set(
                         k === "Delete"
                           ? raw.slice(0, -1)
                           : k === "Clear"
                             ? ""
-                            : ((input ?? "") + k).slice(0, 6),
-                      )
-                    }
+                            : ((adjusted ? "" : (input ?? "")) + k).slice(0, 6),
+                      );
+                    }}
                     style={{
                       flex: 1,
                       backgroundColor: c.line,
@@ -211,6 +239,15 @@ export function TimeEditor({
               }
               press={() => apply(next)}
             />
+            {useSum && (
+              <Action
+                label={"Use " + clock(combined) + " finish"}
+                press={() => apply({ ...next, goal: combined })}
+              />
+            )}
+            {!goal && !replace && after && index < before.length - 1 && (
+              <Action label="Fix & next" press={() => apply(next, true)} />
+            )}
             {pinned && (
               <Action
                 label="Release split to auto"
