@@ -10,6 +10,7 @@ import { useSession } from "../library/session";
 import { summarise, Split } from "../summary/summary";
 import { ManageRun } from "../library/ManageRun";
 import { ReplayMap } from "../maps/ReplayMap";
+import { WatchDetails } from "../summary/WatchDetails";
 import { HeartChart } from "../summary/HeartChart";
 import { Action, Card, Loading, Metric, Row, T, useTheme } from "../ui/theme";
 
@@ -116,7 +117,7 @@ export default function ActivitySummary() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled">
         <View style={{ ...layout, paddingBottom: 12 }}>
           <ScreenHeader
             title={runLabel(run)}
@@ -170,6 +171,9 @@ export default function ActivitySummary() {
                       value={String(Math.round(data.avgHr))}
                     />
                   )}
+                  {run.session?.minHr != null && (
+                    <Metric label="Min bpm" value={String(run.session.minHr)} />
+                  )}
                   {data.maxHr != null && (
                     <Metric
                       label="Max bpm"
@@ -186,6 +190,7 @@ export default function ActivitySummary() {
               <HeartChart run={run} />
             </Card>
           </View>
+          {run.session && <WatchDetails session={run.session} />}
         </View>
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}

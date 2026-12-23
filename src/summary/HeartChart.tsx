@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { ZoneSettings } from "./ZoneSettings";
+import { zoneTimes } from "./zoneTimes";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import Svg, { Path, Rect, Line } from "react-native-svg";
 import { clock, type Run } from "../engine/race";
@@ -11,7 +13,13 @@ function color(colors: string[], index: number, count: number) {
 export function HeartChart({ run }: { run: Run }) {
   const c = useTheme();
   const trace = useMemo(() => heartTrace(run), [run]);
-  const { seconds = [], boundaries } = run.session?.hrZones ?? {};
+  const [limits, setLimits] = useState<number[]>();
+  const recorded = run.session?.hrZones;
+  const zones = useMemo(
+    () => recorded ?? (limits ? zoneTimes(run, limits) : undefined),
+    [recorded, limits, run],
+  );
+  const { seconds = [], boundaries } = zones ?? {};
   const total = seconds.reduce((a, b) => a + b, 0);
   const bands =
     trace &&
@@ -116,6 +124,14 @@ export function HeartChart({ run }: { run: Run }) {
           </Row>
         </View>
       )}
+      {trace && !recorded && (
+        <ZoneSettings limits={limits} change={setLimits} />
+      )}
+      {trace && limits && !total && (
+        <T color={c.sub}>
+          Too few continuous samples to estimate time in zones.
+        </T>
+      )}
       {total > 0 && (
         <View style={{ marginTop: 8, gap: 10 }}>
           <Row>
@@ -123,7 +139,7 @@ export function HeartChart({ run }: { run: Run }) {
               Time in zones
             </T>
             <T color={c.sub} size={12}>
-              % of recorded time
+              {clock(total)} total
             </T>
           </Row>
           {seconds.map((time, i) => {
