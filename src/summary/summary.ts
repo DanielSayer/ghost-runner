@@ -14,7 +14,7 @@ export type Summary = {
 };
 
 const KM = 1000;
-const paceOf = (time: number, distance: number) =>
+export const paceOf = (time: number, distance: number) =>
   distance > 0 ? time / (distance / KM) : 0;
 
 /** Pace (s/km), heart rate (bpm) and GPS km splits; split times sum to run duration. */

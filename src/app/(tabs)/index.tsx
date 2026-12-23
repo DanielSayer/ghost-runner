@@ -1,9 +1,8 @@
-import { CourseResult } from "../../summary/CourseResultPanel";
 import { useScreenLayout } from "../../ui/ScreenHeader";
-import { router } from "expo-router";
-import { identity, importComparison } from "../../library/catalog";
+import { router, useFocusEffect } from "expo-router";
+import { importComparison } from "../../library/catalog";
 import { importSummary } from "../../imports/importFiles";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Run } from "../../engine/race";
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,7 +17,7 @@ import {
   useTheme,
 } from "../../ui/theme";
 import { Lockup, Mark } from "../../brand/Logo";
-import { count, date, runLabel } from "../../library/runLabel";
+import { count } from "../../library/runLabel";
 import { Terrain } from "../../maps/Course";
 import Svg from "react-native-svg";
 import { Activities } from "../../library/Activities";
@@ -43,17 +42,23 @@ export default function Runs() {
     retry,
   } = useSession();
   const comparison = importComparison(groups, outcomes);
-  const imported = new Set(
-    outcomes
-      .filter((o) => o.status === "Imported" || o.status === "Refreshed")
-      .map((o) => o.runId),
+  // Picker, provider and shared-file imports all return here. Show each
+  // batch once, even when coming back from a summary or replay.
+  const presented = useRef<typeof outcomes>([]);
+  useFocusEffect(
+    useCallback(() => {
+      if (presented.current === outcomes) return;
+      presented.current = outcomes;
+      showDetails(false);
+      if (
+        outcomes.some(
+          (o) => o.status === "Imported" || o.status === "Refreshed",
+        )
+      ) {
+        router.push("/results");
+      }
+    }, [outcomes]),
   );
-  const highlight = imported.size
-    ? groups
-        .flatMap((g) => (g.runs.length > 1 ? g.runs : []))
-        .filter((r) => imported.has(identity(r)))
-        .sort((a, b) => b.start - a.start)[0]
-    : undefined;
   if (busy && !runs.length) return <Loading />;
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
@@ -175,16 +180,6 @@ export default function Runs() {
                     press={() => report([])}
                   />
                 </Row>
-                {highlight && (
-                  <View style={{ gap: 8 }}>
-                    <T color={c.sub}>
-                      {runLabel(highlight) === date(highlight)
-                        ? date(highlight)
-                        : runLabel(highlight) + " · " + date(highlight)}
-                    </T>
-                    <CourseResult run={highlight} />
-                  </View>
-                )}
                 {(details ? outcomes : outcomes.filter((o) => o.error)).map(
                   (o, i) => (
                     <View key={i}>

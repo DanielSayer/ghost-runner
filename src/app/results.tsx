@@ -1,0 +1,125 @@
+import { Redirect, router } from "expo-router";
+import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
+import { FlatList, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { importSummary } from "../imports/importFiles";
+import { RunResult } from "../imports/RunResult";
+import {
+  hasSkippedFiles,
+  importedRuns,
+  type ImportResult,
+} from "../imports/results";
+import { identity } from "../library/catalog";
+import { useSession } from "../library/session";
+import { Action, Button, Row, T, useTheme } from "../ui/theme";
+
+export default function Results() {
+  const c = useTheme();
+  const { groups, outcomes, report } = useSession();
+  // Starting a replay clears the library receipt. Keep this batch on Back.
+  const [batch] = useState(outcomes);
+  const pages = useMemo(() => importedRuns(groups, batch), [groups, batch]);
+  const list = useRef<FlatList<ImportResult>>(null);
+  const [{ width, height }, measure] = useState({ width: 0, height: 0 });
+  const [index, select] = useState(0);
+  if (!pages.length) return <Redirect href="/" />;
+  const current = Math.min(index, pages.length - 1);
+  const mixed = hasSkippedFiles(batch);
+  const done = () => {
+    if (!mixed && outcomes === batch) report([]);
+    router.dismissTo("/");
+  };
+  function arrow(direction: 1 | -1) {
+    const target = current + direction;
+    const Icon = direction === 1 ? ChevronRight : ChevronLeft;
+    return (
+      <Button
+        label={direction === 1 ? "Next run" : "Previous run"}
+        disabled={!pages[target]}
+        press={() => list.current?.scrollToIndex({ index: target })}
+      >
+        <Icon color={c.ink} size={21} />
+      </Button>
+    );
+  }
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1, width: "100%", maxWidth: 500, alignSelf: "center" }}
+      >
+        <Row style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+          {pages.length > 1 ? (
+            <Row style={{ flexShrink: 1 }}>
+              {arrow(-1)}
+              <T weight="semi" style={{ flexShrink: 1, textAlign: "center" }}>
+                Run {current + 1} of {pages.length}
+              </T>
+              {arrow(1)}
+            </Row>
+          ) : (
+            <Row style={{ gap: 7, paddingLeft: 8 }}>
+              <CheckCircle2 size={18} color={c.you} />
+              <T weight="semi">
+                {pages[0].updated ? "Changes saved" : "Run saved"}
+              </T>
+            </Row>
+          )}
+          <Action label="Done" kind="plain" press={done} />
+        </Row>
+        {mixed && outcomes === batch && (
+          <Button label="View import report" press={done}>
+            <T color={c.warning} style={{ textAlign: "center" }}>
+              {importSummary(batch)} · Details
+            </T>
+          </Button>
+        )}
+        <View
+          style={{ flex: 1 }}
+          onLayout={(e) => measure(e.nativeEvent.layout)}
+        >
+          {width > 0 && height > 0 && (
+            <FlatList
+              key={width}
+              ref={list}
+              data={pages}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(page) => identity(page.run)}
+              initialNumToRender={1}
+              windowSize={3}
+              maxToRenderPerBatch={2}
+              initialScrollIndex={current}
+              getItemLayout={(_, i) => ({
+                length: width,
+                offset: i * width,
+                index: i,
+              })}
+              onScroll={(e) =>
+                select(
+                  Math.max(
+                    0,
+                    Math.round(e.nativeEvent.contentOffset.x / width),
+                  ),
+                )
+              }
+              scrollEventThrottle={32}
+              renderItem={({ item, index }) => (
+                <View
+                  accessibilityElementsHidden={index !== current}
+                  importantForAccessibility={
+                    index === current ? "auto" : "no-hide-descendants"
+                  }
+                  style={{ width, height }}
+                >
+                  <RunResult page={item} width={width} />
+                </View>
+              )}
+            />
+          )}
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}

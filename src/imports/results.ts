@@ -1,12 +1,18 @@
 import { identity, type Outcome } from "../library/catalog";
 import type { Run } from "../engine/race";
 
-type Course = { name: string; runs: Run[] };
+type Course = { name: string; named?: boolean; runs: Run[] };
 export type ImportResult = {
   run: Run;
   course: Course;
   updated: boolean;
 };
+
+export function hasSkippedFiles(outcomes: Outcome[]) {
+  return outcomes.some(
+    (o) => o.status === "Failed" || o.status === "Already saved",
+  );
+}
 
 // A ZIP may contain multiple decodes of a single recording. Show the final
 // saved version once, even if the second copy added sensor data.

@@ -16,6 +16,7 @@ import { batch, Pair, Outcome, editRun, RunEdit } from "./catalog";
 import { bookmark, restore } from "./replayBookmark";
 import { CourseRecord, reconcile } from "./history";
 import { pick } from "../imports/localFiles";
+import { hasSkippedFiles } from "../imports/results";
 import {
   readRuns,
   saveRuns,
@@ -107,7 +108,8 @@ function useLibrary() {
     select([a, b]);
     router.push("/replay");
     say("");
-    report([]);
+    // A replay can start before the runner has seen any failed imports.
+    if (!hasSkippedFiles(outcomes)) report([]);
   }
   async function update(
     edit?: RunEdit,
