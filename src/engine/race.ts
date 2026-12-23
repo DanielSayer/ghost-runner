@@ -1,5 +1,8 @@
 // hr: heart rate in bpm, present only when the recording measured it.
-export type Fix = { lat: number; lon: number; t: number; hr?: number };
+export const sensorKeys = ["hr", "spm", "power", "altitude"] as const;
+export type Fix = { lat: number; lon: number; t: number } & Partial<
+  Record<(typeof sensorKeys)[number], number>
+>;
 export type Point = Fix & { d: number };
 export const watchFields = [
   "calories",
@@ -57,10 +60,6 @@ export function heartRate(value: unknown) {
   return typeof n === "number" && Number.isFinite(n) && n >= 20 && n <= 250
     ? n
     : undefined;
-}
-function withHr<T extends object>(value: T, hr: unknown): T & { hr?: number } {
-  const bpm = heartRate(hr);
-  return bpm == null ? value : { ...value, hr: bpm };
 }
 function cleanSession(session?: Session): Session | undefined {
   if (!session) return;
@@ -135,10 +134,17 @@ export function track(name: string, fixes: Fix[], raw?: Session): Run {
       distance += metres(fixes[i - 1], p);
       gap = Math.max(gap, p.t - fixes[i - 1].t);
     }
-    return withHr(
-      { lat: p.lat, lon: p.lon, t: p.t - start, d: distance },
-      p.hr,
-    );
+    const point: Point = {
+      lat: p.lat,
+      lon: p.lon,
+      t: p.t - start,
+      d: distance,
+    };
+    for (const key of sensorKeys) {
+      const value = key === "hr" ? heartRate(p.hr) : p[key];
+      if (value != null && Number.isFinite(value)) point[key] = value;
+    }
+    return point;
   });
   if (distance < 50)
     throw Error(

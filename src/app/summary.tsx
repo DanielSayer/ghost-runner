@@ -190,7 +190,7 @@ export default function ActivitySummary() {
               <HeartChart run={run} />
             </Card>
           </View>
-          {run.session && <WatchDetails session={run.session} />}
+          <WatchDetails run={run} />
         </View>
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}

@@ -176,13 +176,18 @@ export function decodeRuns(raw: string | null): Run[] {
             p &&
             [p.lat, p.lon, p.t, p.d].every(Number.isFinite) &&
             (p.hr == null || validHr(p.hr)) &&
+            [p.spm, p.power, p.altitude].every(
+              (v) => v == null || Number.isFinite(v),
+            ) &&
             (!i || (p.t > r.points[i - 1].t && p.d >= r.points[i - 1].d)),
         ) &&
         (!r.warning || typeof r.warning === "string") &&
         [r.session?.distance, r.session?.timer].every(
           (n) => n == null || Number.isFinite(n),
         ) &&
-        watchFields.every(k=>r.session?.[k] == null || Number.isFinite(r.session[k])) &&
+        watchFields.every(
+          (k) => r.session?.[k] == null || Number.isFinite(r.session[k]),
+        ) &&
         (r.session?.hrZones == null ||
           (validZoneTimes(r.session.hrZones.seconds) &&
             (r.session.hrZones.boundaries == null ||

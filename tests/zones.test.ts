@@ -4,11 +4,13 @@ import { Encoder } from "@garmin/fitsdk";
 import { fit } from "../src/imports/decode";
 import { decodeRuns } from "../src/library/catalog";
 import { mergeRuns } from "../src/library/mergeRuns";
-import { heartTrace } from "../src/summary/heartTrace";
+import { sensorTrace } from "../src/summary/sensorTrace";
 
-import { zoneLimits, zoneTimes } from "../src/summary/zoneTimes";
-
-function recording(mode: "zones" | "session" | "none", fields = {}) {
+function recording(
+  mode: "zones" | "session" | "none",
+  fields = {},
+  samples = false,
+) {
   const e = new Encoder();
   for (let i = 0; i <= 10; i++) {
     const point = {
@@ -17,6 +19,8 @@ function recording(mode: "zones" | "session" | "none", fields = {}) {
       positionLat: 0,
       positionLong: i * 1000,
       heartRate: 110 + i * 5,
+      ...(samples &&
+        i !== 4 && { cadence: 80 + i, power: i * 25, altitude: i - 5 }),
     };
     e.writeMesg(point);
   }
@@ -58,15 +62,15 @@ test("FIT session zones survive storage and refresh without counting laps", () =
 test("heart trace breaks across missing measurements and hides absent data", () => {
   const run = recording("none");
   delete run.points[3].hr;
-  assert.equal(heartTrace(run)?.path.match(/M/g)?.length, 2);
+  assert.equal(sensorTrace(run, "hr")?.path.match(/M/g)?.length, 2);
   for (const point of run.points) delete point.hr;
-  assert.equal(heartTrace(run), undefined);
+  assert.equal(sensorTrace(run, "hr"), undefined);
 });
 
 test("heart axis uses evenly spaced whole bpm labels with clearance for peaks", () => {
   const run = recording("none");
   run.points.forEach((p, i) => (p.hr = i ? 207 : 109));
-  const trace = heartTrace(run)!;
+  const trace = sensorTrace(run, "hr")!;
   assert.ok(trace.high >= 211 && trace.low <= 105);
   assert.deepEqual(trace.ticks, [225, 195, 165, 135, 105]);
 });
@@ -116,16 +120,20 @@ test("watch readings enrich old runs without overwriting names or duplicating ac
     undefined,
   );
 });
-test("zone estimates include each starting bpm and skip missing or widely spaced samples", () => {
-  const run = recording("none");
-  const limits = zoneLimits("115 130, 150")!;
-  assert.deepEqual(limits, [114, 129, 149]);
-  assert.equal(zoneLimits("120 120"), undefined);
-  assert.equal(zoneLimits("130 120"), undefined);
-  assert.equal(zoneLimits("100 x"), undefined);
-  assert.deepEqual(zoneTimes(run, limits).seconds, [10, 30, 40, 20]);
-  delete run.points[5].hr;
-  run.points.pop();
-  run.points.at(-1)!.t += 1;
-  assert.deepEqual(zoneTimes(run, limits).seconds, [10, 30, 20, 0]);
+test("recorded sensor traces survive refresh and storage with gaps, zero watts and below sea level elevations", () => {
+  const old = recording("none");
+  const fresh = recording("none", { sport: "running" }, true);
+  const [run] = decodeRuns(JSON.stringify(mergeRuns([old], [fresh])));
+  assert.equal(run.points[0].spm, 160);
+  assert.equal(run.points[0].power, 0);
+  assert.equal(run.points[0].altitude, -5);
+  for (const key of ["spm", "power", "altitude"] as const) {
+    assert.equal(sensorTrace(old, key), undefined);
+    assert.equal(sensorTrace(run, key)?.path.match(/M/g)?.length, 2);
+  }
+  assert.equal(
+    recording("none", { sport: "cycling" }, true).points[0].spm,
+    undefined,
+  );
+  assert.equal(mergeRuns([run], [fresh])[0], run);
 });

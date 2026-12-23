@@ -1,13 +1,25 @@
+import { SensorChart } from "./SensorChart";
+import type { Sensor } from "./sensorTrace";
 import { View } from "react-native";
-import { clock, type Session } from "../engine/race";
+import { clock, type Run } from "../engine/race";
 import { Card, Row, T, useTheme } from "../ui/theme";
 
 type Reading = [string, number | undefined, string?, number?];
 
-function Group({ title, readings }: { title: string; readings: Reading[] }) {
+function Group({
+  title,
+  readings,
+  chart,
+}: {
+  title: string;
+  readings: Reading[];
+  chart?: { run: Run; sensor: Sensor; label: string };
+}) {
   const c = useTheme();
   const visible = readings.filter(([, value]) => value != null);
-  if (!visible.length) return null;
+  const showChart =
+    chart && chart.run.points.some((p) => p[chart.sensor] != null);
+  if (!visible.length && !showChart) return null;
   return (
     <View style={{ gap: 10 }}>
       <T display size={20}>
@@ -33,12 +45,21 @@ function Group({ title, readings }: { title: string; readings: Reading[] }) {
             </T>
           </Row>
         ))}
+        {showChart && (
+          <View>
+            <T size={12} color={c.sub}>
+              {chart.label}
+            </T>
+            <SensorChart {...chart} />
+          </View>
+        )}
       </Card>
     </View>
   );
 }
 
-export function WatchDetails({ session: s }: { session: Session }) {
+export function WatchDetails({ run }: { run: Run }) {
+  const s = run.session ?? {};
   const paused =
     s.elapsed && s.timer && s.elapsed - s.timer >= 1
       ? s.elapsed - s.timer
@@ -62,17 +83,29 @@ export function WatchDetails({ session: s }: { session: Session }) {
             s.maxSpeed ? 1000 / s.maxSpeed : undefined,
             "time",
           ],
-          ["Elevation gain", s.ascent, "m"],
-          ["Elevation loss", s.descent, "m"],
           ["Average temperature", s.temperature, "°C"],
         ]}
       />
       <Group
-        title="Running dynamics"
+        title="Elevation"
+        chart={{ run, sensor: "altitude", label: "Elevation (m)" }}
+        readings={[
+          ["Gain", s.ascent, "m"],
+          ["Loss", s.descent, "m"],
+        ]}
+      />
+      <Group
+        title="Cadence"
+        chart={{ run, sensor: "spm", label: "Steps per minute" }}
         readings={[
           ["Average cadence", s.avgSpm, "spm"],
           ["Max cadence", s.maxSpm, "spm"],
           ["Steps", s.steps],
+        ]}
+      />
+      <Group
+        title="Running form"
+        readings={[
           [
             "Average step length",
             s.stepLength ? s.stepLength / 1000 : undefined,
@@ -91,6 +124,7 @@ export function WatchDetails({ session: s }: { session: Session }) {
       />
       <Group
         title="Power and training"
+        chart={{ run, sensor: "power", label: "Power (W)" }}
         readings={[
           ["Average power", s.avgPower, "W"],
           ["Max power", s.maxPower, "W"],

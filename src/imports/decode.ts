@@ -88,13 +88,31 @@ export function fit(name: string, bytes: Uint8Array) {
   return track(
     name,
     (messages.recordMesgs ?? []).flatMap(
-      ({ positionLat, positionLong, timestamp, heartRate: bpm }) =>
+      ({
+        positionLat,
+        positionLong,
+        timestamp,
+        heartRate: bpm,
+        cadence,
+        fractionalCadence,
+        power,
+        enhancedAltitude,
+        altitude,
+      }) =>
         positionLat != null && positionLong != null && timestamp instanceof Date
           ? [
               {
                 lat: positionLat * deg,
                 lon: positionLong * deg,
                 t: timestamp.getTime() / 1000,
+                altitude: enhancedAltitude ?? altitude,
+                power,
+                spm:
+                  s?.sport === "running"
+                    ? cadence === 0
+                      ? 0
+                      : stepsPerMinute(cadence, fractionalCadence)
+                    : undefined,
                 ...(heartRate(bpm) == null ? {} : { hr: heartRate(bpm) }),
               },
             ]

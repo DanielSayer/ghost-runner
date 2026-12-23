@@ -1,13 +1,14 @@
 import type { Run } from "../engine/race";
 
 // One column per logical pixel, retaining peaks and breaks in the sensor feed.
-export function heartTrace(run: Run) {
+export type Sensor = "hr" | "spm" | "power" | "altitude";
+export function sensorTrace(run: Run, sensor: Sensor) {
   const columns: { x: number; min: number; max: number; gap: boolean }[] = [];
   let previous: number | undefined;
   let low = Infinity,
     high = -Infinity;
-  for (const { hr, t } of run.points) {
-    if (hr == null) {
+  for (const { [sensor]: value, t } of run.points) {
+    if (value == null) {
       previous = undefined;
       continue;
     }
@@ -16,18 +17,22 @@ export function heartTrace(run: Run) {
     previous = t;
     const last = columns.at(-1);
     if (last?.x === x && !gap) {
-      last.min = Math.min(last.min, hr);
-      last.max = Math.max(last.max, hr);
-    } else columns.push({ x, min: hr, max: hr, gap });
-    low = Math.min(low, hr);
-    high = Math.max(high, hr);
+      last.min = Math.min(last.min, value);
+      last.max = Math.max(last.max, value);
+    } else columns.push({ x, min: value, max: value, gap });
+    low = Math.min(low, value);
+    high = Math.max(high, value);
   }
   if (columns.length < 2) return;
-  low = Math.floor((low - 4) / 5) * 5;
-  const step = Math.ceil((high + 4 - low) / 20) * 5;
+  const unit = sensor === "altitude" && high - low < 20 ? 1 : 5;
+  const pad = unit === 1 ? 1 : 4;
+  low = Math.floor((low - pad) / unit) * unit;
+  if (sensor !== "altitude") low = Math.max(0, low);
+  const step = Math.ceil((high + pad - low) / (4 * unit)) * unit;
   high = low + 4 * step;
   const ticks = Array.from({ length: 5 }, (_, i) => high - i * step);
-  const y = (hr: number) => Math.round((120 * (high - hr)) / (high - low));
+  const y = (value: number) =>
+    Math.round((120 * (high - value)) / (high - low));
   const path = columns
     .map(
       ({ x, min, max, gap }) =>
