@@ -5,7 +5,8 @@ import {
   Pair,
   courses,
 } from "./catalog";
-import { Run } from "../engine/race";
+import { Run, compare } from "../engine/race";
+import { clipEffort, validCrossing } from "../engine/effort";
 import { targetGhost, validRecipe } from "../target/plan";
 import { theoreticalBest } from "./theoretical";
 
@@ -29,6 +30,20 @@ function stamp(run: Run) {
 }
 const signature = (runs: Run[]) => JSON.stringify(runs.map(stamp).sort());
 export function bookmark(pair: Pair, time: number) {
+  if (pair[0].effort && pair[1].effort)
+    return {
+      ghost: "segment-v1",
+      time,
+      recipe: pair.map((run) => {
+        const { source, ...bounds } = run.effort!;
+        return {
+          ...bounds,
+          id: identity(source),
+          signature: stamp(source),
+          name: run.name,
+        };
+      }),
+    };
   if (pair[1].target)
     return {
       you: identity(pair[0]),
@@ -50,6 +65,41 @@ export function restore(
   runs: Run[],
   value: unknown,
 ): { pair: Pair; time: number } | undefined {
+  if (
+    value &&
+    typeof value === "object" &&
+    "ghost" in value &&
+    value.ghost === "segment-v1"
+  ) {
+    if (
+      !("recipe" in value) ||
+      !Array.isArray(value.recipe) ||
+      value.recipe.length !== 2 ||
+      !("time" in value) ||
+      typeof value.time !== "number" ||
+      !Number.isFinite(value.time)
+    )
+      return;
+    const [a, b] = value.recipe.map((item) => {
+      if (!item || typeof item.name !== "string") return;
+      const matches = runs.filter((r) => identity(r) === item.id);
+      if (matches.length !== 1 || stamp(matches[0]) !== item.signature) return;
+      const { from, to, start, end, uncertain } = item;
+      const crossing = { source: matches[0], from, to, start, end, uncertain };
+      if (validCrossing(crossing)) return clipEffort(crossing, item.name);
+    });
+    if (
+      !a ||
+      !b ||
+      (a.effort?.source === b.effort?.source && a.start === b.start) ||
+      !compare(a, b).matches
+    )
+      return;
+    return {
+      pair: [a, b],
+      time: Math.max(0, Math.min(value.time, Math.max(a.duration, b.duration))),
+    };
+  }
   if (
     !value ||
     typeof value !== "object" ||

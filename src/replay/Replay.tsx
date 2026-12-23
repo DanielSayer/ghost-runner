@@ -254,6 +254,7 @@ export function Replay({
         />
         {Platform.OS !== "web" &&
           race.matches &&
+          !you.effort &&
           !ghost.target &&
           !ghost.composite &&
           !you.composite && (

@@ -16,7 +16,7 @@ export async function readRuns() {
   return decodeRuns(await Storage.getItem(key));
 }
 export async function saveRuns(runs: Run[]) {
-  if (runs.some((r) => r.composite || r.target))
+  if (runs.some((r) => r.composite || r.target || r.effort))
     throw Error("A derived ghost is not a saved activity.");
   await Storage.setItem(key, JSON.stringify(runs));
 }

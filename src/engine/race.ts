@@ -75,6 +75,14 @@ function cleanSession(session?: Session): Session | undefined {
 }
 export type Run = {
   // Derived replay only. Never stored as an activity.
+  effort?: {
+    source: Run;
+    from: number;
+    to: number;
+    start: number;
+    end: number;
+    uncertain: boolean;
+  };
   target?: { distance: number; seconds: number[] };
   composite?: {
     reference: Run;

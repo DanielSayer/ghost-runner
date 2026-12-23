@@ -24,7 +24,7 @@ export default function Race() {
       <ScrollView contentContainerStyle={layout}>
         <View style={{ marginBottom: 14 }}>
           <ScreenHeader
-            title="Race replay"
+            title={pair[0].effort ? "Segment replay" : "Race replay"}
             subtitle={groups.find((g) => g.runs.includes(pair[0]))?.name}
           />
           <SaveWarning />
