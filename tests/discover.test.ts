@@ -198,6 +198,8 @@ test("a circuit keeps both the shared way there and the way home", () => {
       assert.equal(new Set(r.efforts.map((e) => e.source)).size, 4);
     }
     const [out, home] = paths.sort((a, b) => a.route.from - b.route.from);
+    assert.match(out.route.name, /start/);
+    assert.match(home.route.name, /finish/);
     assert.ok(out.route.from < 40);
     assert.ok(home.route.source.distance - home.route.to < 40);
   }

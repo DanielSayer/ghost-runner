@@ -88,6 +88,12 @@ function* prepare(runs: Run[]): Generator<void, Index[]> {
 }
 
 function candidate(source: Run, { from, to }: Span, kind: string): Route {
+  // Label opposite approaches on the reference run even when both the
+  // thumbnail and the rounded distance look identical.
+  if (kind === "shared path") {
+    if (from <= 60) kind = "near the start";
+    else if (source.distance - to <= 60) kind = "near the finish";
+  }
   return {
     ...definition(source, { from, to }, metres(to - from) + " " + kind),
     source,
