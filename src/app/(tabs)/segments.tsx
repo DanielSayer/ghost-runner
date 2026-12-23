@@ -37,6 +37,7 @@ function Missing({ item }: { item: Segment }) {
 export default function Segments() {
   const { segments, runs, failed, busy, retry } = useSession();
   const { saved, results, error } = segments;
+  const [limit, more] = useState(10);
   const c = useTheme();
   const layout = useScreenLayout();
   const mine = new Set(saved?.map(segmentKey));
@@ -61,10 +62,7 @@ export default function Segments() {
         {failed || error ? (
           <Card style={{ gap: 12 }}>
             <T>Couldn’t load {failed ? "runs" : "segments"}.</T>
-            <Action
-              label="Retry"
-              press={failed ? retry : segments.retry}
-            />
+            <Action label="Retry" press={failed ? retry : segments.retry} />
           </Card>
         ) : busy || !results ? (
           <T color={c.sub}>Checking saved runs…</T>
@@ -100,15 +98,25 @@ export default function Segments() {
             <T display size={19} style={{ marginTop: 12 }}>
               Discovered
             </T>
-            {!discovered?.length && (
-              <T color={c.sub}>
-                Repeated loops and shared paths will appear here as you import
-                runs.
-              </T>
+            {segments.scanning ? (
+              <T color={c.sub}>Looking for loops and shared paths…</T>
+            ) : (
+              !discovered?.length && (
+                <T color={c.sub}>
+                  Repeated loops and shared paths will appear here as you import
+                  runs.
+                </T>
+              )
             )}
-            {discovered?.map((r) => (
+            {discovered?.slice(0, limit).map((r) => (
               <SegmentRow key={segmentKey(r.route)} result={r} />
             ))}
+            {discovered && discovered.length > limit && (
+              <Action
+                label="Show more discoveries"
+                press={() => more(limit + 10)}
+              />
+            )}
           </>
         )}
       </ScrollView>

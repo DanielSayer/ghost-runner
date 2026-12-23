@@ -26,6 +26,11 @@ export function ActivitySegments({ run }: { run: Run }) {
           press={() => segments.create(run)}
         />
       </Row>
+      {segments.scanning && (
+        <T size={13} color={c.sub}>
+          Checking for shared stretches…
+        </T>
+      )}
       {segments.error && (
         <T color={c.warning}>Open Segments to reload your library.</T>
       )}

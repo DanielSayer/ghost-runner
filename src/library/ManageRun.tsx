@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Trash2, X } from "lucide-react-native";
 import { clock, type Run } from "../engine/race";
 import { date, runLabel } from "./runLabel";
+import { identity } from "./catalog";
 import { useSession } from "./session";
 import { Action, Button, IconButton, Row, T, useTheme } from "../ui/theme";
 
@@ -28,7 +29,8 @@ export function ManageRun({
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets();
-  const { busy, update } = useSession();
+  const { busy, update, segments } = useSession();
+  const anchored = segments.saved?.filter((s) => s.sourceId === identity(run));
   const [confirm, ask] = useState(deleting);
   const [name, setName] = useState(runLabel(run));
   const [error, setError] = useState("");
@@ -102,6 +104,19 @@ export function ManageRun({
                   This removes the saved run from this device. The original file
                   stays intact.
                 </T>
+                {!!anchored?.length && (
+                  <T color={c.warning}>
+                    {anchored.map((s) => s.name).join(", ")} will be unavailable
+                    until you re-import this run. The saved boundaries depend on
+                    this recording.
+                  </T>
+                )}
+                {!segments.saved && (
+                  <T color={c.warning}>
+                    Any segments marked on this run will need the original
+                    recording to work again.
+                  </T>
+                )}
                 <Action
                   kind="danger"
                   label="Delete run"

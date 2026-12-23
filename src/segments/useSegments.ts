@@ -1,6 +1,7 @@
 import Storage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { router, usePathname } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { identity } from "../library/catalog";
 import { Run } from "../engine/race";
 import {
   decodeSegments,
@@ -9,7 +10,7 @@ import {
   Segment,
   Result,
 } from "./model";
-import { scan } from "./discover";
+import { scan, resolveSaved, duplicate } from "./discover";
 
 const key = "ghost-segments-v1";
 
@@ -22,11 +23,45 @@ export function useSegments(runs: Run[]) {
   const [current, choose] = useState<string>();
   const [initial, setInitial] = useState<Run>();
   const [focus, setFocus] = useState<Run>();
-  const [snapshot, show] = useState<{
+  const path = usePathname();
+  const visible = ["/segments", "/summary", "/segment"].includes(path);
+  const [discovered, publish] = useState<{ runs: Run[]; rows: Result[] }>();
+  const [matched, remember] = useState<{
     runs: Run[];
-    saved: Segment[];
-    results: Result[];
+    rows: Map<string, Result | null>;
   }>();
+  const automatic = discovered?.runs === runs ? discovered.rows : undefined;
+  const cache = matched?.runs === runs ? matched.rows : undefined;
+  const required = useMemo(
+    () =>
+      saved?.filter(
+        (s) =>
+          !cache?.has(segmentKey(s)) &&
+          runs.some(
+            (r) => identity(r) === s.sourceId && s.to <= r.distance + 1e-6,
+          ),
+      ),
+    [saved, cache, runs],
+  );
+  const needsMatch = !!required?.length;
+  const results = useMemo(() => {
+    if (!saved || needsMatch) return;
+    const mine = saved.flatMap((s) => {
+      const row = cache?.get(segmentKey(s));
+      return row
+        ? [{ route: { ...row.route, name: s.name }, efforts: row.efforts }]
+        : [];
+    });
+    return [
+      ...mine,
+      ...(automatic ?? []).filter((item) => !duplicate(item.route, mine)),
+    ];
+  }, [saved, cache, automatic, needsMatch]);
+  const [generation, reset] = useState(0);
+  const discovery = useMemo(
+    () => ({ work: scan(runs, []), generation }),
+    [runs, generation],
+  );
   useEffect(() => {
     let active = true;
     Storage.getItem(key)
@@ -41,27 +76,42 @@ export function useSegments(runs: Run[]) {
     };
   }, [retry]);
   useEffect(() => {
-    if (!saved) return;
-    const work = scan(runs, saved);
+    if (!visible || error || !saved || (!needsMatch && automatic)) return;
+    const work = needsMatch ? resolveSaved(runs, required!) : discovery.work;
     let frame: number;
     function tick() {
       const then = performance.now();
-      do {
-        const step = work.next();
-        if (step.done) {
-          show({ runs, saved: saved!, results: step.value });
-          return;
-        }
-      } while (performance.now() - then < 5);
-      frame = requestAnimationFrame(tick);
+      try {
+        do {
+          const step = work.next();
+          if (step.done) {
+            if (needsMatch) {
+              const rows = new Map(cache);
+              for (const s of required!) rows.set(segmentKey(s), null);
+              for (const r of step.value) rows.set(segmentKey(r.route), r);
+              remember({ runs, rows });
+            } else publish({ runs, rows: step.value });
+            return;
+          }
+        } while (performance.now() - then < 5);
+        frame = requestAnimationFrame(tick);
+      } catch {
+        fail(true);
+      }
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [runs, saved]);
-  const results =
-    snapshot?.runs === runs && snapshot.saved === saved
-      ? snapshot.results
-      : undefined;
+  }, [
+    runs,
+    visible,
+    error,
+    saved,
+    automatic,
+    required,
+    needsMatch,
+    cache,
+    discovery,
+  ]);
   function open(s: Segment, run?: Run, replace = false) {
     choose(segmentKey(s));
     setFocus(run);
@@ -77,6 +127,12 @@ export function useSegments(runs: Run[]) {
       const next = saved.filter((item) => segmentKey(item) !== segmentKey(s));
       if (!remove) next.unshift({ sourceId, from, to, name: name.trim() });
       await Storage.setItem(key, JSON.stringify(next));
+      const found = automatic?.find(
+        (r) => segmentKey(r.route) === segmentKey(s),
+      );
+      if (!remove && found && !cache?.has(segmentKey(s))) {
+        remember({ runs, rows: new Map(cache).set(segmentKey(s), found) });
+      }
       setSaved(next);
       return true;
     } catch {
@@ -88,6 +144,7 @@ export function useSegments(runs: Run[]) {
   }
   return {
     results,
+    scanning: !error && (!results || !automatic),
     saved,
     writing,
     current,
@@ -98,6 +155,7 @@ export function useSegments(runs: Run[]) {
     write,
     retry: () => {
       fail(false);
+      reset((n) => n + 1);
       reload((n) => n + 1);
     },
     create: (run?: Run) => {
