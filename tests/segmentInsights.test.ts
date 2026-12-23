@@ -7,6 +7,7 @@ import {
   effortHeartRate,
   heartRateBands,
   segmentInsights,
+  sessionBests,
 } from "../src/segments/insights";
 
 function activity(day: number, hr?: (t: number) => number | undefined) {
@@ -45,6 +46,23 @@ test("no efforts, only uncertain efforts and a single effort", () => {
   assert.equal(one.recent, undefined);
   assert.equal(one.previous, undefined);
   assert.equal(one.spread, undefined);
+});
+
+test("rolling windows contribute only the fastest reliable effort per run", () => {
+  const a = activity(0),
+    b = activity(1);
+  const data = segmentInsights(
+    sessionBests([
+      effort(a, 620),
+      effort(a, 600, 120),
+      effort(a, 580, 240, true),
+      effort(b, 610),
+    ]),
+  )!;
+  assert.equal(data.best.best, 600);
+  assert.equal(data.count, 2);
+  assert.equal(data.typical, 605);
+  assert.equal(data.spread, undefined);
 });
 
 test("one session has a median and spread but nothing to compare", () => {

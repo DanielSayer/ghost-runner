@@ -90,6 +90,8 @@ function useLibrary() {
               router.navigate("/replay");
             } else if (!resume && value !== undefined) {
               persist();
+              if (value?.ghost === "segment-v1")
+                say("Segment replay unavailable. Choose two efforts again.");
               if (value?.ghost === "target-v1")
                 say("Target replay unavailable. Choose another saved attempt.");
               if (value?.ghost === "theoretical-v2")
@@ -156,6 +158,8 @@ function useLibrary() {
         if (pair) {
           const resumed = restore(next, bookmark(pair, elapsed.current));
           select(resumed?.pair);
+          if (!resumed && pair[0].effort)
+            say("A recording changed. Choose two segment efforts again.");
           setInitialTime(resumed?.time ?? 0);
           if (!resumed && pair[1].target)
             say("Target replay unavailable. Choose another saved attempt.");

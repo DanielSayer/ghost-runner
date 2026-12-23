@@ -2,6 +2,18 @@ import type { Crossing } from "../engine/effort";
 import { heartRate, type Run } from "../engine/race";
 import { duration } from "./model";
 
+// A rolling five-lap best can start on any lap. The six windows in a
+// ten-lap session share ground, so never treat them as independent reps.
+export function sessionBests(efforts: Crossing[]) {
+  const winners = new Map<Run, Crossing>();
+  for (const e of efforts) {
+    const winner = winners.get(e.source);
+    if (!e.uncertain && (!winner || duration(e) < duration(winner)))
+      winners.set(e.source, e);
+  }
+  return [...winners.values()];
+}
+
 function median(values: number[]) {
   const ordered = [...values].sort((a, b) => a - b);
   const i = Math.floor(ordered.length / 2);

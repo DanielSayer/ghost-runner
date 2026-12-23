@@ -7,6 +7,7 @@ import { count, date } from "../library/runLabel";
 import { Action, Card, Row, T, useTheme } from "../ui/theme";
 import {
   heartRateBands,
+  sessionBests,
   segmentInsights,
   type Insights,
   type Session,
@@ -448,18 +449,37 @@ function HeartRateFilter({
 }
 
 /** Facts from matched efforts. Each session counts once, however many reps. */
-export function SegmentInsights({ efforts }: { efforts: Crossing[] }) {
+export function SegmentInsights({
+  efforts,
+  laps = 1,
+}: {
+  efforts: Crossing[];
+  laps?: number;
+}) {
   const c = useTheme();
+  const rolling =
+    laps > 1 ||
+    efforts.some(
+      (e, i) =>
+        i > 0 &&
+        e.source === efforts[i - 1].source &&
+        e.start < efforts[i - 1].end - 1,
+    );
   const [low, select] = useState<number>();
-  const heart = useMemo(() => heartRateBands(efforts), [efforts]);
+  const eligible = useMemo(
+    () => (rolling ? sessionBests(efforts) : efforts),
+    [efforts, rolling],
+  );
+  const heart = useMemo(() => heartRateBands(eligible), [eligible]);
   // A band that already holds every effort would filter nothing.
-  const useful = heart.bands.some((b) => b.efforts.length < heart.total);
+  const useful =
+    !rolling && heart.bands.some((b) => b.efforts.length < heart.total);
   const band = useful ? heart.bands.find((b) => b.low === low) : undefined;
   const data = useMemo(
-    () => segmentInsights(band?.efforts ?? efforts),
-    [band, efforts],
+    () => segmentInsights(band?.efforts ?? eligible),
+    [band, eligible],
   );
-  const excluded = efforts.length - heart.total;
+  const excluded = efforts.filter((e) => e.uncertain).length;
   const gaps = excluded > 0 && (
     <Note>
       {count(excluded, "effort")} left out. Uncertain GPS readings make{" "}
@@ -479,6 +499,12 @@ export function SegmentInsights({ efforts }: { efforts: Crossing[] }) {
     );
   return (
     <View style={{ gap: 14 }}>
+      {rolling && (
+        <Note>
+          Efforts can overlap. Each run contributes its fastest{" "}
+          {laps > 1 ? laps + " consecutive laps" : "effort"}.
+        </Note>
+      )}
       {useful && (
         <HeartRateFilter heart={heart} selected={band?.low} select={select} />
       )}

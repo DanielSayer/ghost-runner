@@ -76,6 +76,7 @@ function cleanSession(session?: Session): Session | undefined {
 export type Run = {
   // Derived replay only. Never stored as an activity.
   effort?: {
+    title?: string;
     source: Run;
     from: number;
     to: number;

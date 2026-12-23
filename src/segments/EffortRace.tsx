@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { FlatList, Modal, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronDown, Play } from "lucide-react-native";
@@ -8,19 +8,35 @@ import { preciseTime, rangeLabel } from "../engine/stretch";
 import { useSession } from "../library/session";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { Choice, duration, isLoop, label, Result, windows } from "./model";
+import { Choice, duration, label } from "./model";
 import { Preview } from "./SegmentEditor";
 
+function compatibleLength(a: Choice, b: Choice) {
+  const x = a.to - a.from,
+    y = b.to - b.from;
+  return Math.min(x, y) >= 0.9 * Math.max(x, y);
+}
+function chooseGhost(items: Choice[], you: Choice) {
+  const ranked = items
+    .filter((x) => x !== you)
+    .sort(
+      (a, b) =>
+        Number(a.uncertain) - Number(b.uncertain) || duration(a) - duration(b),
+    );
+  return ranked.find((x) => compatibleLength(you, x)) ?? ranked[0];
+}
 function Entry({
   item,
   role,
   press,
   disabled = false,
+  note,
 }: {
   item: Choice;
   role?: string;
   press: () => void;
   disabled?: boolean;
+  note?: string;
 }) {
   const c = useTheme();
   const text = label(item);
@@ -33,7 +49,7 @@ function Entry({
         text,
         rangeLabel(item),
         time,
-        item.uncertain ? "GPS gap" : "",
+        item.uncertain ? "GPS estimate" : "",
       ]
         .filter(Boolean)
         .join(", ")}
@@ -51,9 +67,14 @@ function Entry({
           <T size={13} color={c.sub}>
             {rangeLabel(item)}
           </T>
+          {note && (
+            <T size={13} color={c.you}>
+              {note}
+            </T>
+          )}
           {item.uncertain && (
             <T color={c.warning} size={13}>
-              GPS gap · estimated
+              GPS estimate
             </T>
           )}
         </View>
@@ -66,23 +87,22 @@ function Entry({
   );
 }
 
-function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
+export function EffortRace({
+  items,
+  focus,
+  title,
+}: {
+  items: Choice[];
+  focus?: Run;
+  title: string;
+}) {
   const { start } = useSession();
   const c = useTheme();
   const layout = useScreenLayout();
   const [you, setYou] = useState(
     () => items.find((item) => item.source === focus) ?? items[0],
   );
-  const [ghost, setGhost] = useState(
-    () =>
-      items
-        .filter((x) => x !== you)
-        .sort(
-          (a, b) =>
-            Number(a.uncertain) - Number(b.uncertain) ||
-            duration(a) - duration(b),
-        )[0],
-  );
+  const [ghost, setGhost] = useState(() => chooseGhost(items, you));
   const [picker, pick] = useState<"You" | "Ghost">();
   const [error, fail] = useState("");
   const [preview, see] = useState(false);
@@ -92,9 +112,12 @@ function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
         No complete crossings found. Check the boundaries or GPS coverage.
       </T>
     );
+  const fastest = items
+    .filter((e) => !e.uncertain)
+    .reduce((n, e) => Math.min(n, duration(e)), Infinity);
   function race() {
-    const a = clipEffort(you, label(you)),
-      b = clipEffort(ghost, label(ghost));
+    const a = clipEffort({ ...you, title }, label(you)),
+      b = clipEffort({ ...ghost, title }, label(ghost));
     const verdict = compare(a, b);
     if (!verdict.matches) {
       fail(verdict.reason + " Choose another effort.");
@@ -105,7 +128,13 @@ function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
   return (
     <>
       <Card style={{ gap: 6 }}>
-        <Entry item={you} role="You" press={() => pick("You")} />
+        <Entry
+          item={you}
+          role={ghost ? "You" : undefined}
+          press={() => {
+            if (ghost) pick("You");
+          }}
+        />
         {ghost ? (
           <>
             <View style={{ height: 1, backgroundColor: c.line }} />
@@ -138,7 +167,7 @@ function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
           </T>
         )}
       </Card>
-      {picker && (
+      {picker && ghost && (
         <Modal animationType="slide" onRequestClose={() => pick(undefined)}>
           <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
             <FlatList
@@ -157,10 +186,23 @@ function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
                 <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
                   <Entry
                     item={item}
-                    disabled={picker === "You" ? item === ghost : item === you}
+                    note={
+                      !compatibleLength(item, picker === "You" ? ghost : you)
+                        ? "Different GPS length"
+                        : !item.uncertain && duration(item) === fastest
+                          ? "Fastest"
+                          : undefined
+                    }
+                    disabled={
+                      item === (picker === "You" ? ghost : you) ||
+                      (picker === "Ghost" && !compatibleLength(item, you))
+                    }
                     press={() => {
-                      if (picker === "You") setYou(item);
-                      else setGhost(item);
+                      if (picker === "You") {
+                        setYou(item);
+                        if (ghost && !compatibleLength(item, ghost))
+                          setGhost(chooseGhost(items, item));
+                      } else setGhost(item);
                       fail("");
                       pick(undefined);
                     }}
@@ -172,47 +214,5 @@ function PairPicker({ items, focus }: { items: Choice[]; focus?: Run }) {
         </Modal>
       )}
     </>
-  );
-}
-
-export function EffortRace({ result, focus }: { result: Result; focus?: Run }) {
-  const [count, setCount] = useState(1);
-  const items = useMemo(() => windows(result.efforts, count), [result, count]);
-  const more = useMemo(
-    () => isLoop(result.route) && windows(result.efforts, count + 1).length > 0,
-    [result, count],
-  );
-  const c = useTheme();
-  return (
-    <View style={{ gap: 10 }}>
-      {(more || count > 1) && (
-        <Row style={{ gap: 10 }}>
-          <T weight="semi" style={{ flex: 1 }}>
-            Laps per effort
-          </T>
-          <Action
-            label="Fewer laps"
-            text="−"
-            disabled={count === 1}
-            press={() => setCount(count - 1)}
-          />
-          <T display size={19}>
-            {count}
-          </T>
-          <Action
-            label="More laps"
-            text="+"
-            disabled={!more}
-            press={() => setCount(count + 1)}
-          />
-        </Row>
-      )}
-      {count > 1 && (
-        <T color={c.sub} size={13}>
-          Consecutive laps include time spent stopped.
-        </T>
-      )}
-      <PairPicker key={count} items={items} focus={focus} />
-    </View>
   );
 }

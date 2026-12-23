@@ -25,7 +25,10 @@ export default function Race() {
         <View style={{ marginBottom: 14 }}>
           <ScreenHeader
             title={pair[0].effort ? "Segment replay" : "Race replay"}
-            subtitle={groups.find((g) => g.runs.includes(pair[0]))?.name}
+            subtitle={
+              pair[0].effort?.title ??
+              groups.find((g) => g.runs.includes(pair[0]))?.name
+            }
           />
           <SaveWarning />
         </View>

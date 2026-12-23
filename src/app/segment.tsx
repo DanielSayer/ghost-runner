@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "../library/session";
@@ -13,7 +13,14 @@ import {
   useTheme,
 } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { metres, segmentKey, Route } from "../segments/model";
+import {
+  metres,
+  segmentKey,
+  Route,
+  windows,
+  isLoop,
+  Result,
+} from "../segments/model";
 import { Preview } from "../segments/SegmentEditor";
 import { EffortRace } from "../segments/EffortRace";
 import { SegmentInsights } from "../segments/SegmentInsights";
@@ -99,12 +106,13 @@ export default function SegmentDetail() {
   const { segments, busy } = useSession();
   const { results, current, focus } = segments;
   const layout = useScreenLayout();
-  const [tab, change] = useState("efforts");
+
   const [editing, manage] = useState(false);
   const [map, show] = useState(false);
   const result = results?.find((r) => segmentKey(r.route) === current);
   const saved = !!segments.saved?.some((s) => segmentKey(s) === current);
-  if (!result && (!results || busy) && !segments.error) return <Loading />;
+  if (!result && (segments.scanning || busy) && !segments.error)
+    return <Loading />;
   if (!result)
     return (
       <SafeAreaView style={layout}>
@@ -151,20 +159,80 @@ export default function SegmentDetail() {
             press={() => show(!map)}
           />
         </View>
-        <Segmented
-          role="tab"
-          value={tab}
-          change={change}
-          options={[
-            { value: "efforts", text: "Efforts" },
-            { value: "insights", text: "Insights" },
-          ]}
-        />
-        <View style={{ display: tab === "efforts" ? "flex" : "none" }}>
-          <EffortRace result={result} focus={focus} />
-        </View>
-        {tab === "insights" && <SegmentInsights efforts={efforts} />}
+        <Comparison key={current} result={result} focus={focus} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Comparison({
+  result,
+  focus,
+}: {
+  result: Result;
+  focus?: import("../engine/race").Run;
+}) {
+  const [tab, change] = useState("efforts");
+  const [count, setCount] = useState(1);
+  const items = useMemo(
+    () => windows(result.efforts, count),
+    [result.efforts, count],
+  );
+  const more = useMemo(
+    () => isLoop(result.route) && windows(result.efforts, count + 1).length > 0,
+    [result, count],
+  );
+  const c = useTheme();
+  return (
+    <View style={{ gap: 10 }}>
+      {(more || count > 1) && (
+        <Row style={{ gap: 10 }}>
+          <T weight="semi" style={{ flex: 1 }}>
+            Laps per effort
+          </T>
+          <Action
+            label="Fewer laps"
+            text="−"
+            disabled={count === 1}
+            press={() => setCount(count - 1)}
+          />
+          <T display size={19}>
+            {count}
+          </T>
+          <Action
+            label="More laps"
+            text="+"
+            disabled={!more}
+            press={() => setCount(count + 1)}
+          />
+        </Row>
+      )}
+      {count > 1 && (
+        <T color={c.sub} size={13}>
+          Consecutive laps include time spent stopped.
+        </T>
+      )}
+
+      <Segmented
+        role="tab"
+        value={tab}
+        change={change}
+        options={[
+          { value: "efforts", text: "Efforts" },
+          { value: "insights", text: "Insights" },
+        ]}
+      />
+      <View style={{ display: tab === "efforts" ? "flex" : "none" }}>
+        <EffortRace
+          key={count}
+          title={result.route.name}
+          items={items}
+          focus={focus}
+        />
+      </View>
+      {tab === "insights" && (
+        <SegmentInsights key={count} efforts={items} laps={count} />
+      )}
+    </View>
   );
 }

@@ -85,7 +85,16 @@ export function restore(
       const matches = runs.filter((r) => identity(r) === item.id);
       if (matches.length !== 1 || stamp(matches[0]) !== item.signature) return;
       const { from, to, start, end, uncertain } = item;
-      const crossing = { source: matches[0], from, to, start, end, uncertain };
+      const title = typeof item.title === "string" ? item.title : undefined;
+      const crossing = {
+        source: matches[0],
+        from,
+        to,
+        start,
+        end,
+        uncertain,
+        title,
+      };
       if (validCrossing(crossing)) return clipEffort(crossing, item.name);
     });
     if (
