@@ -533,6 +533,18 @@ test("a false start is one effort", () => {
   );
   times(matches, [[(122 + 42 + 20) / 4, (122 + 42 + 620) / 4]], 1);
 });
+test("falling short of the gate cannot earn a reliable result", () => {
+  const route = record([
+    [0, 0],
+    [400, 0],
+  ]);
+  const short = record([
+    [0, 0],
+    [389, 0],
+  ]);
+  const result = findEfforts(route, whole(route), short);
+  assert.ok(result.every((e) => e.uncertain));
+});
 
 test("a single GPS spike does not lose an effort", () => {
   const route = record(winding),

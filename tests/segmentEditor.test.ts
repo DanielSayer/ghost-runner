@@ -73,6 +73,18 @@ test("names and summarises a span", () => {
   const s = spanSummary(run(2000), { from: 500, to: 1500 });
   assert.deepEqual(s, { length: "1000 m", pace: "4:10 · 4:10/km" });
 });
+test("whole recording preview excludes time before and after the observed route", () => {
+  const source = run(1000);
+  const extended = {
+    ...source,
+    duration: 300,
+    points: source.points.map((p) => ({ ...p, t: p.t + 20 })),
+  };
+  assert.deepEqual(
+    spanSummary(extended, initialSpan(extended.distance)),
+    spanSummary(source, initialSpan(source.distance)),
+  );
+});
 
 test("preview keeps exact boundaries and zoomed detail on long runs", () => {
   const long = run(40000, 12001);

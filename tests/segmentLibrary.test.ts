@@ -13,6 +13,46 @@ const run = track(
   "Test",
   [0, 1, 2, 3].map((i) => ({ lat: i * 0.002, lon: 0, t: i * 40 })),
 );
+test("gate rests count in sequences despite GPS jitter, but excursions break them", () => {
+  for (const rest of [15, 30, 60]) {
+    for (const away of [false, true]) {
+      const fixes = [
+        { lat: 0, lon: 0.001, t: 0 },
+        ...Array.from({ length: rest + 1 }, (_, i) => ({
+          lat: 0,
+          lon: away && i === 5 ? 0.0004 : (i % 2) * 0.00002,
+          t: 100 + i,
+        })),
+        { lat: 0, lon: 0.001, t: 200 + rest },
+      ];
+      const source = track("Gate", fixes);
+      const laps = [
+        {
+          source,
+          start: 0,
+          end: 100,
+          from: 0,
+          to: source.points[1].d,
+          uncertain: false,
+        },
+        {
+          source,
+          start: 100 + rest,
+          end: 200 + rest,
+          from: source.points.at(-2)!.d,
+          to: source.distance,
+          uncertain: false,
+        },
+      ];
+      const pairs = windows(laps, 2);
+      assert.equal(pairs.length, away ? 0 : 1);
+      if (!away) {
+        assert.equal(duration(pairs[0]), 200 + rest);
+        assert.equal(pairs[0].uncertain, false);
+      }
+    }
+  }
+});
 test("segment records contain no track and retain boundaries on rename", () => {
   const span = { from: 100, to: 600 };
   const segment = definition(run, span, "  Hill ");

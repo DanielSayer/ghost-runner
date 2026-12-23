@@ -462,7 +462,7 @@ export function SegmentInsights({ efforts }: { efforts: Crossing[] }) {
   const excluded = efforts.length - heart.total;
   const gaps = excluded > 0 && (
     <Note>
-      {count(excluded, "effort")} left out. GPS gaps make{" "}
+      {count(excluded, "effort")} left out. Uncertain GPS readings make{" "}
       {excluded === 1 ? "its time an estimate" : "their times estimates"}.
     </Note>
   );

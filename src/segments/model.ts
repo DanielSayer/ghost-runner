@@ -74,35 +74,54 @@ export function label(c: Choice) {
     (c.count === 1 ? "#" + c.number : c.number + "–" + (c.number + c.count - 1))
   );
 }
-// Windows overlap by design. A break away from the circuit ends a sequence.
-// Always take elapsed time from the outer crossings, including rests in between.
+// A long rest can accumulate GPS metres through jitter. Require the recorded
+// path between the two crossings to stay at the gate. Never infer a rest
+// from an absence of fixes without marking the whole sequence as uncertain.
+function connection(a: Crossing, b: Crossing) {
+  if (a.source !== b.source || b.from < a.to - 12) return;
+  if (Math.abs(b.from - a.to) <= 12 && b.start - a.end <= 10)
+    return { uncertain: false };
+  if (b.start <= a.end || b.start > a.source.duration) return;
+  const gate = sample(a.source, "t", a.end);
+  const near = (p: typeof gate) => {
+    const { x, y } = offset(gate, p);
+    return Math.hypot(x, y) <= 20;
+  };
+  if (!near(sample(b.source, "t", b.start))) return;
+  let previous = a.end,
+    uncertain = false;
+  for (const p of a.source.points) {
+    if (p.t <= a.end) continue;
+    if (p.t >= b.start) break;
+    if (!near(p)) return;
+    uncertain ||= p.t - previous > 10;
+    previous = p.t;
+  }
+  return { uncertain: uncertain || b.start - previous > 10 };
+}
+
+// Sliding windows include the elapsed time between the outer crossings.
 export function windows(efforts: Crossing[], count: number): Choice[] {
   const choices: Choice[] = [];
-  let number = 0;
+  let number = 0,
+    consecutive = 0,
+    lastEstimate = -1;
   for (let i = 0; i < efforts.length; i++) {
-    const first = efforts[i];
-    number = first.source === efforts[i - 1]?.source ? number + 1 : 1;
-    let last = first,
-      uncertain = first.uncertain;
-    for (let n = 1; n < count; n++) {
-      const next = efforts[i + n];
-      if (
-        !next ||
-        next.source !== first.source ||
-        Math.abs(next.from - last.to) > 12 ||
-        Math.abs(next.start - last.end) > 10
-      )
-        break;
-      last = next;
-      uncertain ||= next.uncertain;
-    }
-    if (last === efforts[i + count - 1])
+    const last = efforts[i],
+      prev = efforts[i - 1];
+    number = last.source === prev?.source ? number + 1 : 1;
+    const join = count > 1 && prev ? connection(prev, last) : undefined;
+    consecutive = join ? consecutive + 1 : 1;
+    if (join?.uncertain) lastEstimate = i - 1;
+    if (last.uncertain) lastEstimate = i;
+    const start = i - count + 1;
+    if (consecutive >= count && count > 0)
       choices.push({
-        ...first,
+        ...efforts[start],
         to: last.to,
         end: last.end,
-        uncertain,
-        number,
+        uncertain: lastEstimate >= start,
+        number: number - count + 1,
         count,
       });
   }

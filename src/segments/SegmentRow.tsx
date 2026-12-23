@@ -7,8 +7,7 @@ import { slice } from "./editorSpan";
 import { fit, outline } from "../maps/fit";
 import { Result, Route, best, duration, metres } from "./model";
 import { count } from "../library/runLabel";
-import { preciseTime } from "../engine/stretch";
-import { Run } from "../engine/race";
+import { clock, Run } from "../engine/race";
 import { useSession } from "../library/session";
 
 function Shape({ route }: { route: Route }) {
@@ -46,9 +45,7 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
   const fastest = best(local);
   const pb = best(efforts);
   const record =
-    fastest &&
-    pb &&
-    Math.round(duration(fastest) * 10) === Math.round(duration(pb) * 10);
+    fastest && pb && Math.round(duration(fastest)) === Math.round(duration(pb));
   const info = [
     !route.name.startsWith(metres(route.to - route.from) + " ") &&
       metres(route.to - route.from),
@@ -58,8 +55,7 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
     .filter(Boolean)
     .join(" · ");
   const time = fastest
-    ? preciseTime(duration(fastest)) +
-      (record && efforts.length > 1 ? " PB" : "")
+    ? clock(duration(fastest)) + (record && efforts.length > 1 ? " PB" : "")
     : "";
   return (
     <Button

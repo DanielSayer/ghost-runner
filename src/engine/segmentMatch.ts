@@ -94,7 +94,9 @@ function trace(fixes: Flat[]): Path {
       length = apart(a, b);
     if (length < (i === fixes.length - 1 ? EPS : THIN) || spike(fixes, i))
       continue;
-    const n = Math.ceil(length / STEP);
+    // A corrupt fix can jump continents. Never expand a missing leg into
+    // millions of synthetic samples. Missing coverage is checked separately.
+    const n = Math.min(50, Math.ceil(length / STEP));
     for (let k = 1; k <= n; k++) {
       const f = k / n;
       path.x.push(a.x + f * (b.x - a.x));
@@ -166,6 +168,7 @@ function cross(
   while (r < path.s.length - 1 && path.s[r] - path.s[j] < reachable) r++;
   const { heading: h } = gate;
   let crossing: number | undefined,
+    lateral = Infinity,
     closest: number | undefined,
     score = Infinity,
     miss = tolerance;
@@ -186,6 +189,7 @@ function cross(
       if (side <= tolerance && cost < score) {
         score = cost;
         crossing = d;
+        lateral = side;
       }
     }
     const f = Math.max(
@@ -200,7 +204,8 @@ function cross(
       closest = a.d + f * (b.d - a.d);
     }
   }
-  return crossing ?? closest;
+  if (crossing != null) return { d: crossing, estimated: lateral > 15 };
+  if (closest != null) return { d: closest, estimated: miss > 5 };
 }
 
 // Ordered alignment of the whole span from one start node. Returns the finish
@@ -371,22 +376,35 @@ export function findEfforts(
       heading: direction(route, last, 15, 0),
     };
 
-  type Effort = Span & { s0: number; s1: number; marked?: boolean };
+  type Effort = Span & {
+    s0: number;
+    s1: number;
+    marked?: boolean;
+    estimated?: boolean;
+  };
   const found: Effort[] = [];
   function attempt(centre: number) {
-    const from = cross(fixes, path, centre, entry, tolerance, shortfall);
-    if (from == null) return;
+    const startGate = cross(fixes, path, centre, entry, tolerance, shortfall);
+    if (!startGate) return;
+    const from = startGate.d;
     const s0 = arcAt(path, from);
     if (path.s[path.s.length - 1] - s0 < routeLength * 0.6) return;
     const finish = follow(route, path, reach(path.d, from), tolerance);
     if (finish == null) return;
-    const to = cross(fixes, path, finish, exit, tolerance, shortfall);
-    if (to == null) return;
+    const endGate = cross(fixes, path, finish, exit, tolerance, shortfall);
+    if (!endGate || endGate.d <= from) return;
+    const to = endGate.d;
     const s1 = arcAt(path, to),
       ratio = smoothLength(path, place(from), place(to)) / routeLength;
     if (ratio < 0.82 || ratio > 1.3) return;
     if (wildlyMissing(fixes, { from, to }, length)) return;
-    found.push({ from, to, s0, s1 });
+    found.push({
+      from,
+      to,
+      s0,
+      s1,
+      estimated: startGate.estimated || endGate.estimated,
+    });
   }
   // One attempt per pass through the start in the right direction.
   let centre = -1,
@@ -471,6 +489,8 @@ export function findEfforts(
       const a = settle(e.from, 1, e.marked),
         b = settle(e.to, -1, e.marked);
       let uncertain =
+        !!e.estimated ||
+        (e.marked === true && wildlyMissing(fixes, e, length)) ||
         (a.t <= fixes[0].t && fixes[0].t > MAX_GAP) ||
         (b.t >= final.t && activity.duration - final.t > MAX_GAP);
       for (let i = 1; i < fixes.length && !uncertain; i++)
@@ -480,5 +500,6 @@ export function findEfforts(
           fixes[i - 1].t < b.t - EPS;
       return { from: a.d, to: b.d, start: a.t, end: b.t, uncertain };
     })
+    .filter((e) => e.end > e.start && e.to > e.from)
     .sort((a, b) => a.start - b.start);
 }

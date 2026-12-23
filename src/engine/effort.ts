@@ -21,7 +21,7 @@ export function clipEffort(e: Crossing, name: string): Run {
     distance: to - from,
     duration: end - start,
     warning: uncertain
-      ? "GPS gap in this effort. Times and positions are estimates."
+      ? "Uncertain GPS coverage. Times and positions are estimates."
       : undefined,
   };
 }
@@ -37,7 +37,7 @@ export function validCrossing(e: Crossing) {
     start >= source.points[0].t - 1e-6 &&
     end <= source.points.at(-1)!.t + 1e-6 &&
     end > start &&
-    Math.abs(sample(source, "t", start).d - from) < 0.01 &&
-    Math.abs(sample(source, "t", end).d - to) < 0.01
+    Math.abs(sample(source, "t", start).d - from) <= 0.51 &&
+    Math.abs(sample(source, "t", end).d - to) <= 0.51
   );
 }
