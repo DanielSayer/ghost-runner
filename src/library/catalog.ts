@@ -3,6 +3,7 @@ import {
   Run,
   compare,
   coverageMismatch,
+  watchFields,
   validZoneTimes,
   validBoundaries,
 } from "../engine/race";
@@ -181,6 +182,7 @@ export function decodeRuns(raw: string | null): Run[] {
         [r.session?.distance, r.session?.timer].every(
           (n) => n == null || Number.isFinite(n),
         ) &&
+        watchFields.every(k=>r.session?.[k] == null || Number.isFinite(r.session[k])) &&
         (r.session?.hrZones == null ||
           (validZoneTimes(r.session.hrZones.seconds) &&
             (r.session.hrZones.boundaries == null ||

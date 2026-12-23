@@ -1,7 +1,26 @@
 // hr: heart rate in bpm, present only when the recording measured it.
 export type Fix = { lat: number; lon: number; t: number; hr?: number };
 export type Point = Fix & { d: number };
-export type Session = {
+export const watchFields = [
+  "calories",
+  "avgSpm",
+  "maxSpm",
+  "steps",
+  "avgPower",
+  "maxPower",
+  "ascent",
+  "descent",
+  "stepLength",
+  "groundContact",
+  "oscillation",
+  "verticalRatio",
+  "temperature",
+  "minHr",
+  "aerobicEffect",
+  "anaerobicEffect",
+  "maxSpeed",
+] as const;
+export type Session = Partial<Record<(typeof watchFields)[number], number>> & {
   start?: number;
   elapsed?: number;
   timer?: number;
@@ -46,6 +65,7 @@ function withHr<T extends object>(value: T, hr: unknown): T & { hr?: number } {
 function cleanSession(session?: Session): Session | undefined {
   if (!session) return;
   const { avgHr, maxHr, ...rest } = session;
+  for (const key of watchFields) if (rest[key] == null) delete rest[key];
   const avg = heartRate(avgHr),
     max = heartRate(maxHr);
   return {

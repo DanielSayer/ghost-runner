@@ -1,4 +1,4 @@
-import type { Run, Session } from "../engine/race";
+import { watchFields, type Run, type Session } from "../engine/race";
 
 // Older saves have only fix-relative timestamps. Identify the original recording
 // by every timed coordinate, never just the filename or rounded totals.
@@ -38,7 +38,7 @@ function enrich(old: Run, run: Run): Run | undefined {
       (!session?.hrZones || (!session.hrZones.boundaries && zones.boundaries))
     )
       fill.hrZones = zones;
-    for (const k of ["avgHr", "maxHr"] as const)
+    for (const k of ["avgHr", "maxHr", ...watchFields] as const)
       if (session?.[k] == null && other.session[k] != null)
         fill[k] = other.session[k];
     if (Object.keys(fill).length) {

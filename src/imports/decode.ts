@@ -1,6 +1,11 @@
 import { Decoder, Stream } from "@garmin/fitsdk";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { heartRate, track, validZoneTimes, validBoundaries } from "../engine/race";
+import {
+  heartRate,
+  track,
+  validZoneTimes,
+  validBoundaries,
+} from "../engine/race";
 
 export function gpx(name: string, xml: string) {
   if (/<!DOCTYPE/i.test(xml) || XMLValidator.validate(xml) !== true)
@@ -74,6 +79,11 @@ export function fit(name: string, bytes: Uint8Array) {
     : undefined;
   const positive = (v?: number) =>
     v != null && Number.isFinite(v) && v > 0 ? v : undefined;
+  // FIT running cadence counts strides (two steps), unlike cycling rpm.
+  function stepsPerMinute(strides?: number, fraction = 0) {
+    if (strides && strides > 0 && strides < 160)
+      return Math.round(2 * (strides + fraction));
+  }
   const deg = 180 / 2 ** 31;
   return track(
     name,
@@ -99,6 +109,23 @@ export function fit(name: string, bytes: Uint8Array) {
           elapsed: positive(s.totalElapsedTime),
           timer: positive(s.totalTimerTime),
           distance: positive(s.totalDistance),
+          calories: positive(s.totalCalories),
+          minHr: heartRate(s.minHeartRate),
+          avgSpm: stepsPerMinute(s.avgRunningCadence, s.avgFractionalCadence),
+          maxSpm: stepsPerMinute(s.maxRunningCadence, s.maxFractionalCadence),
+          steps: s.totalStrides ? s.totalStrides * 2 : undefined,
+          avgPower: positive(s.avgPower),
+          maxPower: positive(s.maxPower),
+          ascent: s.totalAscent,
+          descent: s.totalDescent,
+          temperature: s.avgTemperature,
+          maxSpeed: positive(s.enhancedMaxSpeed ?? s.maxSpeed),
+          stepLength: positive(s.avgStepLength),
+          groundContact: positive(s.avgStanceTime),
+          oscillation: positive(s.avgVerticalOscillation),
+          verticalRatio: positive(s.avgVerticalRatio),
+          aerobicEffect: s.totalTrainingEffect,
+          anaerobicEffect: s.totalAnaerobicTrainingEffect,
           avgHr: heartRate(s.avgHeartRate),
           maxHr: heartRate(s.maxHeartRate),
           ...(hrZones ? { hrZones } : {}),
