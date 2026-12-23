@@ -1,7 +1,7 @@
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { ScrollView, View } from "react-native";
+import { ScrollView, type TextStyle, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { identity } from "../library/catalog";
 import { clock } from "../engine/race";
@@ -27,52 +27,72 @@ function Splits({ splits }: { splits: Split[] }) {
   const hasHr = splits.some((s) => s.avgHr != null);
   const fastest = Math.min(...splits.map((s) => s.pace));
   const slowest = Math.max(...splits.map((s) => s.pace));
-  const right = { flex: 1, textAlign: "right" } as const;
+  const numeric = {
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
+  } satisfies TextStyle;
+  const time = { ...numeric, width: 48 } as const;
+  const bpm = { ...numeric, width: 36 } as const;
+  const km = { width: 46 };
   return (
-    <Card style={{ gap: 12 }}>
-      <Row>
-        <T size={12} color={c.sub} style={{ width: 58 }}>
+    <Card style={{ gap: 14 }}>
+      <Row style={{ gap: 8 }}>
+        <T size={12} color={c.sub} style={km}>
           Km
         </T>
-        <T size={12} color={c.sub} style={{ flex: 1 }}>
+        <T size={12} color={c.sub} style={time}>
           Time
         </T>
-        <T size={12} color={c.sub} style={{ ...right, flex: 2 }}>
+        <T size={12} color={c.sub} style={{ ...numeric, flex: 1 }}>
           Pace /km
         </T>
         {hasHr && (
-          <T size={12} color={c.sub} style={right}>
-            Bpm
+          <T size={12} color={c.sub} style={bpm}>
+            bpm
           </T>
         )}
       </Row>
       {splits.map((s, i) => (
         <Row
           key={i}
-          style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 12 }}
+          style={{
+            gap: 8,
+            borderTopWidth: 1,
+            borderColor: c.line,
+            paddingTop: 14,
+          }}
         >
-          <T weight="semi" style={{ width: 58 }}>
+          <T fit weight="semi" style={km}>
             {s.distance === 1000
               ? i + 1
               : Math.max(1, Math.round(s.distance)) + " m"}
           </T>
-          <T style={{ flex: 1 }}>{clock(s.time)}</T>
-          <Row style={{ flex: 2, gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <View
-                style={{
-                  backgroundColor: c.you,
-                  height: 8,
-                  borderRadius: 4,
-                  width: `${100 - (65 * (s.pace - fastest)) / Math.max(1, slowest - fastest)}%`,
-                }}
-              />
-            </View>
-            <T>{clock(s.pace)}</T>
-          </Row>
+          <T fit style={time}>
+            {clock(s.time)}
+          </T>
+          <View
+            style={{
+              flex: 1,
+              marginLeft: 4,
+              backgroundColor: c.line,
+              borderRadius: 5,
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: c.you,
+                height: 10,
+                borderRadius: 5,
+                width: `${100 - (65 * (s.pace - fastest)) / Math.max(1, slowest - fastest)}%`,
+              }}
+            />
+          </View>
+          <T fit weight="semi" style={time}>
+            {clock(s.pace)}
+          </T>
           {hasHr && (
-            <T style={right} color={c.ghost}>
-              {s.avgHr == null ? "—" : Math.round(s.avgHr)}
+            <T fit style={bpm} color={c.ghost}>
+              {s.avgHr == null ? "?" : Math.round(s.avgHr)}
             </T>
           )}
         </Row>
@@ -100,75 +120,73 @@ export default function ActivitySummary() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ ...layout, gap: 14 }}>
-        <ScreenHeader
-          title={runLabel(run)}
-          subtitle={
-            (runLabel(run) !== date(run) ? date(run) + ", " : "") +
-            new Date(run.start * 1000).toLocaleTimeString("en-AU", {
-              hour: "numeric",
-              minute: "2-digit",
-            })
-          }
-          action={
-            <Action
-              label="Manage run"
-              text="Manage"
-              press={() => manage(true)}
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ ...layout, gap: 14, paddingBottom: 14 }}>
+          <ScreenHeader
+            title={runLabel(run)}
+            subtitle={
+              (runLabel(run) !== date(run) ? date(run) + ", " : "") +
+              new Date(run.start * 1000).toLocaleTimeString("en-AU", {
+                hour: "numeric",
+                minute: "2-digit",
+              })
+            }
+            action={
+              <Action
+                label="Manage run"
+                text="Manage"
+                press={() => manage(true)}
+              />
+            }
+          />
+          <Card style={{ flexDirection: "row", gap: 8 }}>
+            <Metric
+              label="GPS distance"
+              value={(run.distance / 1000).toFixed(2) + " km"}
             />
-          }
-        />
-        <Card style={{ flexDirection: "row", gap: 8 }}>
-          <Metric
-            label="GPS distance"
-            value={(run.distance / 1000).toFixed(2) + " km"}
-          />
-          <Metric
-            label={run.watchTime ? "Elapsed" : "GPS time"}
-            value={clock(run.duration)}
-          />
-          <Metric label="Pace /km" value={clock(data.pace)} />
-        </Card>
-
-        {run.warning && <T color={c.warning}>{run.warning}</T>}
-        <Segmented role="tab" options={tabs} value={tab} change={setTab} />
-        {tab === "Map" ? (
-          <View
-            style={{
-              borderRadius: c.radius,
-              backgroundColor: c.panel,
-              overflow: "hidden",
-            }}
-          >
-            <ReplayMap run={run} />
-          </View>
-        ) : tab === "Heart rate" ? (
-          <Card style={{ gap: 14 }}>
-            {data.avgHr || data.maxHr ? (
-              <Row style={{ alignItems: "flex-end", gap: 8 }}>
-                {data.avgHr != null && (
-                  <Metric
-                    label="Average bpm"
-                    value={String(Math.round(data.avgHr))}
-                  />
-                )}
-                {data.maxHr != null && (
-                  <Metric
-                    label="Max bpm"
-                    value={String(Math.round(data.maxHr))}
-                  />
-                )}
-              </Row>
-            ) : run.session?.hrZones ? null : (
-              <T color={c.sub} style={{ lineHeight: 20 }}>
-                No heart rate saved. If your watch recorded it, re-import the
-                original file.
-              </T>
-            )}
-            <HeartChart run={run} />
+            <Metric
+              label={run.watchTime ? "Elapsed" : "GPS time"}
+              value={clock(run.duration)}
+            />
+            <Metric label="Pace /km" value={clock(data.pace)} />
           </Card>
+
+          {run.warning && <T color={c.warning}>{run.warning}</T>}
+          <Segmented role="tab" options={tabs} value={tab} change={setTab} />
+        </View>
+        {tab === "Map" ? (
+          <ReplayMap run={run} />
         ) : (
-          <Splits splits={data.splits} />
+          <View style={{ ...layout, paddingTop: 0 }}>
+            {tab === "Heart rate" ? (
+              <Card style={{ gap: 14 }}>
+                {data.avgHr || data.maxHr ? (
+                  <Row style={{ alignItems: "flex-end", gap: 8 }}>
+                    {data.avgHr != null && (
+                      <Metric
+                        label="Average bpm"
+                        value={String(Math.round(data.avgHr))}
+                      />
+                    )}
+                    {data.maxHr != null && (
+                      <Metric
+                        label="Max bpm"
+                        value={String(Math.round(data.maxHr))}
+                      />
+                    )}
+                  </Row>
+                ) : run.session?.hrZones ? null : (
+                  <T color={c.sub} style={{ lineHeight: 20 }}>
+                    No heart rate saved. If your watch recorded it, re-import
+                    the original file.
+                  </T>
+                )}
+                <HeartChart run={run} />
+              </Card>
+            ) : (
+              <Splits splits={data.splits} />
+            )}
+          </View>
         )}
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}

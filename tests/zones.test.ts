@@ -59,3 +59,11 @@ test("heart trace breaks across missing measurements and hides absent data", () 
   for (const point of run.points) delete point.hr;
   assert.equal(heartTrace(run), undefined);
 });
+
+test("heart axis uses evenly spaced whole bpm labels with clearance for peaks", () => {
+  const run = recording("none");
+  run.points.forEach((p, i) => (p.hr = i ? 207 : 109));
+  const trace = heartTrace(run)!;
+  assert.ok(trace.high >= 211 && trace.low <= 105);
+  assert.deepEqual(trace.ticks, [225, 195, 165, 135, 105]);
+});

@@ -315,7 +315,7 @@ export function ReplayMap({ children, ...positions }: MapProps) {
         <Row
           style={{
             paddingHorizontal: 10,
-            backgroundColor: c.panel,
+            backgroundColor: positions.runners || full ? c.panel : c.bg,
             minHeight: 54,
           }}
         >
@@ -381,7 +381,7 @@ export function ReplayMap({ children, ...positions }: MapProps) {
             full
               ? { flex: 1 }
               : !positions.runners
-                ? { height: Math.min(460, Math.max(260, height * 0.43)) }
+                ? { flexGrow: 1, minHeight: 260 }
                 : { height: Math.min(320, Math.max(208, height * 0.32)) }
           }
         >

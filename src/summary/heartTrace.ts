@@ -23,8 +23,10 @@ export function heartTrace(run: Run) {
     high = Math.max(high, hr);
   }
   if (columns.length < 2) return;
-  low = Math.floor((low - 3) / 10) * 10;
-  high = Math.ceil((high + 3) / 10) * 10;
+  low = Math.floor((low - 4) / 5) * 5;
+  const step = Math.ceil((high + 4 - low) / 20) * 5;
+  high = low + 4 * step;
+  const ticks = Array.from({ length: 5 }, (_, i) => high - i * step);
   const y = (hr: number) => Math.round((120 * (high - hr)) / (high - low));
   const path = columns
     .map(
@@ -36,5 +38,5 @@ export function heartTrace(run: Run) {
         (max > min ? "V" + y(max) : gap ? "h0.1" : ""),
     )
     .join(" ");
-  return { low, high, path };
+  return { low, high, path, ticks };
 }

@@ -25,7 +25,7 @@ export function HeartChart({ run }: { run: Run }) {
     <>
       {trace && (
         <View
-          style={{ marginTop: 6, gap: 5 }}
+          style={{ marginTop: 8, gap: 4 }}
           accessible
           accessibilityLabel="Heart rate in beats per minute over elapsed time"
         >
@@ -33,15 +33,12 @@ export function HeartChart({ run }: { run: Run }) {
             <View
               style={{
                 flex: 1,
-                height: 120,
-                overflow: "hidden",
-                borderRadius: 12,
-                backgroundColor: c.bg,
+                height: 180,
               }}
             >
               <Svg
                 width="100%"
-                height="120"
+                height="180"
                 viewBox="0 0 320 120"
                 preserveAspectRatio="none"
               >
@@ -57,19 +54,24 @@ export function HeartChart({ run }: { run: Run }) {
                       opacity={0.21}
                     />
                   ))}
-                <Line
-                  x1={0}
-                  x2={320}
-                  y1={60}
-                  y2={60}
-                  stroke={c.sub}
-                  strokeOpacity={0.4}
-                  strokeDasharray="3 4"
-                />
+                {trace.ticks.map((tick, i) => (
+                  <Line
+                    key={tick}
+                    x1={0}
+                    x2={320}
+                    y1={30 * i}
+                    y2={30 * i}
+                    stroke={c.sub}
+                    strokeOpacity={0.32}
+                    strokeWidth={0.65}
+                    strokeDasharray="3 4"
+                  />
+                ))}
                 <Path
                   d={trace.path}
                   stroke={bands ? c.ink : c.ghost}
-                  strokeWidth={2}
+                  strokeWidth={2.3}
+                  vectorEffect="non-scaling-stroke"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
@@ -78,23 +80,36 @@ export function HeartChart({ run }: { run: Run }) {
             </View>
             <View
               style={{
-                height: 120,
+                height: 198,
                 justifyContent: "space-between",
-                width: 26,
+                width: 30,
               }}
             >
-              {[trace.high, (trace.low + trace.high) / 2, trace.low].map(
-                (n) => (
-                  <T key={n} size={11} color={c.sub}>
-                    {n}
-                  </T>
-                ),
-              )}
+              {trace.ticks.map((n) => (
+                <T
+                  fit
+                  style={{ lineHeight: 18 }}
+                  key={n}
+                  size={12}
+                  color={c.sub}
+                >
+                  {n}
+                </T>
+              ))}
             </View>
           </Row>
-          <Row style={{ marginRight: 34 }}>
+          <Row style={{ marginRight: 38 }}>
             {[0, 0.5, 1].map((f) => (
-              <T key={f} size={11} color={c.sub}>
+              <T
+                fit
+                style={{
+                  flex: 1,
+                  textAlign: f === 0 ? "left" : f === 1 ? "right" : "center",
+                }}
+                key={f}
+                size={12}
+                color={c.sub}
+              >
                 {clock(f * run.duration)}
               </T>
             ))}
@@ -122,12 +137,12 @@ export function HeartChart({ run }: { run: Run }) {
                   ? boundaries[i - 1] + 1 + "+"
                   : boundaries[i - 1] + 1 + "–" + boundaries[i]);
             return (
-              <Row key={i} style={{ gap: 8 }}>
-                <T color={tint} size={13} style={{ width: 50 }}>
+              <Row key={i} style={{ gap: 5 }}>
+                <T fit color={tint} size={13} style={{ width: 50 }}>
                   {i ? "Zone " + i : "Below"}
                 </T>
                 {range && (
-                  <T color={c.sub} size={12} style={{ width: 59 }}>
+                  <T fit color={c.sub} size={12} style={{ width: 54 }}>
                     {range}
                   </T>
                 )}
@@ -148,10 +163,11 @@ export function HeartChart({ run }: { run: Run }) {
                     }}
                   />
                 </View>
-                <T size={13} style={{ width: 47, textAlign: "right" }}>
+                <T fit size={13} style={{ width: 47, textAlign: "right" }}>
                   {clock(time)}
                 </T>
                 <T
+                  fit
                   size={12}
                   color={c.sub}
                   style={{ width: 35, textAlign: "right" }}
