@@ -5,7 +5,6 @@
       "android": {
         "buildType": "apk",
         "env": {
-          "EXPO_PUBLIC_ROUTE_DIAGRAM": "1",
           "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,x86_64"
         }
       }

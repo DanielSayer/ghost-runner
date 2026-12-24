@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { cameraView, lngLat, mapStyleUrl } from "../src/maps/basemap";
 import { frame, pins } from "../src/maps/camera";
 import { track } from "../src/engine/race";
 
@@ -39,5 +40,25 @@ test("pins combine loop endpoints and omit kilometre labels beside the finish", 
   assert.deepEqual(
     pins(track("straight", points.slice(0, 2))).map((m) => m.label),
     ["Start", "Finish"],
+  );
+});
+
+test("MapLibre follows the selected span with longitude first and room for markers", () => {
+  const p = { lat: -27.5, lon: 153, t: 0 };
+  const end = { lat: -27.5, lon: 153.005, t: 30 };
+  const whole = cameraView([p, end, { ...end, lon: 153.05 }], 360, 210);
+  const segment = cameraView([p, end], 360, 210);
+  assert.deepEqual(lngLat(p), [153, -27.5]);
+  assert.deepEqual(segment.center, [153.0025, -27.5]);
+  assert.ok(segment.zoom > whole.zoom);
+  const pixels = (512 * 2 ** segment.zoom * (end.lon - p.lon)) / 360;
+  assert.ok(pixels <= 260.001 && pixels > 0);
+  assert.ok(Number.isFinite(cameraView([p, p], 360, 210).zoom));
+});
+test("both map styles use public OpenFreeMap endpoints without credentials", () => {
+  assert.equal(mapStyleUrl(true), "https://tiles.openfreemap.org/styles/dark");
+  assert.equal(
+    mapStyleUrl(false),
+    "https://tiles.openfreemap.org/styles/positron",
   );
 });

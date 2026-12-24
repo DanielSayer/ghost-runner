@@ -63,7 +63,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.danielsayer.ghostrunner",
-      "versionCode": 4,
+      "versionCode": 5,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -189,7 +189,8 @@
             "enableShrinkResourcesInReleaseBuilds": false
           }
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "eas": {
