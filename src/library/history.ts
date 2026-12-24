@@ -7,6 +7,7 @@ export type CourseRecord = {
   name: string;
   members: string[];
   fallback: string;
+  favourite?: boolean;
 };
 export function decodeCourses(raw: string | null): CourseRecord[] {
   if (raw === null) return [];
@@ -76,6 +77,7 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
       id: entry.id,
       name: entry.name || entry.fallback,
       named: !!entry.name,
+      favourite: entry.favourite === true,
     };
   });
   // A regrouped attempt belongs to exactly one active record. Retain only

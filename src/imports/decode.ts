@@ -120,6 +120,7 @@ export function fit(name: string, bytes: Uint8Array) {
     ),
     s
       ? {
+          ...(typeof s.sport === "string" ? { sport: s.sport } : {}),
           start:
             s.startTime instanceof Date
               ? s.startTime.getTime() / 1000

@@ -33,7 +33,7 @@ export default function CourseHistory() {
     courseId,
     showTarget,
     busy,
-    rename,
+    editCourse,
     runs,
     start,
     update,
@@ -54,7 +54,7 @@ export default function CourseHistory() {
   if (!group || !stats) return busy ? <Loading /> : <Redirect href="/" />;
   async function save(value: string) {
     if (busy) return;
-    if (await rename(group!.id, value)) {
+    if (await editCourse(group!.id, { name: value })) {
       edit(false);
       setError("");
     } else

@@ -168,3 +168,13 @@ test("rounded ties combine replay options and GPS gaps suppress observations", (
   slow.warning = "GPS gap";
   assert.deepEqual(courseResult(slow, [slow, a]).insights, []);
 });
+
+test("course favourites survive reload and removal of the first attempt", () => {
+  const a = run(1),
+    b = run(2);
+  const initial = reconcile([a, b], []);
+  assert.equal(initial.groups[0].favourite, false);
+  initial.records[0].favourite = true;
+  const loaded = decodeCourses(JSON.stringify(initial.records));
+  assert.equal(reconcile([b], loaded).groups[0].favourite, true);
+});

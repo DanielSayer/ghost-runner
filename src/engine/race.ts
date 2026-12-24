@@ -24,6 +24,7 @@ export const watchFields = [
   "maxSpeed",
 ] as const;
 export type Session = Partial<Record<(typeof watchFields)[number], number>> & {
+  sport?: string;
   start?: number;
   elapsed?: number;
   timer?: number;

@@ -187,6 +187,7 @@ export function decodeRuns(raw: string | null): Run[] {
         [r.session?.distance, r.session?.timer].every(
           (n) => n == null || Number.isFinite(n),
         ) &&
+        (r.session?.sport == null || typeof r.session.sport === "string") &&
         watchFields.every(
           (k) => r.session?.[k] == null || Number.isFinite(r.session[k]),
         ) &&

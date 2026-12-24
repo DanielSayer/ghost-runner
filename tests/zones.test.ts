@@ -100,6 +100,7 @@ test("watch readings enrich old runs without overwriting names or duplicating ac
   assert.equal(runs[0].name, "Saved");
   assert.deepEqual(runs[0].session, {
     elapsed: 100,
+    sport: "running",
     avgSpm: 165,
     maxSpm: 182,
     steps: 280,

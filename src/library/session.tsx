@@ -197,12 +197,22 @@ function useLibrary() {
       setCourseId(id);
       router.push("/course");
     },
-    rename: async (id: string, name: string) => {
+    editCourse: async (
+      id: string,
+      change: { name: string } | { favourite: boolean },
+    ) => {
       if (busy || failed) return false;
       wait(true);
       try {
         const next = records.map((r) =>
-          r.id === id ? { ...r, name: name.trim().slice(0, 40) } : r,
+          r.id === id
+            ? {
+                ...r,
+                ...("name" in change
+                  ? { name: change.name.trim().slice(0, 40) }
+                  : change),
+              }
+            : r,
         );
         await saveCourses(next);
         setRecords(next);

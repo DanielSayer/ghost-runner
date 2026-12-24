@@ -42,6 +42,8 @@ function enrich(old: Run, run: Run): Run | undefined {
   let session = base.session;
   if (other.session) {
     const fill: Session = {};
+    if (!session?.sport && other.session.sport)
+      fill.sport = other.session.sport;
     const zones = other.session.hrZones;
     if (
       zones &&
