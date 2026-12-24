@@ -1,4 +1,4 @@
-import Storage from "@react-native-async-storage/async-storage";
+import Storage from "../settings/storage";
 import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { identity } from "../library/catalog";

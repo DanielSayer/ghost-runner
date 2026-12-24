@@ -1,4 +1,4 @@
-import Storage from "@react-native-async-storage/async-storage";
+import Storage from "../settings/storage";
 import { useEffect, useState, useRef } from "react";
 import { orderedWriter } from "../library/catalog";
 import { Plan, validPlan } from "./plan";

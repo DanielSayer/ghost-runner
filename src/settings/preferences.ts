@@ -1,0 +1,57 @@
+import { palettes } from "../ui/palettes";
+import { splitLengths } from "../engine/stretch";
+export const choices = {
+  theme: palettes.map((p) => p.name),
+  mode: ["Theme", "Light", "Dark", "System"],
+  map: ["Streets", "Route"],
+  distance: ["km", "mi"],
+  pace: ["km", "mi"],
+  elevation: ["m", "ft"],
+  speed: [20, 1, 5, 60],
+  split: [1000, ...splitLengths.filter((n) => n !== 1000), 1609.344],
+  camera: ["overview", "follow"],
+  ghost: ["Fastest", "Previous"],
+  online: ["On", "Off"],
+  share: ["Summary", "Route"],
+  hide: ["On", "Off"],
+} as const;
+export type Preferences = {
+  -readonly [K in keyof typeof choices]: (typeof choices)[K][number];
+};
+export const defaults = Object.fromEntries(
+  Object.entries(choices).map(([k, v]) => [k, v[0]]),
+) as Preferences;
+export function preferences(value: unknown): Preferences {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Object.keys(value).length !== Object.keys(choices).length ||
+    !Object.entries(choices).every(([key, options]) =>
+      (options as readonly unknown[]).includes(
+        (value as Preferences)[key as keyof Preferences],
+      ),
+    )
+  )
+    throw Error("Invalid preferences");
+  return value as Preferences;
+}
+export const mile = 1609.344;
+export function units(p: Preferences) {
+  const scale = p.distance === "mi" ? mile : 1000,
+    paceScale = p.pace === "mi" ? mile : 1000;
+  const number = (d: number, n = 2) => (d / scale).toFixed(n);
+  return {
+    scale,
+    paceScale,
+    number,
+    unit: p.distance,
+    per: "/" + p.pace,
+    elevation: p.elevation,
+    height: (m: number) => (p.elevation === "ft" ? m / 0.3048 : m),
+    distance: (d: number, n = 2) => number(d, n) + " " + p.distance,
+    pace: (seconds: number) => (seconds * paceScale) / 1000,
+  };
+}
+export function streets(p: Preferences) {
+  return p.online === "On" && p.map === "Streets";
+}

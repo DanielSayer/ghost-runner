@@ -1,4 +1,4 @@
-import Storage from "@react-native-async-storage/async-storage";
+import Storage from "../settings/storage";
 import { Run } from "../engine/race";
 import { decodeRuns, orderedWriter } from "./catalog";
 import { bookmark } from "./replayBookmark";
