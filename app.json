@@ -63,7 +63,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.danielsayer.ghostrunner",
-      "versionCode": 3,
+      "versionCode": 4,
       "intentFilters": [
         {
           "action": "VIEW",
