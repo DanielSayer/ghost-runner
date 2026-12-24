@@ -1,3 +1,5 @@
+import { useAppearance } from "../ui/Appearance";
+import { streets } from "../settings/preferences";
 import { useMemo, useState } from "react";
 import { Modal, View, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,10 +11,18 @@ import type { MapProps } from "./mapProps";
 import { Geographic, type Mode } from "./Geographic.native";
 export function ReplayMap({ children, ...positions }: MapProps) {
   const c = useTheme();
+  const { prefs } = useAppearance();
+  const allowed = streets(prefs);
   const { width, fontScale, height } = useWindowDimensions();
   const compact = width < 385 || fontScale > 1.15;
   const [full, expand] = useState(false),
-    [mode, change] = useState<Mode>(positions.section ? "section" : "overview");
+    [mode, change] = useState<Mode>(
+      positions.section
+        ? "section"
+        : positions.runners
+          ? prefs.camera
+          : "overview",
+    );
   const [previousSection, rememberSection] = useState(positions.section);
   if (previousSection !== positions.section) {
     rememberSection(positions.section);
@@ -23,7 +33,7 @@ export function ReplayMap({ children, ...positions }: MapProps) {
   const network = useNetInfo(),
     offline =
       network.isConnected === false || network.isInternetReachable === false;
-  const visible = !offline && !failed;
+  const visible = allowed && !offline && !failed;
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
   const preview = !positions.runners && !full;
@@ -147,9 +157,13 @@ export function ReplayMap({ children, ...positions }: MapProps) {
           </View>
           <Row style={{ paddingHorizontal: 16, minHeight: 44 }}>
             <T size={12} color={c.sub} style={{ flex: 1 }}>
-              {offline ? "Showing route offline" : "Map unavailable"}
+              {!allowed
+                ? "Route view"
+                : offline
+                  ? "Showing route offline"
+                  : "Map unavailable"}
             </T>
-            {!offline && (
+            {allowed && !offline && (
               <Button label="Retry map" press={() => fail(false)}>
                 <T weight="semi" color={c.you}>
                   Retry map

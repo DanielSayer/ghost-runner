@@ -1,3 +1,5 @@
+import { useAppearance } from "../ui/Appearance";
+import { streets } from "../settings/preferences";
 import { useMemo, useState, useCallback } from "react";
 import { View } from "react-native";
 import { useNetInfo } from "@react-native-community/netinfo";
@@ -16,6 +18,7 @@ export function SegmentMap({ run, span, focus, children }: SegmentMapProps) {
     [run, focus],
   );
   if (
+    !streets(useAppearance().prefs) ||
     failed ||
     network.isConnected === false ||
     network.isInternetReachable === false

@@ -1,11 +1,38 @@
-import { Check } from "lucide-react-native";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import Constants from "expo-constants";
+import { isRunningInExpoGo } from "expo";
+import { useState, useEffect } from "react";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import {
+  ChevronRight,
+  Link2,
+  Palette as Brush,
+  Ruler,
+  Play,
+  Shield,
+  Database,
+  CircleHelp,
+  Check,
+} from "lucide-react-native";
+import { Action, Card, Segmented, Row, T, useTheme } from "../ui/theme";
+import { choices, type Preferences } from "../settings/preferences";
+import { DataSettings } from "../settings/DataSettings";
+import { ProviderImport } from "../imports/ProviderImport";
+import { corosProvider } from "../imports/coros/corosAuth";
+import Storage from "@react-native-async-storage/async-storage";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path, Circle } from "react-native-svg";
 import { useAppearance } from "../ui/Appearance";
 import { palettes, type Palette } from "../ui/palettes";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { Row, T, useTheme } from "../ui/theme";
 
 function Preview({ palette: p }: { palette: Palette }) {
   return (
@@ -55,76 +82,296 @@ function Preview({ palette: p }: { palette: Palette }) {
     </Svg>
   );
 }
-export default function Settings() {
-  const c = useTheme(),
-    layout = useScreenLayout();
-  const { select, error } = useAppearance();
+function Themes() {
+  const c = useTheme();
+  const { select } = useAppearance();
   const { width, fontScale } = useWindowDimensions();
   return (
+    <View
+      accessibilityRole="radiogroup"
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 12,
+      }}
+    >
+      {palettes.map((p) => {
+        const selected = c === p;
+        return (
+          <Pressable
+            key={p.name}
+            accessibilityRole="radio"
+            accessibilityLabel={p.name}
+            accessibilityState={{ checked: selected }}
+            onPress={() => select(p)}
+            style={({ pressed }) => ({
+              width: width / fontScale < 285 ? "100%" : "48.5%",
+              borderRadius: c.radius,
+              overflow: "hidden",
+              borderColor: selected ? c.you : c.line,
+              borderWidth: 2,
+              backgroundColor: p.bg,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <Preview palette={p} />
+            <Row style={{ paddingHorizontal: 12, minHeight: 46, gap: 4 }}>
+              <T
+                weight="semi"
+                color={p.ink}
+                size={15}
+                style={{ flexShrink: 1 }}
+              >
+                {p.name}
+              </T>
+              {selected && (
+                <View
+                  style={{
+                    backgroundColor: p.you,
+                    padding: 3,
+                    borderRadius: 14,
+                  }}
+                >
+                  <Check size={15} color={p.onAccent} strokeWidth={3} />
+                </View>
+              )}
+            </Row>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const pages = [
+  ["Connections", Link2],
+  ["Appearance", Brush],
+  ["Units", Ruler],
+  ["Replay", Play],
+  ["Privacy", Shield],
+  ["Data", Database],
+  ["Help", CircleHelp],
+] as const;
+function Choice({ field, title }: { field: keyof Preferences; title: string }) {
+  const { prefs, update } = useAppearance();
+  const options = (choices[field] as readonly (string | number)[]).map(
+    (value) => ({
+      value,
+      text:
+        field === "speed"
+          ? value + "×"
+          : field === "split"
+            ? value === 1609.344
+              ? "1 mi"
+              : value === 1000
+                ? "1 km"
+                : value + " m"
+            : field === "pace"
+              ? "/" + value
+              : value === "overview"
+                ? "Overview"
+                : value === "follow"
+                  ? "Follow"
+                  : String(value),
+    }),
+  );
+  if (typeof options[0].value === "number")
+    options.sort((a, b) => Number(a.value) - Number(b.value));
+  return (
+    <View style={{ gap: 9 }}>
+      <T weight="semi" size={16}>
+        {title}
+      </T>
+      <Segmented
+        role="radio"
+        value={prefs[field]}
+        change={(v) => update({ [field]: v })}
+        options={options}
+      />
+    </View>
+  );
+}
+function Connections() {
+  const [provider] = useState(corosProvider);
+  const [last, set] = useState<string | null>();
+  useEffect(() => {
+    Storage.getItem("ghost-coros-last").then(set, () => set(null));
+  }, []);
+  return (
+    <>
+      <T display size={22}>
+        COROS
+      </T>
+      {Platform.OS === "web" || isRunningInExpoGo() ? (
+        <>
+          <T>
+            Direct connection needs an installed build. You can import FIT files
+            here.
+          </T>
+          <Action label="Import files" press={() => router.push("/import")} />
+        </>
+      ) : (
+        <>
+          <T>
+            Last successful import on this device ·{" "}
+            {last
+              ? new Date(Number(last)).toLocaleString("en-AU")
+              : "No record"}
+          </T>
+          <ProviderImport provider={provider} />
+        </>
+      )}
+    </>
+  );
+}
+function Help() {
+  const [failed, fail] = useState(false);
+  return (
+    <>
+      <Action
+        label="Import guides and files"
+        press={() => router.push("/import")}
+      />
+      <Card style={{ gap: 8 }}>
+        <T weight="bold" size={17}>
+          How courses match
+        </T>
+        <T>
+          Runs need to cover the same route in the same direction. Each attempt
+          must match every other run on that course. GPS gaps, detours or
+          different start points can prevent a match.
+        </T>
+        <T>For just the shared stretch, open Segments.</T>
+      </Card>
+      <Action
+        label="Give feedback on GitHub"
+        press={() =>
+          Linking.openURL(
+            "https://github.com/DanielSayer/ghost-runner/issues/new",
+          ).catch(() => fail(true))
+        }
+      />
+      <T>
+        {failed ? "Couldn’t open GitHub. " : ""}Repository access may be
+        required. Keep private routes out of issues.
+      </T>
+      <T>Ghost Runner {Constants.expoConfig?.version}</T>
+    </>
+  );
+}
+export default function Settings() {
+  const layout = useScreenLayout(),
+    c = useTheme();
+  const { prefs: p, error } = useAppearance();
+  const { page } = useLocalSearchParams<{ page?: string }>();
+  const title = pages.find(([name]) => page === name)?.[0];
+  const details = [
+    "COROS",
+    c.name + " · " + p.map,
+    p.distance + " · min/" + p.pace + " · " + p.elevation,
+    p.speed + "× · " + p.ghost + " ghost",
+    "Sharing and online maps",
+    "Backup, restore and duplicates",
+    "Import guides and feedback",
+  ];
+  return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={layout}>
-        <ScreenHeader title="Settings" />
-        <T weight="semi" size={17} style={{ marginTop: 22 }}>
-          Theme
-        </T>
-        <T color={c.sub} style={{ marginTop: 3, marginBottom: 16 }}>
-          Applies to the app and new replay videos.
-        </T>
+      <ScrollView contentContainerStyle={{ ...layout, gap: 20 }}>
+        <ScreenHeader title={title ?? "Settings"} />
         {!!error && <T color={c.warning}>{error}</T>}
-        <View
-          accessibilityRole="radiogroup"
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            rowGap: 12,
-          }}
-        >
-          {palettes.map((p) => {
-            const selected = c === p;
-            return (
+        {!title && (
+          <Card style={{ paddingVertical: 3 }}>
+            {pages.map(([name, Icon], i) => (
               <Pressable
-                key={p.name}
-                accessibilityRole="radio"
-                accessibilityLabel={p.name}
-                accessibilityState={{ checked: selected }}
-                onPress={() => select(p)}
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                onPress={() =>
+                  router.push({ pathname: "/settings", params: { page: name } })
+                }
                 style={({ pressed }) => ({
-                  width: width / fontScale < 285 ? "100%" : "48.5%",
-                  borderRadius: c.radius,
-                  overflow: "hidden",
-                  borderColor: selected ? c.you : c.line,
-                  borderWidth: 2,
-                  backgroundColor: p.bg,
-                  opacity: pressed ? 0.75 : 1,
+                  minHeight: 73,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 15,
+                  borderTopWidth: i ? 1 : 0,
+                  borderColor: c.line,
+                  opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Preview palette={p} />
-                <Row style={{ paddingHorizontal: 12, minHeight: 46, gap: 4 }}>
-                  <T
-                    weight="semi"
-                    color={p.ink}
-                    size={15}
-                    style={{ flexShrink: 1 }}
-                  >
-                    {p.name}
+                <Icon color={c.you} size={21} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T weight="semi" size={17}>
+                    {name}
                   </T>
-                  {selected && (
-                    <View
-                      style={{
-                        backgroundColor: p.you,
-                        padding: 3,
-                        borderRadius: 14,
-                      }}
-                    >
-                      <Check size={15} color={p.onAccent} strokeWidth={3} />
-                    </View>
-                  )}
-                </Row>
+                  <T color={c.sub} size={13}>
+                    {details[i]}
+                  </T>
+                </View>
+                <ChevronRight size={18} color={c.sub} />
               </Pressable>
-            );
-          })}
-        </View>
+            ))}
+          </Card>
+        )}
+        {title === "Appearance" && (
+          <>
+            <Choice field="mode" title="Colour mode" />
+            <T color={c.sub}>
+              Light uses Daybreak. Dark uses your dark theme or Pacer. Picking a
+              theme sets its own mode for the app and new videos.
+            </T>
+            <Themes />
+            <Choice field="map" title="Map style" />
+            <T color={c.sub}>
+              Route works offline. Streets needs online maps enabled in Privacy.
+            </T>
+          </>
+        )}
+        {title === "Units" && (
+          <>
+            <Choice field="distance" title="Distance" />
+            <Choice field="pace" title="Pace in minutes" />
+            <Choice field="elevation" title="Elevation" />
+            <T color={c.sub}>
+              Target plans and course analysis keep their original kilometre
+              sections.
+            </T>
+          </>
+        )}
+        {title === "Replay" && (
+          <>
+            <Choice field="speed" title="Playback speed" />
+            <Choice field="ghost" title="Suggested ghost" />
+            <Choice field="split" title="Analysis splits" />
+            <Choice field="camera" title="Street map camera" />
+            <T color={c.sub}>
+              Used for new replays. If there’s no previous match, we suggest the
+              fastest one.
+            </T>
+          </>
+        )}
+        {title === "Privacy" && (
+          <>
+            <Choice field="share" title="Run export default" />
+            <Choice field="hide" title="Hide start and finish in GPX" />
+            <T color={c.sub}>
+              Hides recorded points within 200 m of either end, including return
+              visits. The remaining shape can still reveal locations. Summaries
+              and videos never include GPS. Backups always contain full
+              recordings.
+            </T>
+            <Choice field="online" title="Online maps" />
+            <T color={c.sub}>
+              Street maps can send the viewed area to map providers. Turn off to
+              draw routes locally. COROS and external links still use the
+              internet.
+            </T>
+          </>
+        )}
+        {title === "Connections" && <Connections />}
+        {title === "Data" && <DataSettings />}
+        {title === "Help" && <Help />}
       </ScrollView>
     </SafeAreaView>
   );

@@ -12,6 +12,7 @@ import { useSession } from "../library/session";
 import { statistics } from "../library/history";
 import { clock, Run } from "../engine/race";
 
+import { useAppearance } from "../ui/Appearance";
 import { suggestions } from "../library/catalog";
 import {
   Action,
@@ -32,6 +33,7 @@ import { CourseTrends } from "../library/CourseTrends";
 export default function CourseHistory() {
   const layout = useScreenLayout();
   const c = useTheme();
+  const { prefs } = useAppearance();
   const {
     groups,
     courseId,
@@ -65,9 +67,12 @@ export default function CourseHistory() {
         "Couldn’t save the course name. Check device storage and try again.",
       );
   }
-  const other = suggestions(stats.latest, group.runs).fastest;
-  const replayLabel =
-    other && Math.round(other.duration) === stats.best
+  const { fastest, previous } = suggestions(stats.latest, group.runs);
+  const prefer = prefs.ghost === "Previous" && previous;
+  const other = prefer || fastest;
+  const replayLabel = prefer
+    ? "Replay latest vs previous"
+    : other && Math.round(other.duration) === stats.best
       ? "Replay latest vs PB"
       : "Replay latest vs next best";
   return (
