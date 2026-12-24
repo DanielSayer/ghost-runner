@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
@@ -40,6 +41,7 @@ function Shape({ route }: { route: Route }) {
 export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
   const { segments } = useSession();
   const { route, efforts } = result;
+  const u = useUnits();
   const c = useTheme();
   const local = run ? efforts.filter((e) => e.source === run) : efforts;
   const fastest = best(local);
@@ -48,7 +50,9 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
     fastest && pb && Math.round(duration(fastest)) === Math.round(duration(pb));
   const info = [
     !route.name.startsWith(metres(route.to - route.from) + " ") &&
-      metres(route.to - route.from),
+      (u.unit === "mi"
+        ? u.distance(route.to - route.from)
+        : metres(route.to - route.from)),
     count(local.length, "effort"),
     !run && count(new Set(local.map((e) => e.source)).size, "run"),
   ]

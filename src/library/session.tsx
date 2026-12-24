@@ -8,6 +8,7 @@ import {
   useMemo,
   ReactNode,
 } from "react";
+import { useUnits } from "../ui/Appearance";
 import { useTargets } from "../target/useTargets";
 import { useSegments } from "../segments/useSegments";
 import { hasDocuments } from "../imports/incoming";
@@ -47,9 +48,22 @@ function useLibrary() {
   const segments = useSegments(runs);
   const elapsed = useRef(0),
     lastWrite = useRef(0);
+  const { scale } = useUnits();
   const groups = useMemo(
-    () => reconcile(runs, records).groups,
-    [runs, records],
+    () =>
+      reconcile(runs, records).groups.map((g) =>
+        g.named || scale === 1000
+          ? g
+          : {
+              ...g,
+              name: g.name.replace(
+                /^([0-9.]+) km course$/,
+                (_, n) =>
+                  ((Number(n) * 1000) / scale).toFixed(2) + " mi course",
+              ),
+            },
+      ),
+    [runs, records, scale],
   );
   const persist = useCallback((current?: Pair) => {
     lastWrite.current = Date.now();

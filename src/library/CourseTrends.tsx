@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import {
@@ -24,9 +25,8 @@ import {
 } from "./trends";
 import { useCourseMeasurements } from "./useRecordedSections";
 
-const pace = (n: number) => clock(n) + "/km";
 const bpm = (n: number) => n + " bpm";
-const km = (n: number) => Number((n / 1000).toFixed(2));
+
 const times = (delta: number, unit = "") =>
   delta === 0
     ? "Unchanged"
@@ -66,6 +66,7 @@ function FinishDetails({ periods }: { periods: Periods }) {
 }
 
 function EffortDetails({ data }: { data: Trends }) {
+  const u = useUnits();
   const c = useTheme();
   return (
     <>
@@ -73,12 +74,13 @@ function EffortDetails({ data }: { data: Trends }) {
         const match = data[key];
         if (!match) return null;
         const rate = key === "hrAtPace";
-        const unit = rate ? clock : String;
+        const pace = (n: number) => clock(u.pace(n)) + u.per;
+        const unit = rate ? (n: number) => clock(u.pace(n)) : String;
         const format = rate ? bpm : pace;
         const range =
           unit(match.low) +
           (match.low === match.high ? "" : "–" + unit(match.high)) +
-          (rate ? "/km" : " bpm");
+          (rate ? u.per : " bpm");
         return (
           <View key={key} accessible style={{ gap: 4 }}>
             <T weight="semi">At {range}</T>
@@ -102,6 +104,7 @@ function SectionChart({
   sections: Trends["sections"];
   recent: number;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const [all, setAll] = useState(false);
   const [selected, select] = useState<number>();
@@ -119,7 +122,7 @@ function SectionChart({
         const open = selected === s.from;
         const faster = s.delta < 0,
           color = faster ? c.you : c.sub;
-        const label = km(s.from) + "–" + km(s.to) + " km";
+        const label = u.range(s, 2);
         return (
           <View key={s.from}>
             <Pressable
@@ -205,6 +208,7 @@ function SectionChart({
 }
 
 function PacingDetails({ data, recent }: { data: Trends; recent: number }) {
+  const u = useUnits();
   const c = useTheme();
   const { halves } = data;
   return (
@@ -214,13 +218,13 @@ function PacingDetails({ data, recent }: { data: Trends; recent: number }) {
           <Row style={{ flexWrap: "wrap", gap: 4 }}>
             <T>First half</T>
             <T display size={16}>
-              {times(halves.first.delta, "/km")}
+              {times(u.pace(halves.first.delta), u.per)}
             </T>
           </Row>
           <Row style={{ flexWrap: "wrap", gap: 4 }}>
             <T>Second half</T>
             <T display size={16}>
-              {times(halves.second.delta, "/km")}
+              {times(u.pace(halves.second.delta), u.per)}
             </T>
           </Row>
           <T color={c.sub} size={13}>
@@ -234,6 +238,7 @@ function PacingDetails({ data, recent }: { data: Trends; recent: number }) {
 }
 
 function Method({ periods, data }: { periods: Periods; data: Trends }) {
+  const u = useUnits();
   const c = useTheme();
   const [open, toggle] = useState(false);
   return (
@@ -251,14 +256,14 @@ function Method({ periods, data }: { periods: Periods; data: Trends }) {
             typical gap from each group’s median finish.
           </T>
           <T color={c.sub}>
-            Paces use elapsed time on the same {km(periods.earlier[0].distance)}{" "}
-            km route. Sections with GPS gaps are excluded. A consistent change
-            is at least 2 seconds in the median and in two thirds of recent
-            runs.
+            Paces use elapsed time on the same{" "}
+            {u.distance(periods.earlier[0].distance)} route. Sections with GPS
+            gaps are excluded. A consistent change is at least 2 seconds in the
+            median and in two thirds of recent runs.
           </T>
           <T color={c.sub}>
             Heart rate needs 80% coverage and complete GPS. We match at least 3
-            runs per group within 4 bpm or 10s/km.
+            runs per group within 4 bpm or {Math.round(u.pace(10))}s{u.per}.
           </T>
           {(!data.hrAtPace || !data.paceAtHr) && (
             <T color={c.sub}>
@@ -274,6 +279,7 @@ function Method({ periods, data }: { periods: Periods; data: Trends }) {
 }
 
 function Overview({ periods, data }: { periods: Periods; data?: Trends }) {
+  const u = useUnits();
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const [open, setOpen] = useState<Topic>();
@@ -303,7 +309,7 @@ function Overview({ periods, data }: { periods: Periods; data?: Trends }) {
             ? Math.abs(match.delta) +
               " bpm " +
               (match.delta < 0 ? "lower" : "higher")
-            : times(match.delta, "/km"),
+            : times(u.pace(match.delta), u.per),
       caption: rate ? "At a similar pace" : "At a similar heart rate",
       positive: true,
     },

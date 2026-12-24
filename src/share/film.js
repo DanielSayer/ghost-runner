@@ -14,8 +14,12 @@ const {
 } = window.palette;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
-const distance = (m) =>
-  m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(2) + " km";
+const distance = (m, unit) =>
+  unit === "mi"
+    ? (m / 1609.344).toFixed(2) + " mi"
+    : m < 1000
+      ? Math.round(m) + " m"
+      : (m / 1000).toFixed(2) + " km";
 function clock(t) {
   const tenths = Math.round(t * 10);
   return (
@@ -82,7 +86,7 @@ function dot(x, y, r, color) {
 }
 const body = new Path2D(window.mark.body);
 const eyes = new Path2D(window.mark.eyes);
-function masthead(metres) {
+function masthead(metres, unit) {
   ctx.save();
   ctx.translate(34, 62);
   ctx.scale(1.35, 1.35);
@@ -94,7 +98,7 @@ function masthead(metres) {
   ctx.stroke(eyes);
   ctx.restore();
   type("Ghost Runner", 112, 108, 38, ink, "left", true);
-  type(distance(metres), 684, 107, 28, sub, "right");
+  type(distance(metres, unit), 684, 107, 28, sub, "right");
 }
 
 // Prepaint decorative contour lines using the Course map's terrain motif.
@@ -262,7 +266,7 @@ function draw(data, t) {
   const { hook, finish, other, a, b, f, gap, level } = frame(data, t);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 720, 1280);
-  masthead(metres);
+  masthead(metres, data.unit);
   course(a, b);
   ctx.beginPath();
   ctx.roundRect(32, 937, 656, 291, 38);
@@ -279,7 +283,13 @@ function draw(data, t) {
       : hook
         ? (gap > 0 ? "Ghost trails by " : "You trail by ") + seconds(gap)
         : who + " by " + Math.abs(gap).toFixed(1) + "s";
-  type(finish ? "Finish" : "At " + distance(metres * f), 360, 200, 28, sub);
+  type(
+    finish ? "Finish" : "At " + distance(metres * f, data.unit),
+    360,
+    200,
+    28,
+    sub,
+  );
   type(
     title,
     360,

@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
@@ -17,6 +18,7 @@ export function Assessment({
   seconds: number[];
   plan: Plan;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const [open, setOpen] = useState(false);
   if (!history) return <T>Checking past splits…</T>;
@@ -38,7 +40,7 @@ export function Assessment({
     focus === last ? label : splitName(focus, sections[focus].metres);
   const summary =
     extreme >= 0
-      ? `Check ${splitName(extreme, sections[extreme].metres)} · faster than 2:00/km`
+      ? `Check ${splitName(extreme, sections[extreme].metres)} · faster than ${clock(u.pace(120))}${u.per}`
       : faster
         ? `${where} · ${duration(extra[focus])} faster than your best`
         : finish.best === undefined
@@ -92,8 +94,8 @@ export function Assessment({
             {history.count >= 3
               ? count(history.count, "complete run") + " · "
               : ""}
-            GPS scaled to {plan.distance / 1000} km. Best splits can come from
-            different runs.
+            GPS scaled to {u.distance(plan.distance, 3)}. Best splits can come
+            from different runs.
           </T>
         </View>
       )}

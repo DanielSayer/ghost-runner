@@ -1,3 +1,5 @@
+import { useUnits } from "../ui/Appearance";
+import { RunExport } from "../settings/DataSettings";
 import { CourseResult } from "../summary/CourseResultPanel";
 import { ActivitySegments } from "../segments/ActivitySegments";
 import {
@@ -23,6 +25,7 @@ import { Action, Card, Loading, Metric, Row, T, useTheme } from "../ui/theme";
 const previewCount = 6;
 
 function Splits({ splits }: { splits: Split[] }) {
+  const u = useUnits();
   const c = useTheme();
   const [expanded, setExpanded] = useState(false);
   const hasHr = splits.some((s) => s.avgHr != null);
@@ -39,13 +42,13 @@ function Splits({ splits }: { splits: Split[] }) {
     <Card style={{ gap: 14 }}>
       <Row style={{ gap: 8 }}>
         <T size={12} color={c.sub} style={km}>
-          Km
+          {u.unit}
         </T>
         <T size={12} color={c.sub} style={time}>
           Time
         </T>
         <T size={12} color={c.sub} style={{ ...numeric, flex: 1 }}>
-          Pace /km
+          Pace {u.per}
         </T>
         {hasHr && (
           <T size={12} color={c.sub} style={bpm}>
@@ -64,9 +67,7 @@ function Splits({ splits }: { splits: Split[] }) {
           }}
         >
           <T fit weight="semi" style={km}>
-            {s.distance === 1000
-              ? i + 1
-              : Math.max(1, Math.round(s.distance)) + " m"}
+            {s.distance === u.scale ? i + 1 : u.number(s.distance, 3)}
           </T>
           <T fit style={time}>
             {clock(s.time)}
@@ -89,7 +90,7 @@ function Splits({ splits }: { splits: Split[] }) {
             />
           </View>
           <T fit weight="semi" style={time}>
-            {clock(s.pace)}
+            {clock(u.pace(s.pace))}
           </T>
           {hasHr && (
             <T fit style={bpm} color={c.ghost}>
@@ -113,12 +114,13 @@ function Splits({ splits }: { splits: Split[] }) {
 
 export default function ActivitySummary() {
   const layout = useScreenLayout();
+  const u = useUnits();
   const c = useTheme();
   const [managing, manage] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { runs, busy } = useSession();
   const run = runs.find((r) => identity(r) === id);
-  const data = useMemo(() => run && summarise(run), [run]);
+  const data = useMemo(() => run && summarise(run, u.scale), [run, u.scale]);
   if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;
 
   return (
@@ -146,15 +148,12 @@ export default function ActivitySummary() {
         <ReplayMap run={run} />
         <View style={{ ...layout, paddingTop: 20, gap: 24 }}>
           <Row style={{ gap: 8 }}>
-            <Metric
-              label="GPS distance"
-              value={(run.distance / 1000).toFixed(2) + " km"}
-            />
+            <Metric label="GPS distance" value={u.distance(run.distance)} />
             <Metric
               label={run.watchTime ? "Elapsed" : "GPS time"}
               value={clock(run.duration)}
             />
-            <Metric label="Pace /km" value={clock(data.pace)} />
+            <Metric label={"Pace " + u.per} value={clock(u.pace(data.pace))} />
           </Row>
 
           <CourseResult run={run} />
@@ -199,6 +198,7 @@ export default function ActivitySummary() {
             </Card>
           </View>
           <WatchDetails run={run} />
+          <RunExport run={run} />
         </View>
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}

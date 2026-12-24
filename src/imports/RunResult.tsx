@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
@@ -31,6 +32,7 @@ export function RunResult({
   width: number;
 }) {
   const { run, course, updated } = page;
+  const u = useUnits();
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
   const result = useMemo(() => courseResult(run, course.runs), [run, course]);
@@ -38,7 +40,7 @@ export function RunResult({
   const count = course.runs.length;
   const name = runLabel(run);
   const when = date(run);
-  const distance = (run.distance / 1000).toFixed(2) + " km";
+  const distance = u.distance(run.distance);
   const narrow = width / fontScale < 360;
   return (
     <ScrollView
@@ -82,7 +84,8 @@ export function RunResult({
             {clock(run.duration)}
           </T>
           <T size={17} weight="semi">
-            {distance} · {clock(paceOf(run.duration, run.distance))} /km
+            {distance} · {clock(u.pace(paceOf(run.duration, run.distance)))}{" "}
+            {u.per}
           </T>
           {count > 1 && (
             <T color={c.sub} style={{ textAlign: "center" }}>

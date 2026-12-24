@@ -62,14 +62,14 @@ export function readDraft(
 const km = (metres: number) => String(Number((metres / 1000).toFixed(2)));
 export const spanName = ({ from, to }: Span) => `${km(from)}–${km(to)} km`;
 
-export function spanSummary(run: Run, { from, to }: Span) {
+export function spanSummary(run: Run, { from, to }: Span, paceScale = 1000) {
   const time =
     (to >= run.distance ? run.points.at(-1)!.t : sample(run, "d", to).t) -
     (from <= 0 ? run.points[0].t : sample(run, "d", from).t);
   const metres = to - from;
   return {
     length: Math.round(metres) + " m",
-    pace: `${clock(time)} · ${clock((time * 1000) / metres)}/km`,
+    pace: `${clock(time)} · ${clock((time * paceScale) / metres)}/${paceScale === 1000 ? "km" : "mi"}`,
   };
 }
 

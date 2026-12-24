@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { SensorChart } from "./SensorChart";
 import type { Sensor } from "./sensorTrace";
 import { View } from "react-native";
@@ -59,6 +60,7 @@ function Group({
 }
 
 export function WatchDetails({ run }: { run: Run }) {
+  const u = useUnits();
   const s = run.session ?? {};
   const paused =
     s.elapsed && s.timer && s.elapsed - s.timer >= 1
@@ -72,15 +74,15 @@ export function WatchDetails({ run }: { run: Run }) {
           ["Calories", s.calories, "kcal"],
           [
             "Recorded distance",
-            s.distance ? s.distance / 1000 : undefined,
-            "km",
+            s.distance ? s.distance / u.scale : undefined,
+            u.unit,
             2,
           ],
           ["Timer", s.timer, "time"],
           ["Paused", paused, "time"],
           [
-            "Fastest pace /km",
-            s.maxSpeed ? 1000 / s.maxSpeed : undefined,
+            "Fastest pace " + u.per,
+            s.maxSpeed ? u.paceScale / s.maxSpeed : undefined,
             "time",
           ],
           ["Average temperature", s.temperature, "°C"],
@@ -88,10 +90,22 @@ export function WatchDetails({ run }: { run: Run }) {
       />
       <Group
         title="Elevation"
-        chart={{ run, sensor: "altitude", label: "Elevation (m)" }}
+        chart={{
+          run,
+          sensor: "altitude",
+          label: "Elevation (" + u.elevation + ")",
+        }}
         readings={[
-          ["Gain", s.ascent, "m"],
-          ["Loss", s.descent, "m"],
+          [
+            "Gain",
+            s.ascent == null ? undefined : u.height(s.ascent),
+            u.elevation,
+          ],
+          [
+            "Loss",
+            s.descent == null ? undefined : u.height(s.descent),
+            u.elevation,
+          ],
         ]}
       />
       <Group

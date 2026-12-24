@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -57,6 +58,7 @@ function useChange(latest: Run, previous?: Run) {
 
 export function Latest() {
   const { groups, start, openCourse, targets, segments, busy } = useSession();
+  const u = useUnits();
   const c = useTheme(),
     group = groups[0];
   const { latest, previous, best } = latestComparison(group.runs);
@@ -132,8 +134,8 @@ export function Latest() {
                 : runLabel(latest)}
             </T>
             <T color={c.sub}>
-              {(latest.distance / 1000).toFixed(2)} km ·{" "}
-              {clock((latest.duration * 1000) / latest.distance)} /km
+              {u.distance(latest.distance)} ·{" "}
+              {clock((latest.duration * u.paceScale) / latest.distance)} {u.per}
             </T>
           </View>
           <ChevronRight size={20} color={c.sub} />

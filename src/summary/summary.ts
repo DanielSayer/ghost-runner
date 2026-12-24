@@ -18,7 +18,8 @@ export const paceOf = (time: number, distance: number) =>
   distance > 0 ? time / (distance / KM) : 0;
 
 /** Pace (s/km), heart rate (bpm) and GPS km splits; split times sum to run duration. */
-export function summarise(run: Run): Summary {
+export function summarise(run: Run, length = KM): Summary {
+  if (!(length > 0 && Number.isFinite(length))) throw Error("Invalid split");
   const pts = run.points;
   const splits: Split[] = [];
   let splitStart = 0,
@@ -47,7 +48,7 @@ export function summarise(run: Run): Summary {
     hrSum += hr * dt;
     hrTime += dt;
   };
-  let nextKm = KM;
+  let nextKm = length;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1],
       b = pts[i];
@@ -62,9 +63,9 @@ export function summarise(run: Run): Summary {
     while (b.d >= nextKm && b.d > a.d) {
       const at = a.t + ((nextKm - a.d) / (b.d - a.d)) * (b.t - a.t);
       addHr(meanUntil(at), at - from);
-      close(KM, at);
+      close(length, at);
       from = at;
-      nextKm += KM;
+      nextKm += length;
     }
     addHr(meanUntil(b.t), b.t - from);
   }
@@ -72,7 +73,7 @@ export function summarise(run: Run): Summary {
     const h = heartRate(p.hr);
     if (h != null && (maxHr == null || h > maxHr)) maxHr = h;
   }
-  const rest = run.distance - (nextKm - KM);
+  const rest = run.distance - (nextKm - length);
   const end = Math.max(run.duration, splitStart);
   if (rest > 1e-6 || !splits.length) close(Math.max(rest, 0), end);
   else {

@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Run, clock } from "../engine/race";
@@ -10,6 +11,7 @@ const sourceLabel = (run: Run) =>
 
 export function TheoreticalDetails({ ghost }: { ghost: Run }) {
   const [open, expand] = useState(false);
+  const u = useUnits();
   const c = useTheme();
   const sections = ghost.composite!.sections;
   const clocks = sectionClocks(sections);
@@ -45,8 +47,7 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
             return (
               <View key={i} style={{ gap: 3 }}>
                 <T size={13}>
-                  {s.from / 1000}–{Number((s.to / 1000).toFixed(2))} km ·{" "}
-                  {clock(clocks[i])}
+                  {u.range(s, 2)} · {clock(clocks[i])}
                 </T>
                 <T size={12} color={c.sub}>
                   {sourceLabel(s.run)}

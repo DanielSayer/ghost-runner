@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { ChevronDown, Lock, Pencil, Play } from "lucide-react-native";
@@ -26,6 +27,7 @@ import { TimeEditor, splitName } from "./TimeEditor";
 
 export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
   const { targets, start } = useSession();
+  const u = useUnits();
   const c = useTheme();
   const saved = targets.plans[id];
   const plan = useMemo(() => saved ?? defaultPlan(runs), [saved, runs]);
@@ -158,18 +160,19 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
             style={{ alignItems: "flex-end" }}
           >
             <T color={c.sub} size={13}>
-              {distance / 1000} km plan ▾
+              {u.distance(distance, 3)} plan ▾
             </T>
             <T display size={23}>
-              {clock((goal * 1000) / distance)}/km
+              {clock((goal * u.paceScale) / distance)}
+              {u.per}
             </T>
           </Button>
         </Row>
         {distanceOpen && (
           <View style={{ gap: 6 }}>
             <T size={13} color={c.sub}>
-              Median GPS distance {gps / 1000} km. Splits use the same fraction
-              of each run.
+              Median GPS distance {u.distance(gps, 3)}. Splits use the same
+              fraction of each run.
             </T>
             {choices.length > 1 && (
               <>
@@ -178,7 +181,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
                   {choices.map((m) => (
                     <Action
                       key={m}
-                      label={m / 1000 + " km"}
+                      label={u.distance(m, 3)}
                       style={{ flex: 1 }}
                       disabled={m === distance}
                       press={() =>
@@ -256,16 +259,18 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       </View>
       <Card style={{ paddingVertical: 10, gap: 4 }}>
         <Row style={{ minHeight: 26 }}>
-          {["Split", "Pace /km", "Elapsed", "Best split"].map((title, i) => (
-            <T
-              key={title}
-              size={12}
-              color={c.sub}
-              style={{ flex: 1, textAlign: i ? "right" : "left" }}
-            >
-              {title}
-            </T>
-          ))}
+          {["Split", "Pace " + u.per, "Elapsed", "Best split"].map(
+            (title, i) => (
+              <T
+                key={title}
+                size={12}
+                color={c.sub}
+                style={{ flex: 1, textAlign: i ? "right" : "left" }}
+              >
+                {title}
+              </T>
+            ),
+          )}
         </Row>
         {seconds.map((s, i) => {
           const elapsed = times[i];
@@ -299,7 +304,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
                 <T display size={18} color={c.you}>
-                  {clock((s * 1000) / parts[i])}
+                  {clock((s * u.paceScale) / parts[i])}
                 </T>
                 {partial && <T size={12}>{clock(s)} split</T>}
               </View>

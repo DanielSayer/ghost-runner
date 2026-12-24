@@ -1,5 +1,7 @@
+import { useUnits, useAppearance } from "../ui/Appearance";
 import { onPlanDistance } from "../target/plan";
 import { Film } from "../share/FilmModal";
+
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Platform, View, AppState, useWindowDimensions } from "react-native";
 import {
@@ -19,7 +21,6 @@ import {
   playbackWindow,
   granular,
   stretch,
-  rangeLabel,
   changeLabel,
   preciseTime,
   leadLabel,
@@ -50,8 +51,10 @@ export function Replay({
     [attempt, ghost],
   );
   const { width } = useWindowDimensions();
+  const u = useUnits();
   const c = useTheme(),
     race = useMemo(() => compare(you, ghost), [you, ghost]);
+  const { prefs } = useAppearance();
   const [sharing, share] = useState(false);
   const [timeline] = useState(() => replayClock(initialTime));
   const runners = useMemo<Runners>(
@@ -66,7 +69,7 @@ export function Replay({
   );
   const [time, display] = useState(initialTime),
     [playing, setPlaying] = useState(false),
-    [speed, rate] = useState(20);
+    [speed, rate] = useState<number>(prefs.speed);
   const play = useCallback(
     (active: boolean) => {
       display(timeline.read());
@@ -81,7 +84,7 @@ export function Replay({
   const [heat, showHeat] = useState(false);
   const [open, expand] = useState(false);
   const [clip, select] = useState<Split>();
-  const [length, setLength] = useState(1000);
+  const [length, setLength] = useState<number>(prefs.split);
   useEffect(() => {
     progress(time, !playing);
   }, [progress, time, playing, you, ghost]);
@@ -232,8 +235,8 @@ export function Replay({
       </Card>
       {ghost.target && (
         <T color={c.sub} size={13} style={{ marginBottom: 12 }}>
-          Your {(attempt.distance / 1000).toFixed(2)} km GPS track is scaled to
-          the target distance. Your time is unchanged.
+          Your {u.distance(attempt.distance)} GPS track is scaled to the target
+          distance. Your time is unchanged.
         </T>
       )}
       {ghost.composite && <TheoreticalDetails ghost={ghost} />}
@@ -304,10 +307,10 @@ export function Replay({
               </T>
               <Row style={{ gap: 5, alignItems: "baseline" }}>
                 <T weight="bold" size={15}>
-                  {(p.d / 1000).toFixed(2)}
+                  {u.number(p.d)}
                 </T>
                 <T color={c.sub} size={13}>
-                  / {(you.distance / 1000).toFixed(2)} km{" "}
+                  / {u.distance(you.distance)}{" "}
                   {ghost.target ? "planned" : "GPS"}
                 </T>
               </Row>
@@ -387,7 +390,7 @@ export function Replay({
             <View style={{ paddingHorizontal: 16 }}>
               <Row style={{ borderTopWidth: 1, borderColor: c.line }}>
                 <T weight="semi" size={13}>
-                  {rangeLabel(clip)}, {changeLabel(clip.gain)}
+                  {u.range(clip)}, {changeLabel(clip.gain)}
                 </T>
                 <Button label="Exit split" press={() => select(undefined)}>
                   <T weight="semi" color={c.you} size={13}>

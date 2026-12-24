@@ -29,7 +29,7 @@ export function frame(points: Fix[], width: number, height: number) {
     longitudeDelta: (width * perPixel) / cos,
   };
 }
-export function pins(run: Run) {
+export function pins(run: Run, scale = 1000) {
   const start = run.points[0],
     finish = run.points[run.points.length - 1];
   const { x, y } = offset(start, finish);
@@ -40,7 +40,10 @@ export function pins(run: Run) {
           { point: start, label: "Start" },
           { point: finish, label: "Finish" },
         ];
-  for (let d = 1000; d < run.distance - 50; d += 1000)
-    marks.push({ point: sample(run, "d", d), label: String(d / 1000) });
+  for (let d = scale; d < run.distance - 50; d += scale)
+    marks.push({
+      point: sample(run, "d", d),
+      label: String(Math.round(d / scale)),
+    });
   return marks;
 }

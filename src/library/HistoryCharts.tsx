@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
@@ -135,6 +136,7 @@ export function Progression({ runs }: { runs: Run[] }) {
 }
 
 export function BestSplits({ runs }: { runs: Run[] }) {
+  const u = useUnits();
   const c = useTheme();
   const { start } = useSession();
   const rows = useRecordedSections(runs);
@@ -167,8 +169,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
               }}
             >
               <T size={13} style={{ minWidth: 82 }}>
-                {section.from / 1000}–{Number((section.to / 1000).toFixed(2))}{" "}
-                km
+                {u.range(section, 2)}
               </T>
               <T
                 size={12}

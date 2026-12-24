@@ -1,10 +1,11 @@
+import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { FlatList, Modal, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronDown, Play } from "lucide-react-native";
 import { clipEffort } from "../engine/effort";
 import { compare, Run } from "../engine/race";
-import { preciseTime, rangeLabel } from "../engine/stretch";
+import { preciseTime } from "../engine/stretch";
 import { useSession } from "../library/session";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
@@ -38,6 +39,7 @@ function Entry({
   disabled?: boolean;
   note?: string;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const text = label(item);
   const time = preciseTime(duration(item));
@@ -47,7 +49,7 @@ function Entry({
       label={[
         role,
         text,
-        rangeLabel(item),
+        u.range(item),
         time,
         item.uncertain ? "GPS estimate" : "",
       ]
@@ -65,7 +67,7 @@ function Entry({
           )}
           <T weight="semi">{text}</T>
           <T size={13} color={c.sub}>
-            {rangeLabel(item)}
+            {u.range(item)}
           </T>
           {note && (
             <T size={13} color={c.you}>
@@ -97,6 +99,7 @@ export function EffortRace({
   title: string;
 }) {
   const { start } = useSession();
+  const u = useUnits();
   const c = useTheme();
   const layout = useScreenLayout();
   const [you, setYou] = useState(
@@ -155,7 +158,7 @@ export function EffortRace({
               [you, ghost].map((item, i) => (
                 <View key={i} style={{ gap: 4 }}>
                   <T>
-                    {i === 0 ? "You" : "Ghost"} · {rangeLabel(item)}
+                    {i === 0 ? "You" : "Ghost"} · {u.range(item)}
                   </T>
                   <Preview run={item.source} span={item} />
                 </View>

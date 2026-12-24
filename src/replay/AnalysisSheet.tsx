@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import {
   View,
@@ -18,7 +19,6 @@ import {
 import { Split } from "../engine/analysis";
 import {
   splitLengths,
-  rangeLabel,
   changeLabel,
   preciseTime,
   leadLabel,
@@ -59,6 +59,7 @@ export function AnalysisSheet({
   show: () => void;
 }) {
   const { analysis, run, distance } = props;
+  const u = useUnits();
   const c = useTheme(),
     insets = useSafeAreaInsets(),
     { height, width: screenWidth, fontScale } = useWindowDimensions();
@@ -81,7 +82,7 @@ export function AnalysisSheet({
     const tint = s.gain > 0 ? c.you : c.warning;
     return (
       <Button
-        label={title + ", replay " + rangeLabel(s)}
+        label={title + ", replay " + u.range(s)}
         press={() => replay(s)}
         style={{
           backgroundColor: c.bg,
@@ -101,7 +102,7 @@ export function AnalysisSheet({
           </T>
           <Play size={15} color={tint} fill={tint} />
         </Row>
-        <T size={12}>{rangeLabel(s)}</T>
+        <T size={12}>{u.range(s)}</T>
       </Button>
     );
   }
@@ -202,13 +203,20 @@ export function AnalysisSheet({
                         track={c.bg}
                         value={length}
                         change={setLength}
-                        options={splitLengths.map((n) => ({
+                        options={[...splitLengths, 1609.344].map((n) => ({
                           value: n,
-                          text: n === 1000 ? "1 km" : n + " m",
+                          text:
+                            n === 1609.344
+                              ? "1 mi"
+                              : n === 1000
+                                ? "1 km"
+                                : n + " m",
                           label:
-                            n === 1000
-                              ? "1 kilometre splits"
-                              : n + " metre splits",
+                            n === 1609.344
+                              ? "1 mile splits"
+                              : n === 1000
+                                ? "1 kilometre splits"
+                                : n + " metre splits",
                         }))}
                       />
                     </View>
@@ -246,7 +254,7 @@ export function AnalysisSheet({
                     <CustomStretch active={active} run={run} custom={custom} />
                     <View style={{ paddingVertical: 12, gap: 5 }}>
                       <T display size={19}>
-                        {rangeLabel(active)}
+                        {u.range(active)}
                       </T>
                       <T>
                         You {preciseTime(active.elapsed)}, ghost{" "}
@@ -270,7 +278,7 @@ export function AnalysisSheet({
                       <Action
                         kind="primary"
                         icon={Play}
-                        label={"Replay selected stretch " + rangeLabel(active)}
+                        label={"Replay selected stretch " + u.range(active)}
                         text="Replay stretch"
                         press={() => replay(active)}
                         style={{ marginTop: 8 }}
@@ -283,23 +291,25 @@ export function AnalysisSheet({
                       Change is gained (+) or lost (−) within each split.
                     </T>
                     <Row style={{ paddingVertical: 10, paddingHorizontal: 9 }}>
-                      {["To km", "You", "Ghost", "Change s"].map((v, j) => (
-                        <T
-                          key={v}
-                          size={12}
-                          color={c.sub}
-                          style={{ flex: 1, textAlign: j ? "right" : "left" }}
-                        >
-                          {v}
-                        </T>
-                      ))}
+                      {["To " + u.unit, "You", "Ghost", "Change s"].map(
+                        (v, j) => (
+                          <T
+                            key={v}
+                            size={12}
+                            color={c.sub}
+                            style={{ flex: 1, textAlign: j ? "right" : "left" }}
+                          >
+                            {v}
+                          </T>
+                        ),
+                      )}
                     </Row>
                   </>
                 }
                 renderItem={({ item: s }) => (
                   <Button
                     label={
-                      rangeLabel(s) +
+                      u.range(s) +
                       ", you " +
                       preciseTime(s.elapsed) +
                       ", ghost " +
@@ -321,7 +331,7 @@ export function AnalysisSheet({
                   >
                     <Row>
                       {[
-                        (s.to / 1000).toFixed(3),
+                        u.number(s.to, 3),
                         preciseTime(s.elapsed),
                         preciseTime(s.ghost),
                         Math.abs(s.gain) < 0.05

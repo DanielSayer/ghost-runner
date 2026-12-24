@@ -1,3 +1,4 @@
+import { useUnits } from "../../ui/Appearance";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { TextInput, View, ScrollView } from "react-native";
@@ -9,7 +10,7 @@ import { Run } from "../../engine/race";
 import { Activities } from "../../library/Activities";
 import { useSession } from "../../library/session";
 import {
-  distances,
+  distances as metric,
   filterRows,
   historyRows,
   sport,
@@ -18,6 +19,10 @@ import { Calendar } from "../../library/Calendar";
 
 export default function Runs() {
   const c = useTheme();
+  const distances =
+    useUnits().unit === "km"
+      ? metric
+      : ["Any distance", "< 3.11 mi", "3.11–6.21 mi", "6.21+ mi"];
   const { runs, groups, start, busy, failed, retry } = useSession();
   const [swiped, swipe] = useState<Run>();
   const [query, search] = useState(""),

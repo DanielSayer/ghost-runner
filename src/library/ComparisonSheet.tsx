@@ -1,3 +1,5 @@
+import { useUnits, useAppearance } from "../ui/Appearance";
+
 import { useMemo, useState } from "react";
 import {
   Modal,
@@ -19,6 +21,7 @@ import { useRecordedSections } from "./useRecordedSections";
 import { theoreticalBest } from "./theoretical";
 import { date, runLabel } from "./runLabel";
 function Summary({ run }: { run: Run }) {
+  const u = useUnits();
   const c = useTheme();
   const title = date(run);
   return (
@@ -37,7 +40,7 @@ function Summary({ run }: { run: Run }) {
         </T>
       )}
       <T color={c.sub} size={13}>
-        {(run.distance / 1000).toFixed(2)} km GPS
+        {u.distance(run.distance)} GPS
         {!run.watchTime && ", GPS time"}
       </T>
       {run.warning && (
@@ -71,7 +74,10 @@ export function ComparisonSheet({
   );
   const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
-  const [ghost, choose] = useState(fastest);
+  const { prefs } = useAppearance();
+  const [ghost, choose] = useState(
+    prefs.ghost === "Previous" ? (previous ?? fastest) : fastest,
+  );
 
   const others = runs
     .filter((r) => r !== you)

@@ -25,6 +25,7 @@ import { Preview } from "../segments/SegmentEditor";
 import { EffortRace } from "../segments/EffortRace";
 import { SegmentInsights } from "../segments/SegmentInsights";
 import { count } from "../library/runLabel";
+import { useUnits } from "../ui/Appearance";
 
 function Manage({
   route,
@@ -103,6 +104,7 @@ function Manage({
   );
 }
 export default function SegmentDetail() {
+  const u = useUnits();
   const { segments, busy } = useSession();
   const { results, current, focus } = segments;
   const layout = useScreenLayout();
@@ -121,7 +123,9 @@ export default function SegmentDetail() {
     );
   const { route, efforts } = result;
   const subtitle = [
-    metres(route.to - route.from),
+    u.unit === "mi"
+      ? u.distance(route.to - route.from)
+      : metres(route.to - route.from),
     count(efforts.length, "effort"),
     count(new Set(efforts.map((e) => e.source)).size, "run"),
   ].join(" · ");

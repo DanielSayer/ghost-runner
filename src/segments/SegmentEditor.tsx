@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -159,12 +160,11 @@ function SourceRow({
   press?: () => void;
   change?: boolean;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const title = runLabel(run);
   const detail =
-    (title === date(run) ? "" : date(run) + " · ") +
-    (run.distance / 1000).toFixed(2) +
-    " km";
+    (title === date(run) ? "" : date(run) + " · ") + u.distance(run.distance);
   const style = {
     flexDirection: "row",
     alignItems: "center",
@@ -220,6 +220,7 @@ function Details({
   close: () => void;
 }) {
   const layout = useScreenLayout();
+  const u = useUnits();
   const c = useTheme();
   const { distance } = run;
   const [span, setSpan] = useState(() => initialSpan(distance));
@@ -231,8 +232,11 @@ function Details({
   const submitted = useRef(false);
   const [failed, fail] = useState(false);
   const { error } = readDraft(distance, draft);
-  const summary = useMemo(() => spanSummary(run, span), [run, span]);
-  const suggested = spanName(span);
+  const summary = useMemo(
+    () => spanSummary(run, span, u.paceScale),
+    [run, span, u.paceScale],
+  );
+  const suggested = u.unit === "km" ? spanName(span) : u.range(span);
 
   function show(next: Span) {
     setSpan(next);

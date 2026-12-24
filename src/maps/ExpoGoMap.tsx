@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import type { Ref } from "react";
 import {
   useLayoutEffect,
@@ -61,6 +62,7 @@ const Track = memo(function Track({
   run: Run;
   highlight?: Fix[];
 }) {
+  const u = useUnits();
   const c = useTheme();
   const tracking = useMarkerLayout();
   const line = useMemo(() => run.points.map(coordinate), [run]);
@@ -78,7 +80,7 @@ const Track = memo(function Track({
             { point: highlight[0], label: "Start" },
             { point: highlight[highlight.length - 1], label: "End" },
           ]
-        : pins(run)
+        : pins(run, u.scale)
       ).map(({ point, label }) => (
         <Marker
           key={label}
@@ -88,7 +90,7 @@ const Track = memo(function Track({
               ? { x: 0.5, y: label === "Start" ? 1 : 0 }
               : { x: label.length > 1 ? 1 : 0.5, y: 0.5 }
           }
-          title={label.length > 1 ? label : label + " km"}
+          title={Number(label) ? label + " " + u.unit : label}
           zIndex={2}
           tracksViewChanges={tracking}
         >

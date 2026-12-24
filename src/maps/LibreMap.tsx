@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View, Text } from "react-native";
 import {
@@ -158,6 +159,7 @@ export function Geographic({
   segmentPreview,
   interactive,
 }: GeographicProps) {
+  const u = useUnits();
   const c = useTheme();
   const camera = useRef<CameraRef>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
@@ -175,8 +177,8 @@ export function Geographic({
             { point: selected[0], label: "Start" },
             { point: selected[selected.length - 1], label: "End" },
           ]
-        : pins(run),
-    [run, segmentPreview, selected],
+        : pins(run, u.scale),
+    [run, segmentPreview, selected, u.scale],
   );
   useEffect(() => {
     if (loaded) return;

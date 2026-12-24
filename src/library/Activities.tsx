@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
 import {
   FlatList,
@@ -101,6 +102,7 @@ export function Activities({
   history?: Run[];
   header?: ReactNode;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const { groups, failed } = useSession();
   const layout = useScreenLayout();
@@ -232,10 +234,11 @@ export function Activities({
                     <T color={c.sub} size={13}>
                       {stats
                         ? (stats.tied(r) ? "Tied " : "") + "#" + stats.rank(r)
-                        : (r.distance / 1000).toFixed(2) +
-                          " km · " +
-                          clock((r.duration * 1000) / r.distance) +
-                          " /km"}
+                        : u.distance(r.distance) +
+                          " · " +
+                          clock((r.duration * u.paceScale) / r.distance) +
+                          " " +
+                          u.per}
                       {!r.watchTime && ", GPS time"}
                     </T>
                     {r.warning && <TriangleAlert size={14} color={c.warning} />}

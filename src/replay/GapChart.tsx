@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo, useState, useId } from "react";
 import { View } from "react-native";
 import Svg, {
@@ -30,6 +31,7 @@ export function GapChart({
   seek,
   clip: propsClip,
 }: GapChartProps) {
+  const u = useUnits();
   const c = useTheme();
   const [width, resize] = useState(1);
   const h = 84;
@@ -54,7 +56,7 @@ export function GapChart({
           Lead over the course
         </T>
         <T weight="semi" size={13} color={colour}>
-          {signed(gap)} at {(distance / 1000).toFixed(2)} km
+          {signed(gap)} at {u.distance(distance)}
         </T>
       </Row>
       <Row style={{ marginTop: 10 }}>
@@ -178,13 +180,13 @@ export function GapChart({
       </Row>
       <Row style={{ marginLeft: 42 }}>
         <T color={c.sub} size={11}>
-          0 km
+          0 {u.unit}
         </T>
         <T color={c.sub} size={11}>
           Drag to seek
         </T>
         <T color={c.sub} size={11}>
-          {(run.distance / 1000).toFixed(2)} km
+          {u.distance(run.distance)}
         </T>
       </Row>
     </View>

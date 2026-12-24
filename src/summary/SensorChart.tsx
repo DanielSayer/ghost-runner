@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Path, Rect, Line } from "react-native-svg";
@@ -17,6 +18,7 @@ export function SensorChart({
   sensor: Sensor;
   label: string;
 }) {
+  const u = useUnits();
   const c = useTheme();
   const trace = useMemo(() => sensorTrace(run, sensor), [run, sensor]);
   const height = sensor === "hr" ? 180 : 136;
@@ -93,7 +95,7 @@ export function SensorChart({
         >
           {trace.ticks.map((n) => (
             <T fit style={{ lineHeight: 18 }} key={n} size={12} color={c.sub}>
-              {n}
+              {sensor === "altitude" ? Math.round(u.height(n)) : n}
             </T>
           ))}
         </View>
