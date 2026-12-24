@@ -50,6 +50,7 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
     fastest && pb && Math.round(duration(fastest)) === Math.round(duration(pb));
   const info = [
     !route.name.startsWith(metres(route.to - route.from) + " ") &&
+      !route.name.startsWith(u.distance(route.to - route.from) + " ") &&
       (u.unit === "mi"
         ? u.distance(route.to - route.from)
         : metres(route.to - route.from)),

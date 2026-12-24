@@ -1,3 +1,4 @@
+import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
 import { Delete, X } from "lucide-react-native";
@@ -32,6 +33,7 @@ export function TimeEditor({
   close: () => void;
 }) {
   const c = useTheme();
+  const u = useUnits();
   const goal = index < 0;
   const before = allocate(plan)!;
   const initial = goal ? plan.goal : before[index];
@@ -173,7 +175,8 @@ export function TimeEditor({
                   {extreme >= 0 && (
                     <T color={c.warning}>
                       {splitName(extreme, metres[extreme])} would be faster than
-                      2:00/km. Check the time.
+                      {clock(u.pace(120))}
+                      {u.per}. Check the time.
                     </T>
                   )}
                   {replace && (

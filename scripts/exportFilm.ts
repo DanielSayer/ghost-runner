@@ -21,7 +21,7 @@ async function main() {
         await player.preview(data);
         return player.renderFilm(data);
       },
-      story(...example),
+      { ...story(...example), unit: process.argv[4] === "mi" ? "mi" : "km" },
     );
     writeFileSync(process.argv[2], Buffer.from(film, "base64"));
   } finally {

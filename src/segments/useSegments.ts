@@ -1,15 +1,18 @@
-import Storage from "../settings/storage";
-import { router, usePathname } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { identity } from "../library/catalog";
-import { Run } from "../engine/race";
+import { useUnits } from "../ui/Appearance";
 import {
+  metres,
   decodeSegments,
   definition,
   segmentKey,
   Segment,
   Result,
 } from "./model";
+import Storage from "../settings/storage";
+import { router, usePathname } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { identity } from "../library/catalog";
+import { Run } from "../engine/race";
+
 import { scan, resolveSaved, duplicate } from "./discover";
 
 const key = "ghost-segments-v1";
@@ -52,6 +55,7 @@ export function useSegments(runs: Run[]) {
     [saved, cache, runs],
   );
   const needsMatch = !!required?.length;
+  const { unit, scale } = useUnits();
   const results = useMemo(() => {
     if (!saved || needsMatch) return;
     const mine = saved.flatMap((s) => {
@@ -62,9 +66,25 @@ export function useSegments(runs: Run[]) {
     });
     return [
       ...mine,
-      ...(automatic ?? []).filter((item) => !duplicate(item.route, mine)),
+      ...(automatic ?? [])
+        .filter((item) => !duplicate(item.route, mine))
+        .map((item) => {
+          if (unit === "km") return item;
+          const { route } = item;
+          const d = route.to - route.from;
+          return {
+            ...item,
+            route: {
+              ...route,
+              name:
+                (d / scale).toFixed(2) +
+                " mi" +
+                route.name.slice(metres(d).length),
+            },
+          };
+        }),
     ];
-  }, [saved, cache, automatic, needsMatch]);
+  }, [saved, cache, automatic, needsMatch, unit, scale]);
   const [generation, reset] = useState(0);
   const discovery = useMemo(
     () => ({ work: scan(runs, []), generation }),
