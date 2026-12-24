@@ -117,6 +117,7 @@ export default function Runs() {
                         {distances.map((label, i) => (
                           <Action
                             key={label}
+                            selected={distance === i}
                             kind={distance === i ? "primary" : "secondary"}
                             label={label}
                             press={() => setDistance(i)}
@@ -132,6 +133,7 @@ export default function Runs() {
                           {[undefined, ...types].map((t) => (
                             <Action
                               key={t ?? "all"}
+                              selected={t === type}
                               kind={t === type ? "primary" : "secondary"}
                               label={t ?? "All activities"}
                               press={() => setType(t)}

@@ -73,11 +73,18 @@ export function Button({
   label,
   press,
   disabled = false,
-}: { label: string; press: () => void; disabled?: boolean } & Props) {
+  selected,
+}: {
+  label: string;
+  press: () => void;
+  disabled?: boolean;
+  selected?: boolean;
+} & Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={disabled}
       onPress={press}
       style={({ pressed }) => ({
@@ -103,8 +110,10 @@ export function Action({
   loading = false,
   press,
   disabled,
+  selected,
   style,
 }: {
+  selected?: boolean;
   label: string;
   text?: string;
   kind?: "primary" | "secondary" | "ghost" | "danger" | "plain";
@@ -128,6 +137,7 @@ export function Action({
       label={label}
       press={press}
       disabled={disabled}
+      selected={selected}
       style={{
         backgroundColor: background,
         borderRadius: 26,

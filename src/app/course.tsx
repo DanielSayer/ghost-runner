@@ -40,7 +40,6 @@ export default function CourseHistory() {
     editCourse,
     runs,
     start,
-
     message,
   } = useSession();
   const group = groups.find((g) => g.id === courseId);
