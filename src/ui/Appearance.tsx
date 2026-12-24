@@ -11,7 +11,7 @@ import Storage from "../settings/storage";
 import { orderedWriter } from "../library/catalog";
 import {
   defaults,
-  preferences,
+  savedPreferences,
   units,
   type Preferences,
 } from "../settings/preferences";
@@ -38,7 +38,7 @@ function useSettings() {
               ...defaults,
               theme: savedPalette(await Storage.getItem("ghost-theme-v1")).name,
             }
-          : preferences(JSON.parse(raw));
+          : savedPreferences(raw);
       if (live) set((current.current = next));
     }
     load().catch(() => {

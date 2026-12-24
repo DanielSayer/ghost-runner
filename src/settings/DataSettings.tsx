@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Alert, Modal } from "react-native";
+import { Alert, Modal, Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
 import * as Picker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { Action, Card, Loading, Segmented, T, useTheme } from "../ui/theme";
-import { useAppearance } from "../ui/Appearance";
+import { useAppearance, useUnits } from "../ui/Appearance";
 import { useSession } from "../library/session";
-import { ManageRun } from "../library/ManageRun";
+import { router } from "expo-router";
+import { identity } from "../library/catalog";
 import { date, runLabel } from "../library/runLabel";
 import { clock, type Run } from "../engine/race";
 import { exportRun } from "./export";
@@ -89,7 +90,7 @@ export function RunExport({ run }: { run: Run }) {
 }
 function Duplicates() {
   const { runs } = useSession();
-  const [selected, pick] = useState<Run>();
+  const u = useUnits();
   const rows = useMemo(() => {
     const sorted = [...runs].sort((a, b) => a.start - b.start);
     return sorted.filter((r, i) =>
@@ -105,16 +106,26 @@ function Duplicates() {
       </T>
       <T>
         Exact recordings are combined on import. Review runs starting within a
-        minute of each other before deleting either.
+        minute of each other. Open a summary, then use Manage to delete a
+        duplicate.
       </T>
       {rows.map((r, i) => (
         <Action
           key={i}
-          label={runLabel(r) + " · " + date(r) + " · " + clock(r.duration)}
-          press={() => pick(r)}
+          label={[
+            runLabel(r),
+            runLabel(r) === date(r) ? null : date(r),
+            new Date(r.start * 1000).toLocaleTimeString("en-AU"),
+            u.distance(r.distance),
+            clock(r.duration),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          press={() =>
+            router.push({ pathname: "/summary", params: { id: identity(r) } })
+          }
         />
       ))}
-      {selected && <ManageRun run={selected} close={() => pick(undefined)} />}
     </Card>
   );
 }
@@ -174,7 +185,10 @@ export function DataSettings() {
     }
   }
   async function backup() {
-    const data = fromStorage((await Storage.snapshot()).values);
+    const snap = await Storage.snapshot();
+    // Invalid plans have already been isolated by the target editor.
+    if (targets.invalid.length) snap.values[3] = JSON.stringify(targets.plans);
+    const data = fromStorage(snap.values);
     await share(JSON.stringify(data), "json", "application/json");
   }
   async function inspect() {
@@ -184,7 +198,19 @@ export function DataSettings() {
     });
     if (result.canceled) return;
     const file = new File(result.assets[0].uri);
-    const raw = await file.text();
+    let raw: string;
+    try {
+      if (file.size > 64 * 1024 * 1024)
+        throw Error("Backup exceeds the 64 MB import limit.");
+      raw = await file.text();
+    } finally {
+      if (
+        Platform.OS !== "web" &&
+        file.uri.startsWith(Paths.cache.uri.replace(/\/?$/, "/")) &&
+        file.exists
+      )
+        file.delete();
+    }
     const incoming = parseBackup(raw);
     const snap = await Storage.snapshot(),
       local = fromStorage(snap.values);
@@ -284,7 +310,11 @@ export function DataSettings() {
           even with endpoints hidden. Save privately.
         </T>
         <Action
-          label="Export backup"
+          label={
+            targets.invalid.length
+              ? "Export without invalid plans"
+              : "Export backup"
+          }
           kind="primary"
           disabled={disabled}
           press={() => void perform(backup)}
@@ -302,7 +332,10 @@ export function DataSettings() {
           </T>
         )}
         {!!targets.invalid.length && (
-          <T color={c.warning}>Repair invalid targets before restoring.</T>
+          <T color={c.warning}>
+            Backup excludes {targets.invalid.length} invalid plans. Repair them
+            before restoring.
+          </T>
         )}
       </Card>
       <Duplicates />

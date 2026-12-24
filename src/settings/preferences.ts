@@ -57,3 +57,29 @@ export function units(p: Preferences) {
 export function streets(p: Preferences) {
   return p.online === "On" && p.map === "Streets";
 }
+
+// A saved preference may predate a newly added control. Only recognised
+// options reach the UI. Missing privacy controls use conservative values.
+export function savedPreferences(raw: string): Preferences {
+  const saved = JSON.parse(raw);
+  if (!saved || typeof saved !== "object" || Array.isArray(saved))
+    throw Error("Invalid settings");
+  const result = { ...defaults, online: "Off" as Preferences["online"] };
+  for (const [key, options] of Object.entries(choices)) {
+    if ((options as readonly unknown[]).includes(saved[key]))
+      Object.assign(result, { [key]: saved[key] });
+  }
+  return result;
+}
+export function mapAvailable(
+  p: Preferences,
+  network: { isConnected: boolean | null; isInternetReachable: boolean | null },
+  failed: boolean,
+) {
+  return (
+    streets(p) &&
+    !failed &&
+    network.isConnected !== false &&
+    network.isInternetReachable !== false
+  );
+}

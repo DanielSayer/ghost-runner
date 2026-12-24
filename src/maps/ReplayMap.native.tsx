@@ -1,5 +1,5 @@
 import { useAppearance } from "../ui/Appearance";
-import { streets } from "../settings/preferences";
+import { streets, mapAvailable } from "../settings/preferences";
 import { useMemo, useState } from "react";
 import { Modal, View, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,7 +33,7 @@ export function ReplayMap({ children, ...positions }: MapProps) {
   const network = useNetInfo(),
     offline =
       network.isConnected === false || network.isInternetReachable === false;
-  const visible = allowed && !offline && !failed;
+  const visible = mapAvailable(prefs, network, failed);
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
   const preview = !positions.runners && !full;

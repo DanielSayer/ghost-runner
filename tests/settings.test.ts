@@ -11,7 +11,15 @@ import {
   values,
 } from "../src/settings/backup";
 import { banks, keys } from "../src/settings/banks";
-import { defaults, units, streets, mile } from "../src/settings/preferences";
+import { summarise } from "../src/summary/summary";
+import {
+  defaults,
+  units,
+  streets,
+  mile,
+  savedPreferences,
+  mapAvailable,
+} from "../src/settings/preferences";
 import { exportRun } from "../src/settings/export";
 const run = track(
   "Private",
@@ -83,6 +91,7 @@ test("activation failures and stale previews leave active data intact", async ()
   for (fail of ["b:ghost-segments-v1", "ghost-bank-v1"]) {
     await assert.rejects(store.install(version, values(backup)));
     assert.equal(await store.getItem(keys[0]), "[]");
+    assert.equal(map.has("b:ghost-runs-v1"), false);
   }
   fail = "";
   await store.setItem(keys[1], "[]");
@@ -120,4 +129,99 @@ test("summary stays location free, GPX hides revisits and short routes fail clos
   assert.equal(u.distance(mile), "1.00 mi");
   assert.equal(u.height(0.3048), 1);
   assert.equal(u.pace(1000), mile);
+});
+
+test("historical courses, older backups and same-course imports preserve local decisions", () => {
+  const old = {
+    id: "course:old",
+    name: "Old",
+    members: [],
+    fallback: "Former course",
+  };
+  const prior = parseBackup(
+    JSON.stringify({ ...sample, courses: [...courses, old] }),
+  );
+  assert.deepEqual(
+    combine(fromStorage(keys.map(() => null)), prior, true),
+    prior,
+  );
+  const next = track(
+    "Another",
+    run.points.map((p) => ({ ...p, t: p.t + 30000 })),
+  );
+  const other = reconcile([next], []).records;
+  const newer = parseBackup(
+    JSON.stringify({
+      ...sample,
+      runs: [next],
+      courses: other,
+      segments: [],
+      plans: {},
+    }),
+  );
+  const both = combine(backup, newer, false);
+  assert.equal(both.runs.length, 2);
+  assert.equal(both.courses.length, 1);
+  assert.equal(both.courses[0].name, "Home");
+  assert.deepEqual(combine(both, backup, false), both);
+  const conflicting = {
+    ...sample,
+    courses: [{ ...courses[0], members: [identity(run), identity(next)] }],
+  };
+  const split = { ...backup, courses: [...backup.courses, ...other] };
+  assert.throws(
+    () => combine(split, parseBackup(JSON.stringify(conflicting)), false),
+    /Overlapping/,
+  );
+});
+test("inconsistent point distances and invalid coordinates are refused", () => {
+  for (const change of [{ lat: 91 }, { d: 15 }]) {
+    const points = run.points.map((p, i) =>
+      i === 1 ? { ...p, ...change } : p,
+    );
+    const changed = { ...run, points };
+    assert.throws(() =>
+      parseBackup(
+        JSON.stringify({
+          ...sample,
+          runs: [changed],
+          courses: reconcile([changed], []).records,
+          segments: [],
+          plans: {},
+        }),
+      ),
+    );
+  }
+});
+test("saved settings migrate conservatively and offline maps never mount", () => {
+  const p = savedPreferences(
+    '{"unknown":1,"distance":"mi","online":true,"hide":false,"share":"Full"}',
+  );
+  assert.deepEqual(p, { ...defaults, distance: "mi", online: "Off" });
+  const ok = { isConnected: true, isInternetReachable: true };
+  assert.equal(mapAvailable(defaults, ok, false), true);
+  assert.equal(mapAvailable(p, ok, false), false);
+  assert.equal(
+    mapAvailable(defaults, { ...ok, isConnected: false }, false),
+    false,
+  );
+  assert.equal(
+    mapAvailable(defaults, { ...ok, isInternetReachable: false }, false),
+    false,
+  );
+  assert.equal(mapAvailable(defaults, ok, true), false);
+});
+test("mile splits conserve elapsed time and leave stored distances intact", () => {
+  const data = summarise(run, mile);
+  assert.equal(data.splits[0].distance, mile);
+  assert.equal(data.splits.length, 3);
+  assert.equal(
+    data.splits.reduce((n, s) => n + s.time, 0),
+    run.duration,
+  );
+  assert.equal(summarise(run).splits.length, 4);
+  assert.match(
+    exportRun(run, { ...defaults, distance: "mi", pace: "mi" }).body,
+    /mi .*\/mi$/,
+  );
 });

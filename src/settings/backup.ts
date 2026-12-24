@@ -1,9 +1,10 @@
+import { offset } from "../engine/race";
 import { decodeRuns, identity } from "../library/catalog";
 import { decodeCourses, reconcile } from "../library/history";
 import { decodeSegments, segmentKey } from "../segments/model";
 import { validPlan, type Plan } from "../target/plan";
 import { savedPalette } from "../ui/palettes";
-import { defaults, preferences } from "./preferences";
+import { defaults, preferences, savedPreferences } from "./preferences";
 
 const format = "ghost-runner/1";
 function check(ok: unknown): asserts ok {
@@ -42,7 +43,8 @@ export function parseBackup(raw: string) {
         r.points.at(-1)!.d === r.distance &&
         r.points[0].t >= 0 &&
         r.points.at(-1)!.t <= r.duration + 1e-6 &&
-        Number.isFinite(new Date(r.start * 1000).getTime()),
+        Number.isFinite(new Date(r.start * 1000).getTime()) &&
+        Number.isFinite(new Date((r.start + r.duration) * 1000).getTime()),
     );
     check(
       (r.watchTime === undefined || typeof r.watchTime === "boolean") &&
@@ -52,7 +54,13 @@ export function parseBackup(raw: string) {
       (r.gpsStart === undefined || r.gpsStart === r.start + r.points[0].t) &&
         (r.gpsEnd === undefined || r.gpsEnd === r.start + r.points.at(-1)!.t),
     );
-    for (const p of r.points) {
+    let total = 0;
+    for (const [i, p] of r.points.entries()) {
+      if (i) {
+        const { x, y } = offset(r.points[i - 1], p);
+        total += Math.hypot(x, y);
+      }
+      check(Math.abs(total - p.d) < 0.01);
       exact(p, "lat lon t d hr spm power altitude");
       check(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
     }
@@ -122,7 +130,7 @@ export function fromStorage([
       settings:
         settings === null
           ? { ...defaults, theme: savedPalette(theme).name }
-          : JSON.parse(settings),
+          : savedPreferences(settings),
     }),
   );
 }
@@ -156,25 +164,25 @@ export function combine(
   const owners = new Map(
     courses.flatMap((c) => c.members.map((m) => [m, c] as const)),
   );
-  const groups = reconcile(runs, courses).groups;
+  const byId = new Map(courses.map((c) => [c.id, c]));
+  const active = new Map(
+    reconcile(runs, courses).groups.flatMap((g) =>
+      g.runs.map((r) => [identity(r), byId.get(g.id)] as const),
+    ),
+  );
   for (const source of incoming.courses) {
-    const matches = courses.filter(
-      (c) =>
-        c.id === source.id ||
-        source.members.some(
-          (m) =>
-            owners.get(m) === c ||
-            groups.some(
-              (g) => g.id === c.id && g.runs.some((r) => identity(r) === m),
-            ),
-        ),
-    );
+    const matched = new Set([
+      byId.get(source.id),
+      ...source.members.flatMap((m) => [owners.get(m), active.get(m)]),
+    ]);
+    const matches = [...matched].filter((c) => c !== undefined);
     if (matches.length > 1)
       throw Error("Overlapping course histories. Nothing restored.");
     let dest = matches[0];
     if (!dest) {
       dest = { ...source, members: [] };
       courses.push(dest);
+      byId.set(dest.id, dest);
     }
     for (const id of source.members)
       if (!owners.has(id)) {
