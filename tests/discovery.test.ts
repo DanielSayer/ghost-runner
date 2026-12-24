@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Run } from "../src/engine/race";
 import {
+  familiarStretch,
   historyRows,
   filterRows,
   latestComparison,
@@ -79,6 +80,46 @@ test("Home keeps legacy attempts and skips conflicting sports, suspect timing an
   );
   assert.equal(
     latestComparison([latest, run(2, 5000, "walking")]).previous,
+    undefined,
+  );
+});
+
+test("segment discovery ranks a measured best over repeats and ignores uncertain crossings", () => {
+  const latest = run(3, 5000),
+    prior = run(2, 5000);
+  const crossing = (source: Run, end: number, uncertain = false) => ({
+    source,
+    from: 0,
+    to: 200,
+    start: 0,
+    end,
+    uncertain,
+  });
+  const route = {
+    source: latest,
+    sourceId: "sample",
+    from: 0,
+    to: 200,
+    name: "Park",
+  };
+  const familiar = {
+    route,
+    efforts: [
+      crossing(latest, 70),
+      crossing(prior, 59),
+      crossing(latest, 40, true),
+    ],
+  };
+  assert.equal(familiarStretch(latest, [familiar])?.seconds, 70);
+  const record = {
+    route: { ...route, name: "Path" },
+    efforts: [crossing(latest, 60), crossing(prior, 63)],
+  };
+  assert.equal(familiarStretch(latest, [familiar, record])?.route.name, "Path");
+  assert.equal(
+    familiarStretch(latest, [
+      { route, efforts: [crossing(latest, 45, true), crossing(prior, 70)] },
+    ]),
     undefined,
   );
 });

@@ -1,3 +1,4 @@
+import { type Result, duration as effortTime } from "../segments/model";
 import { Run } from "../engine/race";
 import { date } from "./runLabel";
 
@@ -71,4 +72,36 @@ export function latestComparison([latest, ...rest]: Run[]) {
     undefined,
   );
   return { latest, previous, best };
+}
+
+// Use only observed crossings. Prefer a new best, then the most familiar stretch.
+// Stable result order breaks ties and keeps saved routes ahead of discoveries.
+export function familiarStretch(latest: Run, results: Result[]) {
+  let choice:
+    | { route: Result["route"]; seconds: number; record: boolean; runs: number }
+    | undefined;
+  for (const { route, efforts } of results) {
+    let seconds = Infinity,
+      prior = Infinity;
+    const sources = new Set<Run>();
+    for (const e of efforts) {
+      if (e.uncertain || !compatibleSport(e.source, latest)) continue;
+      const time = Math.round(effortTime(e));
+      if (e.source === latest) seconds = Math.min(time, seconds);
+      else if (e.source.start < latest.start) {
+        prior = Math.min(prior, time);
+        sources.add(e.source);
+      }
+    }
+    if (!Number.isFinite(seconds) || !sources.size) continue;
+    const record = seconds < prior,
+      runs = sources.size + 1;
+    if (
+      !choice ||
+      (record && !choice.record) ||
+      (record === choice.record && runs > choice.runs)
+    )
+      choice = { route, seconds, record, runs };
+  }
+  return choice;
 }

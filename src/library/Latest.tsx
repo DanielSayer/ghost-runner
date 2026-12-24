@@ -7,11 +7,11 @@ import { RouteThumb } from "../maps/RouteThumb";
 import { Run, clock } from "../engine/race";
 import { duration } from "../engine/analysis";
 import { stretches } from "../summary/courseResult";
-import { SegmentRow } from "../segments/SegmentRow";
+
 import { useSession } from "./session";
 import { identity } from "./catalog";
 import { date, runLabel } from "./runLabel";
-import { latestComparison, compatibleSport } from "./discovery";
+import { latestComparison, familiarStretch } from "./discovery";
 
 function useChange(latest: Run, previous?: Run) {
   const [result, set] = useState<{
@@ -64,13 +64,7 @@ export function Latest() {
   const summary = () =>
     router.push({ pathname: "/summary", params: { id: identity(latest) } });
   const plan = targets.plans[group.id];
-  const segment = segments.results?.find(
-    (s) =>
-      s.efforts.some((e) => e.source === latest) &&
-      s.efforts.some(
-        (e) => e.source !== latest && compatibleSport(e.source, latest),
-      ),
-  );
+  const segment = familiarStretch(latest, segments.results ?? []);
   const items: { title: string; detail: string; press: () => void }[] = [];
   if (change && previous)
     items.push({
@@ -88,7 +82,22 @@ export function Latest() {
       press: () => openCourse(group.id, true),
     });
   }
-  if (best) {
+  if (segment)
+    items.push({
+      title: segment.record
+        ? "New segment best in " + clock(segment.seconds)
+        : "Shared stretch across " + segment.runs + " runs",
+      detail:
+        segment.route.name +
+        (segment.record
+          ? ""
+          : " \u00b7 " + clock(segment.seconds) + " this run"),
+      press: () => segments.open(segment.route, latest),
+    });
+  if (
+    best &&
+    (best !== previous || !items.length || latest.duration < best.duration)
+  ) {
     const gap = Math.round(latest.duration) - Math.round(best.duration);
     items.push({
       title:
@@ -170,12 +179,12 @@ export function Latest() {
           </>
         )}
       </Card>
-      {(!!items.length || segment) && (
+      {!!items.length && (
         <T display size={20}>
           From this run
         </T>
       )}
-      {items.map((item) => (
+      {items.slice(0, 3).map((item) => (
         <Button
           key={item.title}
           disabled={busy}
@@ -198,9 +207,6 @@ export function Latest() {
           <ChevronRight size={18} color={c.sub} />
         </Button>
       ))}
-      {segment && items.length < 3 && (
-        <SegmentRow result={segment} run={latest} />
-      )}
     </View>
   );
 }
