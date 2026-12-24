@@ -25,6 +25,7 @@ import { identity } from "../library/catalog";
 import { date, runLabel } from "../library/runLabel";
 import { Terrain } from "../maps/Course";
 import { fit } from "../maps/fit";
+import { SegmentMap } from "../maps/SegmentMap";
 import { RouteThumb } from "../maps/RouteThumb";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import {
@@ -485,15 +486,15 @@ function Boundary({
   );
 }
 
-export function Preview({
-  run,
-  span,
-  focus,
-}: {
-  run: Run;
-  span: Span;
-  focus?: Span;
-}) {
+export function Preview(props: { run: Run; span: Span; focus?: Span }) {
+  return (
+    <SegmentMap {...props}>
+      <Diagram {...props} />
+    </SegmentMap>
+  );
+}
+
+function Diagram({ run, span, focus }: { run: Run; span: Span; focus?: Span }) {
   const c = useTheme();
   const from = focus?.from,
     to = focus?.to;

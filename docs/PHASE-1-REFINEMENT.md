@@ -4,7 +4,7 @@
 
 ## 1. Make the course recognisable
 
-Native builds, including Expo Go, use [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) behind a native course component. Replay opens on the map by default. The SVG diagram appears offline, on map timeout and on web. There is no demo data, so only imported real runs are ever drawn.
+Native builds use MapLibre with OpenFreeMap. Expo Go uses [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) behind a native course component. Replay opens on the map by default. The SVG diagram appears offline, on map timeout and on web. There is no demo data, so only imported real runs are ever drawn.
 
 - Start with the whole course in view. Show enough street, path, water and park detail to recognise the route. Keep the basemap quiet and test the lime route and lilac ghost over light and dark areas.
 - Mark the start, finish and kilometre points. Combine coincident start and finish pins. Keep runner labels separate when positions overlap, including at the start.

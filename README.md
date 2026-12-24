@@ -22,9 +22,10 @@ The engine is available in [src/engine/live.ts](src/engine/live.ts). [Live racin
 
 ## Course view
 
-- **Native (Expo Go):** replay opens on a [react-native-maps](https://docs.expo.dev/versions/latest/sdk/map-view/) map. The route diagram appears automatically when offline or if the map times out.
+- **Native builds** use [MapLibre](https://maplibre.org/maplibre-react-native/) with [OpenFreeMap](https://openfreemap.org/quick_start/) Dark or Positron for replay, activity maps and segment previews. Rebuild older clients to include MapLibre. No tile key is required.
+- **Expo Go** uses its bundled react-native-maps provider. Both renderers fall back to a route diagram offline or on timeout.
 - **Map:** opens on the whole course. Follow mode frames both runners. Pinch or pan to look around. A manual gesture suspends following until you resume it.
-- **Privacy:** online map tiles come from the platform map provider, which can learn the area you are viewing. Open the activity map or replay offline to avoid tile requests. The map loads automatically when connectivity returns.
+- **Privacy:** online map tiles come from OpenFreeMap or the platform provider in Expo Go, which can learn the area you are viewing. Open the activity map, segment or replay offline to avoid tile requests. The map loads automatically when connectivity returns.
 - **Web:** SVG route only. No map.
 
 ## Replay analysis
