@@ -1,0 +1,84 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Run } from "../src/engine/race";
+import {
+  historyRows,
+  filterRows,
+  latestComparison,
+  localDay,
+} from "../src/library/discovery";
+
+function run(day: number, distance: number, sport?: string): Run {
+  return {
+    name: "Morning " + day,
+    start: new Date(2026, 11, day, 0, 15).getTime() / 1000,
+    duration: 300 + day,
+    distance,
+    points: [],
+    session: { sport },
+  };
+}
+test("history interleaves courses and combines name, local date, sport and distance filters", () => {
+  const a = run(1, 4999),
+    b = run(2, 5000, "running"),
+    c = run(3, 10000, "cycling");
+  const rows = historyRows([
+    { name: "Hill", runs: [c, a] },
+    { name: "River", runs: [b] },
+  ]);
+  assert.deepEqual(
+    rows.map((r) => r.run),
+    [c, b, a],
+  );
+  assert.equal(localDay(b), new Date(2026, 11, 2).getTime());
+  assert.deepEqual(
+    filterRows(rows, {
+      query: " RIV ",
+      distance: 2,
+      type: "running",
+      day: localDay(b),
+    }).map((r) => r.run),
+    [b],
+  );
+  assert.deepEqual(
+    filterRows(rows, {
+      query: "Morning",
+      distance: 1,
+      type: "Unspecified",
+    }).map((r) => r.run),
+    [a],
+  );
+  assert.deepEqual(
+    filterRows(rows, { query: "", distance: 3 }).map((r) => r.run),
+    [c],
+  );
+  assert.deepEqual(
+    filterRows(rows, { query: "", distance: 2, day: localDay(c) }),
+    [],
+  );
+});
+test("Home keeps legacy attempts and skips conflicting sports, suspect timing and simultaneous starts", () => {
+  const latest = run(6, 5000, "running"),
+    legacy = run(3, 5000),
+    pb = run(2, 5000, "running");
+  const result = latestComparison([
+    latest,
+    { ...latest, duration: 100 },
+    run(5, 5000, "cycling"),
+    { ...run(4, 5000), warning: "gap" },
+    legacy,
+    pb,
+    { ...run(1, 5000), duration: 302.1 },
+  ]);
+  assert.equal(result.previous, legacy);
+  assert.equal(result.best, pb);
+  assert.equal(latestComparison([latest]).best, undefined);
+  assert.equal(
+    latestComparison([{ ...latest, warning: "gap" }, legacy]).previous,
+    undefined,
+  );
+  assert.equal(
+    latestComparison([latest, run(2, 5000, "walking")]).previous,
+    undefined,
+  );
+});

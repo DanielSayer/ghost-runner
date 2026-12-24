@@ -1,10 +1,13 @@
+import { compatibleSport } from "../library/discovery";
 import { analyse } from "../engine/analysis";
 import { compare, Run } from "../engine/race";
 import { statistics } from "../library/history";
 
 export function courseResult(run: Run, attempts: Run[]) {
   const stats = statistics(attempts);
-  const prior = stats.chronological.filter((r) => r.start < run.start);
+  const prior = stats.chronological.filter(
+    (r) => r.start < run.start && compatibleSport(r, run),
+  );
   const previous = prior.at(-1);
   const seconds = (r: Run) => Math.round(r.duration);
   const pb = prior.reduce<Run | undefined>(
@@ -38,7 +41,7 @@ export function courseResult(run: Run, attempts: Run[]) {
   };
 }
 
-function stretches(run: Run, previous: Run) {
+export function stretches(run: Run, previous: Run) {
   if (run.warning || previous.warning) return [];
   const race = compare(run, previous);
   if (!race.matches) return [];
