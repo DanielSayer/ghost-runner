@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
-import { Route, SlidersHorizontal, Waypoints } from "lucide-react-native";
+import { House, Route, MapPinned, Waypoints } from "lucide-react-native";
 import { useTheme } from "../../ui/theme";
 
 export default function MainTabs() {
@@ -24,8 +24,22 @@ export default function MainTabs() {
       <Tabs.Screen
         name="index"
         options={{
+          title: "Home",
+          tabBarIcon: ({ color }) => <House color={color} size={23} />,
+        }}
+      />
+      <Tabs.Screen
+        name="runs"
+        options={{
           title: "Runs",
           tabBarIcon: ({ color }) => <Route color={color} size={23} />,
+        }}
+      />
+      <Tabs.Screen
+        name="courses"
+        options={{
+          title: "Courses",
+          tabBarIcon: ({ color }) => <MapPinned color={color} size={23} />,
         }}
       />
       <Tabs.Screen
@@ -33,15 +47,6 @@ export default function MainTabs() {
         options={{
           title: "Segments",
           tabBarIcon: ({ color }) => <Waypoints color={color} size={23} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "Settings",
-          tabBarIcon: ({ color }) => (
-            <SlidersHorizontal color={color} size={23} />
-          ),
         }}
       />
     </Tabs>

@@ -24,7 +24,15 @@ export function useSegments(runs: Run[]) {
   const [initial, setInitial] = useState<Run>();
   const [focus, setFocus] = useState<Run>();
   const path = usePathname();
-  const visible = ["/segments", "/summary", "/segment"].includes(path);
+  const [idleRuns, allowDiscovery] = useState<Run[]>();
+  useEffect(() => {
+    if (path !== "/" || runs.length < 2 || runs === idleRuns) return;
+    const timer = setTimeout(() => allowDiscovery(runs), 1200);
+    return () => clearTimeout(timer);
+  }, [path, runs, idleRuns]);
+  const visible =
+    (path === "/" && idleRuns === runs) ||
+    ["/segments", "/summary", "/segment"].includes(path);
   const [discovered, publish] = useState<{ runs: Run[]; rows: Result[] }>();
   const [matched, remember] = useState<{
     runs: Run[];

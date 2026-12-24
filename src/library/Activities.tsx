@@ -1,13 +1,20 @@
 import { useMemo, useEffect, useRef, useState, ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions } from "react-native";
-import { TriangleAlert, ChevronRight, Trash2 } from "lucide-react-native";
+import {
+  FlatList,
+  View,
+  ScrollView,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
+import { TriangleAlert, Trash2 } from "lucide-react-native";
 import { router } from "expo-router";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 import { Run, clock } from "../engine/race";
+import { useScreenLayout } from "../ui/ScreenHeader";
 import { identity } from "./catalog";
 import { useSession } from "./session";
 import { statistics } from "./history";
-import { count, date, runLabel } from "./runLabel";
+import { date, runLabel } from "./runLabel";
 import { RouteThumb } from "../maps/RouteThumb";
 import { tint } from "../ui/palettes";
 import { ComparisonSheet } from "./ComparisonSheet";
@@ -32,7 +39,10 @@ function SwipeRow({
     if (!open) scroll.current?.scrollTo({ x: 0, animated: true });
   }, [open]);
   return (
-    <View onLayout={(event) => measure(event.nativeEvent.layout.width)}>
+    <View
+      style={{ minHeight: 80 }}
+      onLayout={(event) => measure(event.nativeEvent.layout.width)}
+    >
       {width > 0 && (
         <ScrollView
           horizontal
@@ -78,6 +88,8 @@ export function Activities({
   swiped,
   swipe,
   onlyCourse,
+  history,
+  header,
 }: {
   runs: Run[];
   start: (you: Run, ghost: Run) => void;
@@ -86,216 +98,211 @@ export function Activities({
   swiped?: Run;
   swipe: React.Dispatch<React.SetStateAction<Run | undefined>>;
   onlyCourse?: string;
+  history?: Run[];
+  header?: ReactNode;
 }) {
   const c = useTheme();
-  const { groups: allGroups, openCourse, targets } = useSession();
+  const { groups, failed } = useSession();
+  const layout = useScreenLayout();
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 360;
-  const groups = useMemo(
-    () => allGroups.filter((g) => !onlyCourse || g.id === onlyCourse),
-    [allGroups, onlyCourse],
+  const names = useMemo(
+    () =>
+      new Map(
+        groups
+          .filter((g) => g.named)
+          .flatMap((g) => g.runs.map((r) => [r, g.name] as const)),
+      ),
+    [groups],
   );
+  const members = groups.find((g) => g.id === onlyCourse)?.runs;
+  const stats = useMemo(() => members && statistics(members), [members]);
   const [sheet, show] = useState<{ run: Run; deleting: boolean }>();
   function open(run: Run, deleting = false) {
     if (busy) return;
     swipe(undefined);
     show({ run, deleting });
   }
-  return (
-    <>
-      {groups.map(({ runs: members, id, name }) => {
-        const stats = statistics(members);
-        return (
-          <Card
-            key={id}
-            style={{ marginTop: 14, padding: 0, overflow: "hidden" }}
+  function row(r: Run, i: number) {
+    const pb = stats && stats.best === Math.round(r.duration);
+    const title = date(r);
+    const subtitle = [
+      ...new Set(
+        [
+          runLabel(r) !== title ? r.name : undefined,
+          history && names.get(r),
+        ].filter(Boolean),
+      ),
+    ].join(" / ");
+    const time = clock(r.duration);
+    return (
+      <View key={identity(r)}>
+        {onlyCourse && i > 0 && (
+          <View
+            style={{
+              height: 1,
+              marginHorizontal: 16,
+              backgroundColor: c.line,
+            }}
+          />
+        )}
+        <SwipeRow
+          open={swiped === r}
+          change={(value) =>
+            swipe((current) =>
+              value ? r : current === r ? undefined : current,
+            )
+          }
+          remove={() => open(r, true)}
+        >
+          <Row
+            style={
+              history
+                ? {
+                    backgroundColor: c.panel,
+                    borderRadius: c.radius,
+                  }
+                : undefined
+            }
           >
-            {!onlyCourse && (
-              <Button
-                label={`View course, ${name}, ${count(members.length, "attempt")}`}
-                press={() => openCourse(id)}
-                style={{ alignItems: "stretch", padding: 16 }}
-              >
-                <Row style={{ gap: 12 }}>
-                  <RouteThumb run={members[0]} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T weight="bold" size={17}>
-                      {name}
-                    </T>
-                    <T size={13} color={c.sub}>
-                      {count(members.length, "run")}, best {clock(stats.best)}
-                    </T>
-                  </View>
-                  <ChevronRight size={20} color={c.sub} />
-                </Row>
-              </Button>
-            )}
-            {!onlyCourse && targets.plans[id] && (
-              <Button
-                label={`Open ${clock(targets.plans[id].goal)} target for ${name}`}
-                press={() => openCourse(id, true)}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={[
+                title,
+                subtitle,
+                time,
+                !r.watchTime && "GPS time",
+                pb && "Personal best",
+                r.warning,
+                "Activity summary",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              accessibilityActions={[{ name: "delete", label: "Delete run" }]}
+              onAccessibilityAction={(e) => {
+                if (e.nativeEvent.actionName === "delete") open(r, true);
+              }}
+              onPress={() => {
+                if (swiped === r) return swipe(undefined);
+                swipe(undefined);
+                router.push({
+                  pathname: "/summary",
+                  params: { id: identity(r) },
+                });
+              }}
+              style={({ pressed }) => ({
+                flex: 1,
+                paddingVertical: 13,
+                paddingLeft: 16,
+                paddingRight: compact ? 8 : 12,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <Row
                 style={{
-                  backgroundColor: c.line,
-                  flexDirection: "row",
                   gap: 6,
+                  flexWrap: "wrap",
+                  justifyContent: "flex-start",
                 }}
               >
-                <T weight="bold" color={c.ghost}>
-                  {clock(targets.plans[id].goal)} target plan
-                </T>
-                <ChevronRight color={c.ghost} size={16} />
-              </Button>
-            )}
-            {(onlyCourse ? members : members.slice(0, 3)).map((r, i) => {
-              const pb = stats.best === Math.round(r.duration);
-              const title = date(r);
-              const showName = runLabel(r) !== title;
-              const time = clock(r.duration);
-              return (
-                <View key={identity(r)}>
-                  {(!onlyCourse || i > 0) && (
+                {history && <RouteThumb run={r} />}
+                <View
+                  style={{
+                    flexGrow: 1,
+                    flexBasis: 106 * fontScale,
+                    maxWidth: "100%",
+                    gap: 3,
+                  }}
+                >
+                  <T weight="semi" size={15}>
+                    {title}
+                  </T>
+                  {subtitle && (
+                    <T size={13} color={c.sub}>
+                      {subtitle}
+                    </T>
+                  )}
+                  <Row
+                    style={{
+                      justifyContent: "flex-start",
+                      gap: 5,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <T color={c.sub} size={13}>
+                      {stats
+                        ? (stats.tied(r) ? "Tied " : "") + "#" + stats.rank(r)
+                        : (r.distance / 1000).toFixed(2) +
+                          " km · " +
+                          clock((r.duration * 1000) / r.distance) +
+                          " /km"}
+                      {!r.watchTime && ", GPS time"}
+                    </T>
+                    {r.warning && <TriangleAlert size={14} color={c.warning} />}
+                  </Row>
+                </View>
+                <Row style={{ gap: 8 }}>
+                  {pb && (
                     <View
                       style={{
-                        height: 1,
-                        marginHorizontal: 16,
-                        backgroundColor: c.line,
+                        backgroundColor: tint(c.you),
+                        borderRadius: 9,
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
                       }}
-                    />
+                    >
+                      <T weight="bold" size={11} color={c.you}>
+                        PB
+                      </T>
+                    </View>
                   )}
-                  <SwipeRow
-                    open={swiped === r}
-                    change={(value) =>
-                      swipe((current) =>
-                        value ? r : current === r ? undefined : current,
-                      )
-                    }
-                    remove={() => open(r, true)}
-                  >
-                    <Row>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={[
-                          title,
-                          showName && r.name,
-                          time,
-                          !r.watchTime && "GPS time",
-                          pb && "Personal best",
-                          r.warning,
-                          "Activity summary",
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                        accessibilityActions={[
-                          { name: "delete", label: "Delete run" },
-                        ]}
-                        onAccessibilityAction={(e) => {
-                          if (e.nativeEvent.actionName === "delete")
-                            open(r, true);
-                        }}
-                        onPress={() => {
-                          if (swiped === r) return swipe(undefined);
-                          swipe(undefined);
-                          router.push({
-                            pathname: "/summary",
-                            params: { id: identity(r) },
-                          });
-                        }}
-                        style={({ pressed }) => ({
-                          flex: 1,
-                          paddingVertical: 13,
-                          paddingLeft: 16,
-                          paddingRight: compact ? 8 : 12,
-                          opacity: pressed ? 0.7 : 1,
-                        })}
-                      >
-                        <Row
-                          style={{
-                            gap: 6,
-                            flexWrap: "wrap",
-                            justifyContent: "flex-start",
-                          }}
-                        >
-                          <View
-                            style={{
-                              flexGrow: 1,
-                              flexBasis: 106 * fontScale,
-                              maxWidth: "100%",
-                              gap: 3,
-                            }}
-                          >
-                            <T weight="semi" size={15}>
-                              {title}
-                            </T>
-                            {showName && (
-                              <T size={13} color={c.sub}>
-                                {r.name}
-                              </T>
-                            )}
-                            <Row
-                              style={{
-                                justifyContent: "flex-start",
-                                gap: 5,
-                                flexWrap: "wrap",
-                              }}
-                            >
-                              <T color={c.sub} size={13}>
-                                {onlyCourse
-                                  ? (stats.tied(r) ? "Tied " : "") +
-                                    "#" +
-                                    stats.rank(r)
-                                  : clock((r.duration * 1000) / r.distance) +
-                                    " /km"}
-                                {!r.watchTime && ", GPS time"}
-                              </T>
-                              {r.warning && (
-                                <TriangleAlert size={14} color={c.warning} />
-                              )}
-                            </Row>
-                          </View>
-                          <Row style={{ gap: 8 }}>
-                            {pb && (
-                              <View
-                                style={{
-                                  backgroundColor: tint(c.you),
-                                  borderRadius: 9,
-                                  paddingHorizontal: 7,
-                                  paddingVertical: 2,
-                                }}
-                              >
-                                <T weight="bold" size={11} color={c.you}>
-                                  PB
-                                </T>
-                              </View>
-                            )}
-                            <T
-                              display
-                              size={compact || r.duration >= 3600 ? 18 : 20}
-                            >
-                              {time}
-                            </T>
-                          </Row>
-                        </Row>
-                      </Pressable>
-                      <Action
-                        kind="ghost"
-                        label={`Race, choose ghost for ${title}, ${time}`}
-                        text="Race"
-                        press={() =>
-                          swiped === r ? swipe(undefined) : open(r)
-                        }
-                        style={{
-                          marginRight: 16,
-                          paddingHorizontal: compact ? 11 : 15,
-                        }}
-                      />
-                    </Row>
-                  </SwipeRow>
-                </View>
-              );
-            })}
-          </Card>
-        );
-      })}
+                  <T display size={compact || r.duration >= 3600 ? 18 : 20}>
+                    {time}
+                  </T>
+                </Row>
+              </Row>
+            </Pressable>
+            <Action
+              kind="ghost"
+              label={`Race, choose ghost for ${title}, ${time}`}
+              text="Race"
+              press={() => (swiped === r ? swipe(undefined) : open(r))}
+              style={{
+                marginRight: 16,
+                paddingHorizontal: compact ? 11 : 15,
+              }}
+            />
+          </Row>
+        </SwipeRow>
+      </View>
+    );
+  }
+  return (
+    <>
+      {history ? (
+        <FlatList
+          data={history}
+          keyExtractor={identity}
+          renderItem={({ item, index }) => row(item, index)}
+          keyboardShouldPersistTaps="handled"
+          onScrollBeginDrag={() => swipe(undefined)}
+          contentContainerStyle={{ ...layout, gap: 10 }}
+          ListHeaderComponent={<>{header}</>}
+          ListEmptyComponent={
+            failed ? undefined : (
+              <T color={c.sub}>
+                {runs.length
+                  ? "No runs match these filters."
+                  : "Import a run to start your history."}
+              </T>
+            )
+          }
+        />
+      ) : (
+        <Card style={{ marginTop: 14, padding: 0, overflow: "hidden" }}>
+          {members?.map(row)}
+        </Card>
+      )}
       {sheet?.deleting ? (
         <ManageRun run={sheet.run} deleting close={() => show(undefined)} />
       ) : (

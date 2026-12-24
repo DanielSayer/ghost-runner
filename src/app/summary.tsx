@@ -1,8 +1,12 @@
 import { CourseResult } from "../summary/CourseResultPanel";
 import { ActivitySegments } from "../segments/ActivitySegments";
-import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
+import {
+  ReturnToLibrary,
+  ScreenHeader,
+  useScreenLayout,
+} from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ScrollView, type TextStyle, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { identity } from "../library/catalog";
@@ -115,7 +119,7 @@ export default function ActivitySummary() {
   const { runs, busy } = useSession();
   const run = runs.find((r) => identity(r) === id);
   const data = useMemo(() => run && summarise(run), [run]);
-  if (!run || !data) return busy ? <Loading /> : <Redirect href="/" />;
+  if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;
 
   return (
     <SafeAreaView style={{ flex: 1 }}>

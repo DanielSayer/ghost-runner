@@ -133,7 +133,7 @@ function useLibrary() {
       const files = edit
         ? []
         : await (incoming ? incoming() : pick(showProgress));
-      if (!edit && !files.length) return;
+      if (!edit && !files.length) return "cancelled" as const;
       const { runs: next, outcomes: results } = edit
         ? { runs: editRun(runs, edit), outcomes: [] }
         : batch(runs, files);

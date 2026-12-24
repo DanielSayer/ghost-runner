@@ -12,7 +12,7 @@
 
 ## Keep the first version local
 
-One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at the library in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
+One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at Home in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
 - src/imports/localFiles.ts adapts the document picker and shared files to the same source interface as provider downloads. src/library/storage.ts owns the versioned AsyncStorage keys. This first pass serialises the library together. Move to indexed storage with per-activity track data before supporting large libraries. GPS data is sensitive and the store is not separately encrypted.
 - src/imports/decode.ts retains single-session FIT start, elapsed seconds, timer seconds and device metres separately from the timed GPS bounds. A session clock must encompass every fix. Otherwise replay uses the first and last fixes, as for GPX and multi-session files. Elapsed includes pauses. Stationary samples hold position. Between observations the engine interpolates, so the exact location of a pause without fixes is unknown. The first and last positions hold across missing session edges.
@@ -69,7 +69,7 @@ src/ui/theme.tsx provides typography, buttons, cards, segmented controls, text, 
 
 The ghost mark lives in src/brand/mark.json. The app header, race films and app icons all draw that path. After changing it or the first palette, run npx tsx scripts/brandIcons.ts and make a new native build. Icons do not update over Metro.
 
-The Runs and Settings tabs share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
+Home, Runs, Courses, Segments and the Settings screen opened by the header cog share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
 
 ### Native back transitions
 

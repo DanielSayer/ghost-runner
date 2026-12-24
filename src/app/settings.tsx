@@ -2,10 +2,10 @@ import { Check } from "lucide-react-native";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path, Circle } from "react-native-svg";
-import { useAppearance } from "../../ui/Appearance";
-import { palettes, type Palette } from "../../ui/palettes";
-import { useScreenLayout } from "../../ui/ScreenHeader";
-import { Row, T, useTheme } from "../../ui/theme";
+import { useAppearance } from "../ui/Appearance";
+import { palettes, type Palette } from "../ui/palettes";
+import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
+import { Row, T, useTheme } from "../ui/theme";
 
 function Preview({ palette: p }: { palette: Palette }) {
   return (
@@ -61,11 +61,9 @@ export default function Settings() {
   const { select, error } = useAppearance();
   const { width, fontScale } = useWindowDimensions();
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={layout}>
-        <T display size={28}>
-          Settings
-        </T>
+        <ScreenHeader title="Settings" />
         <T weight="semi" size={17} style={{ marginTop: 22 }}>
           Theme
         </T>

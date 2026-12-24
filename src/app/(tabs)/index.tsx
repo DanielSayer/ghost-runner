@@ -1,9 +1,9 @@
-import { useScreenLayout } from "../../ui/ScreenHeader";
+import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
 import { router, useFocusEffect } from "expo-router";
 import { importComparison } from "../../library/catalog";
 import { importSummary } from "../../imports/importFiles";
 import { useCallback, useRef, useState } from "react";
-import type { Run } from "../../engine/race";
+
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Plus, X } from "lucide-react-native";
@@ -17,16 +17,16 @@ import {
   useTheme,
 } from "../../ui/theme";
 import { Lockup, Mark } from "../../brand/Logo";
-import { count } from "../../library/runLabel";
+
 import { Terrain } from "../../maps/Course";
 import Svg from "react-native-svg";
-import { Activities } from "../../library/Activities";
+import { Latest } from "../../library/Latest";
 import { useSession, SaveWarning } from "../../library/session";
-export default function Runs() {
+export default function Home() {
   const layout = useScreenLayout();
   const c = useTheme();
   const [details, showDetails] = useState(false);
-  const [swiped, swipe] = useState<Run>();
+
   const { width, fontScale } = useWindowDimensions();
   const {
     runs,
@@ -38,7 +38,7 @@ export default function Runs() {
     message,
     outcomes,
     report,
-    start,
+
     retry,
   } = useSession();
   const comparison = importComparison(groups, outcomes);
@@ -64,7 +64,7 @@ export default function Runs() {
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
-        onScrollBeginDrag={() => swipe(undefined)}
+
         showsVerticalScrollIndicator={false}
         contentContainerStyle={layout}
       >
@@ -72,6 +72,7 @@ export default function Runs() {
           <Lockup />
           {!!runs.length && (
             <Action
+              kind="plain"
               label="Import runs"
               text="Import"
               icon={Plus}
@@ -79,6 +80,7 @@ export default function Runs() {
               press={() => router.push("/import")}
             />
           )}
+          <SettingsButton />
         </Row>
         <SaveWarning />
         {failed ? (
@@ -90,73 +92,6 @@ export default function Runs() {
           </View>
         ) : (
           <>
-            {!runs.length ? (
-              <View style={{ marginTop: 12, gap: 12 }}>
-                <View
-                  style={{
-                    borderRadius: 28,
-                    aspectRatio: 360 / 232,
-                    overflow: "hidden",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginBottom: 12,
-                  }}
-                >
-                  <Svg
-                    style={{ position: "absolute" }}
-                    width="100%"
-                    height="100%"
-                    viewBox="0 0 360 232"
-                  >
-                    <Terrain />
-                  </Svg>
-                  <View style={{ transform: [{ translateX: 42 }] }}>
-                    <Mark size={112} color={c.ghost} eyes={c.terrain} />
-                  </View>
-                  <View
-                    style={{
-                      position: "absolute",
-                      transform: [{ translateX: -32 }, { translateY: 10 }],
-                    }}
-                  >
-                    <Mark size={128} eyes={c.terrain} outline={c.terrain} />
-                  </View>
-                </View>
-                <T display size={width / fontScale < 360 ? 28 : 34}>
-                  Race your past self
-                </T>
-                <T size={16} color={c.sub} style={{ lineHeight: 24 }}>
-                  Bring two runs of the same route from your watch app to see
-                  where you gained time. Start with just your phone.
-                </T>
-                <Action
-                  kind="primary"
-                  label="Import runs"
-                  icon={Plus}
-                  loading={busy}
-                  press={() => router.push("/import")}
-                  style={{ marginTop: 10 }}
-                />
-                <Action
-                  kind="plain"
-                  label="How do I get runs off my watch?"
-                  press={() => router.push("/import")}
-                />
-                <T color={c.sub} size={13} style={{ textAlign: "center" }}>
-                  Your recordings stay on this device.
-                </T>
-              </View>
-            ) : (
-              <View style={{ gap: 2 }}>
-                <T display size={28}>
-                  Your runs
-                </T>
-                <T color={c.sub}>
-                  {count(runs.length, "run")} on{" "}
-                  {count(groups.length, "course")}
-                </T>
-              </View>
-            )}
             {!!importProgress && (
               <T color={c.you} style={{ marginTop: 12 }}>
                 {importProgress}
@@ -168,7 +103,7 @@ export default function Runs() {
               </T>
             )}
             {!!outcomes.length && (
-              <Card style={{ gap: 10, marginTop: 16 }}>
+              <Card style={{ gap: 10, marginBottom: 16 }}>
                 <Row>
                   <T weight="semi" size={16} style={{ flex: 1 }}>
                     {importSummary(outcomes)}
@@ -247,13 +182,65 @@ export default function Runs() {
                 )}
               </Card>
             )}
-            <Activities
-              swiped={swiped}
-              swipe={swipe}
-              runs={runs}
-              start={start}
-              busy={busy}
-            />
+            {!runs.length ? (
+              <View style={{ marginTop: 12, gap: 12 }}>
+                <View
+                  style={{
+                    borderRadius: 28,
+                    aspectRatio: 360 / 232,
+                    overflow: "hidden",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: 12,
+                  }}
+                >
+                  <Svg
+                    style={{ position: "absolute" }}
+                    width="100%"
+                    height="100%"
+                    viewBox="0 0 360 232"
+                  >
+                    <Terrain />
+                  </Svg>
+                  <View style={{ transform: [{ translateX: 42 }] }}>
+                    <Mark size={112} color={c.ghost} eyes={c.terrain} />
+                  </View>
+                  <View
+                    style={{
+                      position: "absolute",
+                      transform: [{ translateX: -32 }, { translateY: 10 }],
+                    }}
+                  >
+                    <Mark size={128} eyes={c.terrain} outline={c.terrain} />
+                  </View>
+                </View>
+                <T display size={width / fontScale < 360 ? 28 : 34}>
+                  Race your past self
+                </T>
+                <T size={16} color={c.sub} style={{ lineHeight: 24 }}>
+                  Bring two runs of the same route from your watch app to see
+                  where you gained time. Start with just your phone.
+                </T>
+                <Action
+                  kind="primary"
+                  label="Import runs"
+                  icon={Plus}
+                  loading={busy}
+                  press={() => router.push("/import")}
+                  style={{ marginTop: 10 }}
+                />
+                <Action
+                  kind="plain"
+                  label="How do I get runs off my watch?"
+                  press={() => router.push("/import")}
+                />
+                <T color={c.sub} size={13} style={{ textAlign: "center" }}>
+                  Your recordings stay on this device.
+                </T>
+              </View>
+            ) : (
+              <Latest />
+            )}
           </>
         )}
       </ScrollView>

@@ -1,6 +1,10 @@
-import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
+import {
+  ReturnToLibrary,
+  ScreenHeader,
+  useScreenLayout,
+} from "../ui/ScreenHeader";
 import { useMemo, useState } from "react";
-import { Redirect } from "expo-router";
+import { router } from "expo-router";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Pencil, Play } from "lucide-react-native";
@@ -36,7 +40,7 @@ export default function CourseHistory() {
     editCourse,
     runs,
     start,
-    update,
+
     message,
   } = useSession();
   const group = groups.find((g) => g.id === courseId);
@@ -51,7 +55,7 @@ export default function CourseHistory() {
   const [tab, setTab] = useState<"history" | "trends" | "target">(
     showTarget ? "target" : "history",
   );
-  if (!group || !stats) return busy ? <Loading /> : <Redirect href="/" />;
+  if (!group || !stats) return busy ? <Loading /> : <ReturnToLibrary />;
   async function save(value: string) {
     if (busy) return;
     if (await editCourse(group!.id, { name: value })) {
@@ -197,7 +201,7 @@ export default function CourseHistory() {
               <Action
                 label="Import another attempt"
                 text="Import another run"
-                press={() => void update()}
+                press={() => router.push("/import")}
               />
             )}
             <BestSplits runs={group.runs} />

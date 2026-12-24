@@ -56,11 +56,7 @@ export default function ImportRuns() {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ ...layout, gap: 18 }}>
-        <ScreenHeader
-          title="Import runs"
-          backLabel="Back to your runs"
-          onBack={() => router.dismissTo("/")}
-        />
+        <ScreenHeader title="Import runs" />
         {installed && <ProviderImport provider={provider} />}
         <View style={{ gap: 10 }}>
           <Action
@@ -70,7 +66,9 @@ export default function ImportRuns() {
             icon={FolderOpen}
             press={() => {
               if (!busy && !failed)
-                void update().then(() => router.dismissTo("/"));
+                void update().then((result) => {
+                  if (result !== "cancelled") router.dismissTo("/");
+                });
             }}
             style={{ minHeight: 52 }}
           />
