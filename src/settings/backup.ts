@@ -38,7 +38,6 @@ export function parseBackup(raw: string) {
     );
     check(
       r.distance >= 50 &&
-        r.distance <= 1000000 &&
         r.points[0].d === 0 &&
         r.points.at(-1)!.d === r.distance &&
         r.points[0].t >= 0 &&
@@ -72,7 +71,6 @@ export function parseBackup(raw: string) {
     exact(c, "id name fallback members favourite");
     check(
       c.id.startsWith("course:") &&
-        c.members.length &&
         (c.favourite === undefined || typeof c.favourite === "boolean"),
     );
     for (const id of c.members) {
@@ -142,29 +140,57 @@ export function combine(
   incoming: Backup,
   restoreSettings: boolean,
 ) {
-  function union<T>(a: T[], b: T[], key: (x: T) => string) {
-    const rows = new Map(a.map((x) => [key(x), x]));
-    for (const item of b) {
-      const found = rows.get(key(item));
-      if (found && JSON.stringify(found) !== JSON.stringify(item))
-        throw Error(
-          "Conflicting versions found. Restore to an empty library to keep both versions separate.",
-        );
-      rows.set(key(item), item);
-    }
-    return [...rows.values()];
-  }
-  const runs = union(local.runs, incoming.runs, identity);
-  const courses = union(local.courses, incoming.courses, (c) => c.id);
-  const segments = union(local.segments, incoming.segments, segmentKey);
-  const plans = Object.fromEntries(
-    union(
-      Object.entries(local.plans),
-      Object.entries(incoming.plans),
-      (e) => e[0],
-    ),
+  // Never replace a local recording or an explicit edit. Align course IDs
+  // through the same reconciliation used at startup, including deleted members.
+  const ids = new Set(local.runs.map(identity));
+  const runs = [
+    ...local.runs,
+    ...incoming.runs.filter((r) => !ids.has(identity(r))),
+  ];
+  const segments = [...local.segments];
+  const existing = new Set(segments.map(segmentKey));
+  for (const s of incoming.segments)
+    if (!existing.has(segmentKey(s))) segments.push(s);
+  const plans = { ...local.plans };
+  const courses = local.courses.map((c) => ({ ...c, members: [...c.members] }));
+  const owners = new Map(
+    courses.flatMap((c) => c.members.map((m) => [m, c] as const)),
   );
-  const merged = parseBackup(
+  const groups = reconcile(runs, courses).groups;
+  for (const source of incoming.courses) {
+    const matches = courses.filter(
+      (c) =>
+        c.id === source.id ||
+        source.members.some(
+          (m) =>
+            owners.get(m) === c ||
+            groups.some(
+              (g) => g.id === c.id && g.runs.some((r) => identity(r) === m),
+            ),
+        ),
+    );
+    if (matches.length > 1)
+      throw Error("Overlapping course histories. Nothing restored.");
+    let dest = matches[0];
+    if (!dest) {
+      dest = { ...source, members: [] };
+      courses.push(dest);
+    }
+    for (const id of source.members)
+      if (!owners.has(id)) {
+        dest.members.push(id);
+        owners.set(id, dest);
+      }
+    if (incoming.plans[source.id]) plans[dest.id] ??= incoming.plans[source.id];
+  }
+  const history = reconcile(runs, courses);
+  if (
+    history.groups.some((g) =>
+      g.runs.some((r) => owners.get(identity(r))?.id !== g.id),
+    )
+  )
+    throw Error("Course memberships conflict. Nothing restored.");
+  return parseBackup(
     JSON.stringify({
       format,
       runs,
@@ -174,15 +200,4 @@ export function combine(
       settings: restoreSettings ? incoming.settings : local.settings,
     }),
   );
-  const history = reconcile(merged.runs, merged.courses);
-  if (
-    history.groups.some((g) =>
-      g.runs.some(
-        (r) =>
-          !courses.find((c) => c.id === g.id)?.members.includes(identity(r)),
-      ),
-    )
-  )
-    throw Error("Course memberships conflict. Restore to an empty library.");
-  return merged;
 }

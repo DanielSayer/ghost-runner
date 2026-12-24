@@ -6,7 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { useColorScheme } from "react-native";
+import { View } from "react-native";
 import Storage from "../settings/storage";
 import { orderedWriter } from "../library/catalog";
 import {
@@ -16,7 +16,7 @@ import {
   type Preferences,
 } from "../settings/preferences";
 import { savedPalette, palettes, type Palette } from "./palettes";
-import { Loading, Theme } from "./theme";
+import { Action, T, Loading, Theme } from "./theme";
 const key = "ghost-preferences-v1";
 const save = orderedWriter((p: Preferences) =>
   Storage.setItem(key, JSON.stringify(p)),
@@ -30,6 +30,7 @@ function useSettings() {
   useEffect(() => {
     let live = true;
     async function load() {
+      Storage.resume();
       const raw = await Storage.getItem(key);
       const next =
         raw === null
@@ -81,15 +82,10 @@ export const useAppearance = () => useContext(Preference)!;
 export const useUnits = () => units(useAppearance().prefs);
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const value = useSettings();
-  const scheme = useColorScheme();
+
   const { mode, theme } = value.prefs;
   const chosen = savedPalette(theme);
-  const dark =
-    mode === "Theme"
-      ? chosen.dark
-      : mode === "System"
-        ? scheme === "dark"
-        : mode === "Dark";
+  const dark = mode === "Theme" ? chosen.dark : mode === "Dark";
   const palette =
     chosen.dark === dark ? chosen : palettes.find((p) => p.dark === dark)!;
   if (!value.ready)
@@ -104,6 +100,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       >
         <T>{value.error}</T>
         <Action label="Retry" press={value.refresh} />
+        <Action
+          label="Reset settings with maps off"
+          press={() => value.update({ ...defaults, online: "Off" })}
+        />
       </View>
     ) : (
       <Loading />
@@ -114,5 +114,3 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     </Preference.Provider>
   );
 }
-import { View } from "react-native";
-import { Action, T } from "./theme";

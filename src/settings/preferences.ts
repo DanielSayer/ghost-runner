@@ -2,7 +2,7 @@ import { palettes } from "../ui/palettes";
 import { splitLengths } from "../engine/stretch";
 export const choices = {
   theme: palettes.map((p) => p.name),
-  mode: ["Theme", "Light", "Dark", "System"],
+  mode: ["Theme", "Light", "Dark"],
   map: ["Streets", "Route"],
   distance: ["km", "mi"],
   pace: ["km", "mi"],
@@ -44,6 +44,8 @@ export function units(p: Preferences) {
     scale,
     paceScale,
     number,
+    range: (s: { from: number; to: number }, digits = 3) =>
+      number(s.from, digits) + "–" + number(s.to, digits) + " " + p.distance,
     unit: p.distance,
     per: "/" + p.pace,
     elevation: p.elevation,

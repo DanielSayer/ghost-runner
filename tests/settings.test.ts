@@ -37,13 +37,17 @@ const backup = parseBackup(JSON.stringify(sample));
 test("portable library preserves records, plans and settings and refuses ambiguous merges", () => {
   assert.deepEqual(fromStorage(values(backup)), backup);
   assert.deepEqual(combine(backup, backup, true), backup);
-  assert.deepEqual(combine(fromStorage(keys.map(() => null)), backup, false).settings, defaults);
-  assert.throws(() =>
+  assert.deepEqual(
+    combine(fromStorage(keys.map(() => null)), backup, false).settings,
+    defaults,
+  );
+  assert.equal(
     combine(
       backup,
       { ...backup, courses: [{ ...courses[0], name: "New" }] },
       true,
-    ),
+    ).courses[0].name,
+    "Home",
   );
   for (const change of [
     { format: 2 },
@@ -84,6 +88,8 @@ test("activation failures and stale previews leave active data intact", async ()
   await store.setItem(keys[1], "[]");
   await assert.rejects(store.install(version, values(backup)));
   await store.install((await store.snapshot()).version, values(backup));
+  await assert.rejects(store.setItem(keys[0], "stale"));
+  store.resume();
   const result = await store.snapshot();
   assert.deepEqual(fromStorage(result.values), backup);
   assert.ok(!JSON.stringify(result.values).includes("secret"));
@@ -115,4 +121,3 @@ test("summary stays location free, GPX hides revisits and short routes fail clos
   assert.equal(u.height(0.3048), 1);
   assert.equal(u.pace(1000), mile);
 });
-

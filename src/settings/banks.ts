@@ -36,7 +36,15 @@ export function banks(store: Store) {
       writing--;
     }
   }
+  async function clear(prefix: string) {
+    await Promise.all(
+      keys.map((k) => store.removeItem(prefix + k).catch(() => {})),
+    );
+  }
   return {
+    resume() {
+      locked = false;
+    },
     getItem: async (k: string) => store.getItem((await active()) + k),
     setItem: mutate,
     removeItem: (k: string) => mutate(k, null),
@@ -59,9 +67,10 @@ export function banks(store: Store) {
       )
         throw Error("Library changed. Preview again.");
       locked = true;
+      let next: string | undefined;
       try {
-        const old = await active(),
-          next = old ? "" : "b:";
+        const old = await active();
+        next = old ? "" : "b:";
         for (const [i, k] of keys.entries()) {
           const v = values[i];
           if (v === null) await store.removeItem(next + k);
@@ -72,8 +81,15 @@ export function banks(store: Store) {
         if (next) await store.setItem(pointer, next);
         else await store.removeItem(pointer);
         revision++;
-      } finally {
+        await clear(old);
+        // The appearance provider unlocks after unmounting stale screens.
+      } catch (error) {
+        if (next !== undefined) {
+          const current = await active().catch(() => undefined);
+          if (current !== undefined && current !== next) await clear(next);
+        }
         locked = false;
+        throw error;
       }
     },
   };
