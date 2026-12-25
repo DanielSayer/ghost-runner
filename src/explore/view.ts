@@ -23,6 +23,7 @@ export type Props = {
   view: Viewport;
   size: Size;
   scene?: Scene;
+  direction?: import("../engine/recording").Run;
   colors: string[];
   markers: XY[];
   streets: boolean;

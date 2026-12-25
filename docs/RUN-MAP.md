@@ -4,7 +4,9 @@ Open **Runs → Map**. The first view frames the latest recording. Fit all runs 
 
 Both counts share the same cached geometry so switching preserves the camera and selection without rescanning GPS points. Heat colours approximate frequency at the current zoom. When an entire route collapses to a dot, both modes count recordings because individual passes are no longer visible. A nearby parallel street can share a colour at low zoom, and GPS jitter can divide one path at high zoom.
 
-Tap a path, choose **Select stretch** beside a run, then tap the start and finish in recording order. Multiple passes are listed by distance. Choose at least 100 m. **Find efforts** uses the segment matcher. Open the result to check uncertain boundaries, race efforts or save the segment.
+Expand the map from the header to hide the list. A path tap brings the list back at the same centre and zoom. Light and dark heat colours use separate contrast levels. Both renderers draw a soft halo from the same path geometry so overlapping paths remain visible against streets.
+
+Tap a path, choose **Select stretch** beside a run, then tap the start and finish in recording order. While picking the start, a dot traces the selected recording twice to show its direction. It stays at the start with reduced motion. The heat key hides during selection to keep the route clear. Multiple passes are listed by distance. Choose at least 100 m. **Find efforts** uses the segment matcher. Open the result to check uncertain boundaries, race efforts or save the segment.
 
 ## Rendering and privacy
 

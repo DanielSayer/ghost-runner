@@ -1,3 +1,4 @@
+import { Direction } from "./Direction";
 import {
   Camera,
   Map,
@@ -36,7 +37,17 @@ const Paths = memo(function Paths({
     <GeoJSONSource data={data}>
       <Layer
         type="line"
-        paint={{ "line-color": color, "line-width": 3.5 }}
+        paint={{
+          "line-color": color,
+          "line-width": 13,
+          "line-blur": 8,
+          "line-opacity": 0.34,
+        }}
+        layout={{ "line-cap": "round" }}
+      />
+      <Layer
+        type="line"
+        paint={{ "line-color": color, "line-width": 3.2 }}
         layout={{ "line-cap": "round" }}
       />
     </GeoJSONSource>
@@ -47,6 +58,7 @@ export default function NativeAtlas({
   scene,
   colors,
   markers,
+  direction,
   streets,
   failed,
   move,
@@ -110,6 +122,35 @@ export default function NativeAtlas({
       {scene?.lines.map((lines, i) => (
         <Paths key={i} lines={lines} color={colors[i]} />
       ))}
+      {direction && (
+        <Direction run={direction}>
+          {(point) => (
+            <Marker lngLat={geographic(point)}>
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: c.you + "55",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <View
+                  style={{
+                    width: 15,
+                    height: 15,
+                    borderRadius: 8,
+                    borderWidth: 3,
+                    borderColor: c.ink,
+                    backgroundColor: c.bg,
+                  }}
+                />
+              </View>
+            </Marker>
+          )}
+        </Direction>
+      )}
       {markers.map((m, i) => (
         <Marker key={i} lngLat={geographic(m)}>
           <View

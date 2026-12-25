@@ -4,7 +4,14 @@ import { View, FlatList, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isRunningInExpoGo } from "expo";
 import { useNetInfo } from "@react-native-community/netinfo";
-import { Plus, Minus, Maximize2, ChevronRight } from "lucide-react-native";
+import {
+  Plus,
+  Minus,
+  Maximize2,
+  Minimize2,
+  Scan,
+  ChevronRight,
+} from "lucide-react-native";
 import {
   Action,
   Button,
@@ -58,10 +65,22 @@ export default function Explore() {
     [runs, preview],
   );
   const { value: atlas, failure: atlasFailure } = useWork(work);
+  const [full, expand] = useState(false);
   const [size, resize] = useState<Size>();
   return (
     <SafeAreaView style={{ flex: 1, paddingHorizontal: 14, gap: 10 }}>
-      <ScreenHeader title="Run map" />
+      <ScreenHeader
+        title="Run map"
+        action={
+          atlas?.tracks.size ? (
+            <IconButton
+              label={full ? "Show activity list" : "Full screen map"}
+              icon={full ? Minimize2 : Maximize2}
+              press={() => expand(!full)}
+            />
+          ) : undefined
+        }
+      />
       <View style={{ flex: 1 }} onLayout={(e) => resize(e.nativeEvent.layout)}>
         {previewFailure || atlasFailure ? (
           <T>Couldn’t load routes.</T>
@@ -76,14 +95,20 @@ export default function Explore() {
           <Explorer
             atlas={atlas ?? preview!}
             indexing={!atlas}
-            size={{ width: size.width, height: size.height * 0.55 }}
+            full={full}
+            expand={expand}
+            size={{
+              width: size.width,
+              height: size.height * (full ? 1 : 0.55),
+            }}
           />
         )}
       </View>
     </SafeAreaView>
   );
 }
-const heat = ["#508CE2", "#1DBCA9", "#F5B93C", "#FA5459"];
+const heat = ["#549BFF", "#27D6BC", "#FFCA54", "#FF526D"];
+const lightHeat = ["#356FCD", "#007F78", "#B86B00", "#C62751"];
 type Item = { open: () => void } & (
   { title: string; detail: string } | { run: Run }
 );
@@ -91,10 +116,14 @@ function Explorer({
   atlas,
   size,
   indexing,
+  full,
+  expand,
 }: {
   atlas: Atlas;
   size: Size;
   indexing: boolean;
+  full: boolean;
+  expand: (v: boolean) => void;
 }) {
   const c = useTheme(),
     u = useUnits(),
@@ -170,6 +199,7 @@ function Explorer({
       Math.max(view.scale * 14, value?.step ?? 0),
       source,
     );
+    if (full) expand(false);
     if (!found.length) {
       select({ type: "near" });
       say(
@@ -222,8 +252,13 @@ function Explorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, source, groups, value, tab, segments.results, box, u.unit, start]);
   const scene = value ?? previous;
-  const passes = mode === "Heat" && frequency === "passes";
-  const colors = mode === "Heat" ? heat : [c.you, c.you, c.you, c.you];
+  const heated = !source && mode === "Heat";
+  const passes = heated && frequency === "passes";
+  const colors = heated
+    ? c.dark
+      ? heat
+      : lightHeat
+    : [c.you, c.you, c.you, c.you];
   function zoom(n: number) {
     move({
       ...view,
@@ -250,6 +285,7 @@ function Explorer({
             markers={
               start ? (end ? [start.point, end.point] : [start.point]) : []
             }
+            direction={!start ? source : undefined}
             colors={colors}
             streets={streets && online}
             failed={() => fail(true)}
@@ -259,11 +295,13 @@ function Explorer({
         )}
         <View style={{ position: "absolute", top: 10, left: 10, right: 10 }}>
           <Row style={{ gap: 6 }}>
-            <Action
-              label={mode === "Heat" ? "Show routes" : "Show heatmap"}
-              text={mode === "Heat" ? "Routes" : "Heatmap"}
-              press={() => setMode(mode === "Heat" ? "Routes" : "Heat")}
-            />
+            {!source && (
+              <Action
+                label={mode === "Heat" ? "Show routes" : "Show heatmap"}
+                text={mode === "Heat" ? "Routes" : "Heatmap"}
+                press={() => setMode(mode === "Heat" ? "Routes" : "Heat")}
+              />
+            )}
             {streets && (
               <Action
                 label={online ? "Hide streets" : "Streets"}
@@ -274,7 +312,7 @@ function Explorer({
             {!indexing && (
               <IconButton
                 label="Fit all runs"
-                icon={Maximize2}
+                icon={Scan}
                 press={() => move(fitBox(atlas.bounds, size))}
               />
             )}
@@ -284,7 +322,7 @@ function Explorer({
           <IconButton label="Zoom in" icon={Plus} press={() => zoom(0.5)} />
           <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
         </View>
-        {mode === "Heat" && (
+        {heated && (
           <View
             style={{
               position: "absolute",
@@ -315,7 +353,7 @@ function Explorer({
                 borderRadius: 12,
               }}
             >
-              {heat.map((color, i) => (
+              {colors.map((color, i) => (
                 <Row key={color} style={{ gap: 4 }}>
                   <View
                     style={{
@@ -333,122 +371,132 @@ function Explorer({
           </View>
         )}
       </View>
-      {near || source ? (
-        <Row style={{ gap: 8 }}>
-          <T display size={16} style={{ flex: 1 }}>
-            {source
-              ? near
-                ? "Choose a pass"
-                : end
-                  ? "Selected stretch"
-                  : start
-                    ? "Tap the finish"
-                    : "Tap the start"
-              : count(near?.length ?? 0, "nearby run")}
-          </T>
-          <Action label="Clear" press={clear} />
-        </Row>
-      ) : (
-        <Segmented
-          role="tab"
-          options={["Runs", "Courses", "Segments"].map((value) => ({
-            value,
-            text: value,
-          }))}
-          value={tab}
-          change={setTab}
-        />
-      )}
-      {failure ? (
-        <T color={c.warning}>Couldn’t draw routes.</T>
-      ) : !value || indexing ? (
-        <T color={c.sub}>Drawing routes…</T>
-      ) : message ? (
-        <T color={c.warning}>{message}</T>
-      ) : source ? (
-        <T fit>
-          {runLabel(source)} · {start ? u.distance(start.d) : date(source)}
-          {end ? " → " + u.distance(end.d) : ""}
-        </T>
-      ) : (
-        !near && (
-          <T color={c.sub}>
-            {count(rows.length, tab.slice(0, -1).toLowerCase())} in view · Tap a
-            path to compare
-          </T>
-        )
-      )}
-      {source && end && start ? (
-        <Compare start={start} end={end} />
-      ) : source && !near ? (
-        <T color={c.sub}>
-          Follow the recorded direction. Choose at least{" "}
-          {u.distance(minimumSpan)}.
-        </T>
-      ) : (
-        <FlatList
-          data={indexing ? [] : rows}
-          key={tab + !!near}
-          initialNumToRender={5}
-          windowSize={3}
-          ListEmptyComponent={
-            tab === "Segments" ? (
-              <T>
-                {segments.error
-                  ? "Couldn’t load segments."
-                  : segments.scanning
-                    ? "Looking for shared stretches…"
-                    : "No segments here yet."}
+      {!full && (
+        <>
+          {near || source ? (
+            <Row style={{ gap: 8 }}>
+              <T display size={16} style={{ flex: 1 }}>
+                {source
+                  ? near
+                    ? "Choose a pass"
+                    : end
+                      ? "Selected stretch"
+                      : start
+                        ? "Tap the finish"
+                        : "Tap the start"
+                  : count(near?.length ?? 0, "nearby run")}
               </T>
-            ) : undefined
-          }
-          renderItem={({ item, index }) => {
-            const { title, detail } =
-              "run" in item
-                ? {
-                    title: runLabel(item.run),
-                    detail:
-                      date(item.run) +
-                      " \u00b7 " +
-                      u.distance(item.run.distance),
-                  }
-                : item;
-            return (
-              <Row
-                style={{ borderBottomWidth: 1, borderColor: c.line, gap: 8 }}
-              >
-                <Button
-                  label={title}
-                  press={item.open}
-                  style={{
-                    flex: 1,
-                    alignItems: "flex-start",
-                    paddingVertical: 10,
-                  }}
-                >
-                  <T fit weight="semi">
-                    {title}
+              <Action label="Clear" press={clear} />
+            </Row>
+          ) : (
+            <Segmented
+              role="tab"
+              options={["Runs", "Courses", "Segments"].map((value) => ({
+                value,
+                text: value,
+              }))}
+              value={tab}
+              change={setTab}
+            />
+          )}
+          {failure ? (
+            <T color={c.warning}>Couldn’t draw routes.</T>
+          ) : !value || indexing ? (
+            <T color={c.sub}>Drawing routes…</T>
+          ) : message ? (
+            <T color={c.warning}>{message}</T>
+          ) : source ? (
+            <T fit>
+              {runLabel(source)} · {start ? u.distance(start.d) : date(source)}
+              {end ? " → " + u.distance(end.d) : ""}
+            </T>
+          ) : (
+            !near && (
+              <T color={c.sub}>
+                {count(rows.length, tab.slice(0, -1).toLowerCase())} in view ·
+                Tap a path to compare
+              </T>
+            )
+          )}
+          {source && end && start ? (
+            <Compare start={start} end={end} />
+          ) : source && !near ? (
+            <T color={c.sub}>
+              Follow the recorded direction. Choose at least{" "}
+              {u.distance(minimumSpan)}.
+            </T>
+          ) : (
+            <FlatList
+              data={indexing ? [] : rows}
+              key={tab + !!near}
+              initialNumToRender={5}
+              windowSize={3}
+              ListEmptyComponent={
+                tab === "Segments" ? (
+                  <T>
+                    {segments.error
+                      ? "Couldn’t load segments."
+                      : segments.scanning
+                        ? "Looking for shared stretches…"
+                        : "No segments here yet."}
                   </T>
-                  <T size={12} color={c.sub}>
-                    {detail}
-                  </T>
-                </Button>
-                {near && !source && near[index].run.distance >= minimumSpan ? (
-                  <Action
-                    label="Select stretch"
-                    press={() => {
-                      const r = near[index].run;
-                      select({ type: "source", run: r });
-                      move(fitBox(atlas.tracks.get(r)!.bounds, size));
+                ) : undefined
+              }
+              renderItem={({ item, index }) => {
+                const { title, detail } =
+                  "run" in item
+                    ? {
+                        title: runLabel(item.run),
+                        detail:
+                          date(item.run) +
+                          " \u00b7 " +
+                          u.distance(item.run.distance),
+                      }
+                    : item;
+                return (
+                  <Row
+                    style={{
+                      borderBottomWidth: 1,
+                      borderColor: c.line,
+                      gap: 8,
                     }}
-                  />
-                ) : (
-                  <ChevronRight color={c.sub} size={16} />
-                )}
-              </Row>
-            );
-          }}
-        />
+                  >
+                    <Button
+                      label={title}
+                      press={item.open}
+                      style={{
+                        flex: 1,
+                        alignItems: "flex-start",
+                        paddingVertical: 10,
+                      }}
+                    >
+                      <T fit weight="semi">
+                        {title}
+                      </T>
+                      <T size={12} color={c.sub}>
+                        {detail}
+                      </T>
+                    </Button>
+                    {near &&
+                    !source &&
+                    near[index].run.distance >= minimumSpan ? (
+                      <Action
+                        label="Select stretch"
+                        press={() => {
+                          const r = near[index].run;
+                          select({ type: "source", run: r });
+                          move(fitBox(atlas.tracks.get(r)!.bounds, size));
+                        }}
+                      />
+                    ) : (
+                      <ChevronRight color={c.sub} size={16} />
+                    )}
+                  </Row>
+                );
+              }}
+            />
+          )}
+        </>
       )}
     </View>
   );

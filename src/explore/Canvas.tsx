@@ -1,6 +1,7 @@
+import { Direction } from "./Direction";
 import { useRef, memo } from "react";
 import { Animated, PanResponder, View } from "react-native";
-import Svg, { Path, Circle } from "react-native-svg";
+import Svg, { Path, Circle, G } from "react-native-svg";
 import { useTheme } from "../ui/theme";
 import type { Props } from "./view";
 import type { XY } from "./atlas";
@@ -12,6 +13,7 @@ export default memo(function Canvas({
   scene,
   colors,
   markers,
+  direction,
   move,
   tap,
 }: Props) {
@@ -52,21 +54,32 @@ export default memo(function Canvas({
         style={{ transform: offset.getTranslateTransform() }}
       >
         <Svg width={width} height={height}>
-          {scene?.lines.map((lines, i) =>
-            lines.length ? (
-              <Path
-                key={i}
-                stroke={colors[i]}
-                strokeWidth={3}
-                strokeLinecap="round"
-                fill="none"
-                d={lines
-                  .map(
-                    ([a, b]) => "M" + px(a).join(" ") + "L" + px(b).join(" "),
-                  )
-                  .join("")}
-              />
-            ) : null,
+          {scene?.lines.map((lines, i) => {
+            if (!lines.length) return null;
+            const d = lines
+              .map(([a, b]) => "M" + px(a).join(" ") + "L" + px(b).join(" "))
+              .join("");
+            return (
+              <G key={i} stroke={colors[i]} strokeLinecap="round" fill="none">
+                <Path d={d} strokeWidth={12} strokeOpacity={0.09} />
+                <Path d={d} strokeWidth={7} strokeOpacity={0.18} />
+                <Path d={d} strokeWidth={3.2} />
+              </G>
+            );
+          })}
+          {direction && (
+            <Direction run={direction}>
+              {(point) => (
+                <Circle
+                  cx={px(point)[0]}
+                  cy={px(point)[1]}
+                  r={6}
+                  fill={c.bg}
+                  stroke={c.ink}
+                  strokeWidth={3}
+                />
+              )}
+            </Direction>
           )}
           {markers.map((m, i) => (
             <Circle
