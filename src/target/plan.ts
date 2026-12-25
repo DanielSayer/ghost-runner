@@ -1,6 +1,9 @@
+import { median } from "../engine/statistics";
 import { splitRanges } from "../engine/analysis";
-import { clock, Run, sample } from "../engine/race";
-import { plannedSections } from "../library/history";
+import { clock } from "../engine/clock";
+import { type Run } from "../engine/recording";
+import { sample } from "../engine/sampling";
+import { plannedSections } from "../library/splitTiming";
 
 export type Strategy = "even" | "course" | "negative" | "custom";
 export type Pattern = { weights: number[]; fixed: (number | null)[] };
@@ -14,11 +17,6 @@ export type Plan = {
   courseCount?: number;
 };
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-function median(xs: number[]) {
-  const sorted = [...xs].sort((a, b) => a - b);
-  const mid = Math.floor(xs.length / 2);
-  return (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
-}
 export function distances(runs: Run[]) {
   const gps = Math.round(median(runs.map((r) => r.distance)));
   const standard = [5000, 10000, 21098, 42195].find(

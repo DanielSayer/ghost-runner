@@ -1,12 +1,8 @@
-import { heartRate, type Run } from "../engine/race";
+import { median } from "../engine/statistics";
+import { heartRate, type Run } from "../engine/recording";
 import { paceOf } from "../summary/summary";
-import { recordedTiming, statistics } from "./history";
-
-function median(values: number[]) {
-  const ordered = [...values].sort((a, b) => a - b);
-  const i = Math.floor(ordered.length / 2);
-  return ordered.length % 2 ? ordered[i] : (ordered[i - 1] + ordered[i]) / 2;
-}
+import { statistics } from "./history";
+import { recordedTiming } from "./splitTiming";
 
 function change(earlier: number[], recent: number[]) {
   const before = Math.round(median(earlier));

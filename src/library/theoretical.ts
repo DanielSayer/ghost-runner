@@ -1,7 +1,9 @@
 import { identity } from "../engine/recording";
 import { mismatch } from "./catalog";
-import { recordedSplits } from "./history";
-import { Point, Run, compare, sample } from "../engine/race";
+import { recordedSplits } from "./splitTiming";
+import { type Point, type Run } from "../engine/recording";
+import { compare } from "../engine/alignment";
+import { sample } from "../engine/sampling";
 
 export const courseReference = (runs: Run[]) =>
   [...runs].sort(
