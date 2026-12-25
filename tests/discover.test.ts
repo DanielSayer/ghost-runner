@@ -1,7 +1,9 @@
 import { coverage, index } from "../src/segments/routeIndex";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track, compare, Fix, Run } from "../src/engine/race";
+import { track } from "../src/engine/recording";
+import { compare } from "../src/engine/alignment";
+import type { Fix, Run } from "../src/engine/recording";
 import { clipEffort } from "../src/engine/effort";
 import { duplicate, resolveSaved, scan } from "../src/segments/discover";
 import { definition, isLoop, Segment, windows } from "../src/segments/model";

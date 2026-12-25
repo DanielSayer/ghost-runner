@@ -2,7 +2,7 @@ import { useUnits } from "../ui/Appearance";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import { identity } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
 import { CourseComparisons } from "../summary/CourseResultPanel";

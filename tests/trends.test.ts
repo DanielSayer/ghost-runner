@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track, type Run } from "../src/engine/race";
+import { track } from "../src/engine/recording";
+import type { Run } from "../src/engine/recording";
 import {
   courseTrends,
   finishTrends,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
 import { Delete, X } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import {
   Action,
   Button,

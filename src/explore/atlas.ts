@@ -1,4 +1,4 @@
-import type { Run, Point } from "../engine/race";
+import type { Run, Point } from "../engine/recording";
 
 export type XY = [number, number];
 export type Box = [number, number, number, number];
@@ -10,7 +10,7 @@ export const geographic = ([x, y]: XY): XY => [
   x,
   (180 / Math.PI) * Math.atan(Math.sinh((y * Math.PI) / 180)),
 ];
-export const blank = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
+const blank = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
 function include(b: Box, x: number, y: number) {
   b[0] = Math.min(b[0], x);
   b[1] = Math.min(b[1], y);

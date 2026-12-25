@@ -1,5 +1,7 @@
+import { median } from "../engine/statistics";
 import type { Crossing } from "../engine/effort";
-import { heartRate, type Run } from "../engine/race";
+import { heartRate } from "../engine/recording";
+import type { Run } from "../engine/recording";
 import { duration } from "./model";
 
 // A rolling five-lap best can start on any lap. The six windows in a
@@ -12,12 +14,6 @@ export function sessionBests(efforts: Crossing[]) {
       winners.set(e.source, e);
   }
   return [...winners.values()];
-}
-
-function median(values: number[]) {
-  const ordered = [...values].sort((a, b) => a - b);
-  const i = Math.floor(ordered.length / 2);
-  return ordered.length % 2 ? ordered[i] : (ordered[i - 1] + ordered[i]) / 2;
 }
 
 // Whole seconds throughout, so every comparison agrees with the times shown.

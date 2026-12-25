@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import type { Span } from "../segments/editorSpan";
 
 export type SegmentMapProps = {

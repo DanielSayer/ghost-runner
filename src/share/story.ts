@@ -1,4 +1,6 @@
-import { compare, sample, type Run } from "../engine/race";
+import { compare } from "../engine/alignment";
+import { sample } from "../engine/sampling";
+import type { Run } from "../engine/recording";
 
 // The entire payload crossing into the renderer. No activity objects, GPS or labels.
 export function story(you: Run, ghost: Run) {

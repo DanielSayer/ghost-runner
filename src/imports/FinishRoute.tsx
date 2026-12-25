@@ -10,7 +10,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import mark from "../brand/mark.json";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { Terrain } from "../maps/Course";
 import { fit, outline } from "../maps/fit";
 import { useTheme } from "../ui/theme";

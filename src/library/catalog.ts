@@ -1,6 +1,10 @@
+import type { Picked } from "../imports/importFiles";
+import type { Outcome } from "../imports/results";
 import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
-import { type Run, compare, coverageMismatch } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { compare, coverageMismatch } from "../engine/alignment";
+export type { Outcome } from "../imports/results";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
@@ -48,13 +52,6 @@ export function suggestions(you: Run, runs: Run[]) {
 }
 
 export type Pair = [Run, Run];
-export type Picked = { name: string } & ({ run: Run } | { error: string });
-export type Outcome = {
-  name: string;
-  runId?: string;
-  status: "Imported" | "Already saved" | "Refreshed" | "Failed";
-  error?: string;
-};
 export function importComparison<T extends { runs: Run[] }>(
   groups: T[],
   outcomes: Outcome[],

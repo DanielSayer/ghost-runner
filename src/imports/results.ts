@@ -1,6 +1,12 @@
 import { identity } from "../engine/recording";
-import { type Outcome } from "../library/catalog";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
+
+export type Outcome = {
+  name: string;
+  runId?: string;
+  status: "Imported" | "Already saved" | "Refreshed" | "Failed";
+  error?: string;
+};
 
 type Course = { name: string; named?: boolean; runs: Run[] };
 export type ImportResult = {

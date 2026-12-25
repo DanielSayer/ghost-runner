@@ -21,7 +21,7 @@ import Svg, {
   Rect,
   Text as Label,
 } from "react-native-svg";
-import type { Point, Run } from "../engine/race";
+import type { Point, Run } from "../engine/recording";
 import { identity } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
 import { Terrain } from "../maps/Course";

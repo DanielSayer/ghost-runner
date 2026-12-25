@@ -5,7 +5,8 @@ import { View } from "react-native";
 import { Play, ChevronRight } from "lucide-react-native";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { RouteThumb } from "../maps/RouteThumb";
-import { Run, clock } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { clock } from "../engine/clock";
 import { duration } from "../engine/analysis";
 import { stretches } from "../summary/courseResult";
 

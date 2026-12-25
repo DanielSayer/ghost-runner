@@ -1,4 +1,6 @@
-import { clock, sample, type Point, type Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import { sample } from "../engine/sampling";
+import type { Point, Run } from "../engine/recording";
 
 export type Span = { from: number; to: number };
 export type Draft = { from: string; to: string };

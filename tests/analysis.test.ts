@@ -1,15 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  turningPoint,
-  splitClocks,
   analyse,
   sectionPoints,
   gainSections,
   signed,
   duration,
 } from "../src/engine/analysis";
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 const run = track(
   "test",
   [0, 1, 2, 2.5].map((km, i) => ({
@@ -46,32 +44,6 @@ test("display gaps across the minute boundary", () => {
   assert.equal(signed(-86), "−1:26");
   assert.equal(signed(59.8), "+1:00");
   assert.equal(signed(-0.2), "0s");
-});
-
-test("turning point explains a change of lead and handles a tie", () => {
-  const data = analyse(run, (d) =>
-    d <= 1000 ? d / 100 : 10 - (d - 1000) / 50,
-  );
-  assert.equal(
-    turningPoint(data),
-    "You lost 20s in kilometre 2, going from 10s ahead to 10s behind.",
-  );
-  assert.equal(
-    turningPoint(analyse(run, () => 0)),
-    "All splits were level to the nearest second.",
-  );
-});
-
-test("displayed split clocks balance fractional finish times", () => {
-  const fractional = track(
-    "test",
-    [0, 1000, 2000].map((m, i) => ({ lat: 0, lon: m / 111195, t: i * 300.4 })),
-  );
-  const data = analyse(fractional, (d) => d * 0.0002);
-  assert.deepEqual(data.splits.map(splitClocks), [
-    ["5:00", "5:01"],
-    ["5:01", "5:00"],
-  ]);
 });
 
 test("overlay sections interpolate edges and join adjacent gains only once", () => {

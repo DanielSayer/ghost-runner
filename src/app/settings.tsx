@@ -22,7 +22,7 @@ import {
   Check,
 } from "lucide-react-native";
 import { Action, Card, Segmented, Row, T, useTheme } from "../ui/theme";
-import { choices, type Preferences } from "../settings/preferences";
+import { choices, splitLabel, type Preferences } from "../settings/preferences";
 import { DataSettings } from "../settings/DataSettings";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
@@ -157,15 +157,12 @@ function Choice({ field, title }: { field: keyof Preferences; title: string }) {
   const options = (choices[field] as readonly (string | number)[]).map(
     (value) => ({
       value,
+      label: field === "split" ? splitLabel(Number(value), true) : undefined,
       text:
         field === "speed"
           ? value + "×"
           : field === "split"
-            ? value === 1609.344
-              ? "1 mi"
-              : value === 1000
-                ? "1 km"
-                : value + " m"
+            ? splitLabel(Number(value))
             : field === "pace"
               ? "/" + value
               : value === "overview"

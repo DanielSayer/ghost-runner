@@ -4,7 +4,10 @@ import { strFromU8 } from "fflate";
 import { ProviderError } from "./activityProvider";
 import { RecordingError } from "../engine/recording";
 import { fit, gpx } from "./decode";
-import type { Picked, Outcome } from "../library/catalog";
+import type { Run } from "../engine/recording";
+import type { Outcome } from "./results";
+
+export type Picked = { name: string } & ({ run: Run } | { error: string });
 
 const invalid =
   "Could not read this recording. Export the original FIT or a GPX with GPS points and timestamps, then try again.";

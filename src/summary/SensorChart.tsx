@@ -2,7 +2,8 @@ import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Path, Rect, Line } from "react-native-svg";
-import { clock, type Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 import { sensorTrace, type Sensor } from "./sensorTrace";
 import { Row, T, useTheme } from "../ui/theme";
 

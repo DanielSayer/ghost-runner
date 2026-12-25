@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Run } from "../src/engine/race";
+import type { Run } from "../src/engine/recording";
 import {
   familiarStretch,
   historyRows,

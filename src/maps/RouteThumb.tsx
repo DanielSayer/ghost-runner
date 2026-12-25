@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { useTheme } from "../ui/theme";
 import { fit, outline } from "./fit";
 

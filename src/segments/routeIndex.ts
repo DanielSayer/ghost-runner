@@ -1,13 +1,10 @@
-import { offset, Point, Run, sample } from "../engine/race";
+import { metres } from "../engine/geometry";
+import type { Point, Run } from "../engine/recording";
+import { sample } from "../engine/sampling";
 export const stride = 20;
 type Bounds = { south: number; north: number; west: number; east: number };
 // The closest approach of one pass along a recording.
 export type Pass = { d: number; error: number };
-
-export function separation(a: Point, b: Point) {
-  const { x, y } = offset(a, b);
-  return Math.hypot(x, y);
-}
 
 // Index coarse anchors once. The full-resolution matcher must still verify
 // both suggestions and saved segments, including their direction of travel.
@@ -53,7 +50,7 @@ function build(run: Run) {
     for (let i = x - 1; i <= x + 1; i++)
       for (let j = y - 1; j <= y + 1; j++)
         for (const a of cells.get(key(i, j)) ?? []) {
-          const error = separation(a, p);
+          const error = metres(a, p);
           if (error < 24) close.push({ d: a.d, error });
         }
     close.sort((a, b) => a.d - b.d);

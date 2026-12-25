@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { duration } from "../engine/analysis";
 import type { Crossing } from "../engine/effort";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import { count, date } from "../library/runLabel";
 import { Action, Card, Row, T, useTheme } from "../ui/theme";
 import {

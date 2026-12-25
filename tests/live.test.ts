@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { createLiveRace } from "../src/engine/live";
 import { readFileSync } from "node:fs";
 import { gpx } from "../src/imports/decode";
-import { compare, track } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { track } from "../src/engine/recording";
 
 const fix = (x: number, t: number, y = 0) => ({
   lon: x / 111195,

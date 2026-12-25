@@ -1,10 +1,5 @@
-import { sameRecording } from "../engine/recording";
-import {
-  sensorKeys,
-  watchFields,
-  type Run,
-  type Session,
-} from "../engine/race";
+import { sameRecording, sensorKeys, watchFields } from "../engine/recording";
+import type { Run, Session } from "../engine/recording";
 
 // Combine two decodes of one recording. Timing comes from the better source;
 // sensor data fills in from either so re-imports only ever add data.

@@ -1,5 +1,5 @@
 import { identity } from "../engine/recording";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { duplicate } from "./discover";
 import { discoveredName, segmentKey, type Result, type Segment } from "./model";
 

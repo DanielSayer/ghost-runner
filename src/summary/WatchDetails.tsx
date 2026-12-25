@@ -2,7 +2,8 @@ import { useUnits } from "../ui/Appearance";
 import { SensorChart } from "./SensorChart";
 import type { Sensor } from "./sensorTrace";
 import { View } from "react-native";
-import { clock, type Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 import { Card, Row, T, useTheme } from "../ui/theme";
 
 type Reading = [string, number | undefined, string?, number?];

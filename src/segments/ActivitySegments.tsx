@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useState } from "react";
-import { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { useSessionSegments } from "../library/session";
 import { Action, Row, T, useTheme } from "../ui/theme";
 import { segmentKey } from "./model";

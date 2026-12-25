@@ -91,9 +91,6 @@ export function granular(
     worst,
   };
 }
-export function rangeLabel(s: Pick<Split, "from" | "to">) {
-  return `${(s.from / 1000).toFixed(3)}–${(s.to / 1000).toFixed(3)} km`;
-}
 export function changeLabel(gain: number) {
   return Math.abs(gain) < 0.05
     ? "Level"

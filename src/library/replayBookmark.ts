@@ -1,6 +1,7 @@
 import { identity } from "../engine/recording";
 import { Pair, courses, mismatch } from "./catalog";
-import { Run, compare } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { compare } from "../engine/alignment";
 import { clipEffort, validCrossing } from "../engine/effort";
 import { targetGhost, validRecipe } from "../target/plan";
 import { theoreticalBest } from "./theoretical";

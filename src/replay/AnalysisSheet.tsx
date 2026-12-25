@@ -1,3 +1,4 @@
+import { mile, splitLabel } from "../settings/preferences";
 import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import {
@@ -203,20 +204,10 @@ export function AnalysisSheet({
                         track={c.bg}
                         value={length}
                         change={setLength}
-                        options={[...splitLengths, 1609.344].map((n) => ({
+                        options={[...splitLengths, mile].map((n) => ({
                           value: n,
-                          text:
-                            n === 1609.344
-                              ? "1 mi"
-                              : n === 1000
-                                ? "1 km"
-                                : n + " m",
-                          label:
-                            n === 1609.344
-                              ? "1 mile splits"
-                              : n === 1000
-                                ? "1 kilometre splits"
-                                : n + " metre splits",
+                          text: splitLabel(n),
+                          label: splitLabel(n, true),
                         }))}
                       />
                     </View>

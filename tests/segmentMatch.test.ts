@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track, type Fix, type Run } from "../src/engine/race";
+import { track } from "../src/engine/recording";
+import type { Fix, Run } from "../src/engine/recording";
 import { findEfforts, type Match } from "../src/engine/segmentMatch";
 
 type XY = [number, number];
@@ -581,7 +582,10 @@ test("long recordings stay quick", () => {
 });
 
 test("a legacy marked span uses the activity's session-relative clock", () => {
-  const legacy = record([[0, 0], [400, 0]]);
+  const legacy = record([
+    [0, 0],
+    [400, 0],
+  ]);
   const shift = 8;
   const activity = {
     ...legacy,

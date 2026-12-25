@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Fix, Run } from "../engine/race";
+import type { Fix, Run } from "../engine/recording";
 
 export type Runners = {
   clock: {

@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { fit } from "../src/imports/decode";
-import { compare, sample, clock } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { sample } from "../src/engine/sampling";
+import { clock } from "../src/engine/clock";
 import { analyse } from "../src/engine/analysis";
 
 const T0 = 1_700_000_000;

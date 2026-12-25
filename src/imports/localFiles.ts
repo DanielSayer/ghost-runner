@@ -3,7 +3,7 @@ import { File } from "expo-file-system";
 import { Platform } from "react-native";
 import { readSources } from "./importFiles";
 import type { Source } from "./sources";
-import type { Picked } from "../library/catalog";
+import type { Picked } from "./importFiles";
 
 export async function pick(
   progress?: (message: string) => void,

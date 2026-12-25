@@ -1,4 +1,6 @@
-import { projectNear, Run, sample } from "../engine/race";
+import { metres, projectNear } from "../engine/geometry";
+import type { Run } from "../engine/recording";
+import { sample } from "../engine/sampling";
 import { Crossing } from "../engine/effort";
 import { findEfforts } from "../engine/segmentMatch";
 import { identity } from "../engine/recording";
@@ -11,7 +13,7 @@ import {
   Segment,
 } from "./model";
 
-import { coverage, index, Index, Pass, separation, stride } from "./routeIndex";
+import { coverage, index, Index, Pass, stride } from "./routeIndex";
 const minLoop = 140;
 const minPath = 400;
 // Matching every activity is the expensive part. Rank shared paths first and
@@ -135,7 +137,7 @@ function* circuit(
         [3, 6].every((ahead) => {
           const x = onward(p.d, ahead),
             y = onward(a.d, ahead);
-          return x && y && separation(x, y) < 60;
+          return x && y && metres(x, y) < 60;
         }),
     );
     let lap: Lap | undefined;

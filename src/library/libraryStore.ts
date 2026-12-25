@@ -1,10 +1,6 @@
-import {
-  batch,
-  editRun,
-  type Outcome,
-  type Picked,
-  type RunEdit,
-} from "./catalog";
+import type { Picked } from "../imports/importFiles";
+import type { Outcome } from "../imports/results";
+import { batch, editRun, type RunEdit } from "./catalog";
 import { reconcile } from "./history";
 import type { libraryStorage } from "./storage";
 

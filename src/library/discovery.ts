@@ -1,5 +1,5 @@
 import { type Result, duration as effortTime } from "../segments/model";
-import { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { date } from "./runLabel";
 
 export function localDay(run: Run) {

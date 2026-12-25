@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/imports/decode";
 import { mergeRuns } from "../src/library/mergeRuns";
-import { compare, track, sample } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { track } from "../src/engine/recording";
+import { sample } from "../src/engine/sampling";
 const [a, b] = ["a", "b"].map((id) =>
   gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
 );

@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compare, track, sample } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { track } from "../src/engine/recording";
+import { sample } from "../src/engine/sampling";
 import { granular } from "../src/engine/stretch";
-import { plannedSections } from "../src/library/history";
+import { plannedSections } from "../src/library/splitTiming";
 import { decodeRuns } from "../src/library/decodeRuns";
 import { bookmark, restore } from "../src/library/replayBookmark";
 import {

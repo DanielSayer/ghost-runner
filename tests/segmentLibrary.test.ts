@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 import {
   decodeSegments,
   definition,

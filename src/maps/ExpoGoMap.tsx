@@ -17,7 +17,7 @@ import MapView, {
   MapStyleElement,
 } from "react-native-maps";
 
-import { Run, Fix } from "../engine/race";
+import type { Run, Fix } from "../engine/recording";
 import { T, useTheme } from "../ui/theme";
 import type { GeographicProps } from "./Geographic.native";
 import { coordinate, frame, pins } from "./camera";

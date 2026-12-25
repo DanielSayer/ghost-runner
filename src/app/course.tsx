@@ -15,7 +15,8 @@ import {
   useSessionNavigation,
 } from "../library/session";
 import { statistics } from "../library/history";
-import { clock, Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 
 import { useAppearance } from "../ui/Appearance";
 import { suggestions } from "../library/catalog";

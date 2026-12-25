@@ -14,7 +14,7 @@ import {
   useTheme,
 } from "../../ui/theme";
 import { RouteThumb } from "../../maps/RouteThumb";
-import { clock } from "../../engine/race";
+import { clock } from "../../engine/clock";
 import { count, date } from "../../library/runLabel";
 import {
   useLibrary,

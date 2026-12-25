@@ -6,7 +6,7 @@ import { sample } from "../engine/sampling";
 import { plannedSections } from "../library/splitTiming";
 
 export type Strategy = "even" | "course" | "negative" | "custom";
-export type Pattern = { weights: number[]; fixed: (number | null)[] };
+type Pattern = { weights: number[]; fixed: (number | null)[] };
 export type Plan = {
   distance: number;
   goal: number;

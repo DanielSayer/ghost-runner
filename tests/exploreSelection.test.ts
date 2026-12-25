@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 import { selectStretch, type Selection } from "../src/explore/selection";
 
 test("stretch selection clears pass choices and requires a later finish", () => {

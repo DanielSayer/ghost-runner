@@ -2,7 +2,7 @@ import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import { duration } from "../engine/analysis";
 import { count } from "../library/runLabel";
 import { Row, T, useTheme } from "../ui/theme";

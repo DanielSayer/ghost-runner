@@ -1,4 +1,4 @@
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { minimumSpan } from "../segments/editorSpan";
 import type { Hit } from "./atlas";
 

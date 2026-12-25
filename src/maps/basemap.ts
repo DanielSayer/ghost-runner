@@ -1,4 +1,4 @@
-import type { Fix } from "../engine/race";
+import type { Fix } from "../engine/recording";
 import { frame } from "./camera";
 
 export function mapStyleUrl(dark: boolean) {

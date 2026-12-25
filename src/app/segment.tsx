@@ -14,7 +14,7 @@ import {
 } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import {
-  metres,
+  formatSegmentDistance,
   segmentKey,
   Route,
   windows,
@@ -127,7 +127,7 @@ export default function SegmentDetail() {
   const subtitle = [
     u.unit === "mi"
       ? u.distance(route.to - route.from)
-      : metres(route.to - route.from),
+      : formatSegmentDistance(route.to - route.from),
     count(efforts.length, "effort"),
     count(new Set(efforts.map((e) => e.source)).size, "run"),
   ].join(" · ");
@@ -176,7 +176,7 @@ function Comparison({
   focus,
 }: {
   result: Result;
-  focus?: import("../engine/race").Run;
+  focus?: import("../engine/recording").Run;
 }) {
   const [tab, change] = useState("efforts");
   const [count, setCount] = useState(1);

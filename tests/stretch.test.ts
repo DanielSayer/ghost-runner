@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track, compare } from "../src/engine/race";
+import { track } from "../src/engine/recording";
+import { compare } from "../src/engine/alignment";
 import {
   granular,
   stretch,

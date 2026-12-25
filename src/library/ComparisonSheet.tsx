@@ -11,7 +11,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play, X } from "lucide-react-native";
-import { Run, clock } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { clock } from "../engine/clock";
 import { mismatch, suggestions } from "./catalog";
 import { Action, IconButton, Row, T, useTheme } from "../ui/theme";
 import { Mark } from "../brand/Logo";

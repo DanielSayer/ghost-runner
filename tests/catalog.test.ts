@@ -3,13 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mergeRuns } from "../src/library/mergeRuns";
-import { compare, track, type Fix, type Run } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { track } from "../src/engine/recording";
+import type { Fix, Run } from "../src/engine/recording";
 import { identity } from "../src/engine/recording";
-import {
-  courses,
-  suggestions,
-  editRun,
-} from "../src/library/catalog";
+import { courses, suggestions, editRun } from "../src/library/catalog";
 import { bookmark, restore } from "../src/library/replayBookmark";
 
 type XY = [number, number];

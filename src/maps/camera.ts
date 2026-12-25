@@ -1,4 +1,6 @@
-import { Fix, Run, sample, offset } from "../engine/race";
+import type { Fix, Run } from "../engine/recording";
+import { sample } from "../engine/sampling";
+import { metres } from "../engine/geometry";
 export const coordinate = (p: Fix) => ({ latitude: p.lat, longitude: p.lon });
 
 // Convert viewport padding in logical pixels to a geographic span.
@@ -32,9 +34,8 @@ export function frame(points: Fix[], width: number, height: number) {
 export function pins(run: Run, scale = 1000) {
   const start = run.points[0],
     finish = run.points[run.points.length - 1];
-  const { x, y } = offset(start, finish);
   const marks =
-    Math.hypot(x, y) < 50
+    metres(start, finish) < 50
       ? [{ point: start, label: "Start / finish" }]
       : [
           { point: start, label: "Start" },

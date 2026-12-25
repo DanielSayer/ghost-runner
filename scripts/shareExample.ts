@@ -1,4 +1,4 @@
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 
 // Same five-kilometre straight, different pacing.
 export function synthetic(gap: (fraction: number) => number) {

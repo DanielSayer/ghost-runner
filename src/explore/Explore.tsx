@@ -41,7 +41,7 @@ import { definition } from "../segments/model";
 import { resolveSaved } from "../segments/discover";
 import { minimumSpan } from "../segments/editorSpan";
 import { selectStretch, type Selection } from "./selection";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 
 export default function Explore() {
   const { runs, busy } = useLibrary();

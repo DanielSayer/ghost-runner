@@ -9,7 +9,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Action, T, useTheme } from "../ui/theme";
 import { ScreenHeader } from "../ui/ScreenHeader";
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 import { story } from "./story";
 
 export function Film({

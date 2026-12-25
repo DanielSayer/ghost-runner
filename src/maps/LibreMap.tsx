@@ -9,7 +9,7 @@ import {
   Map,
   Marker,
 } from "@maplibre/maplibre-react-native";
-import type { Fix } from "../engine/race";
+import type { Fix } from "../engine/recording";
 import { T, useTheme } from "../ui/theme";
 import { pins } from "./camera";
 import { cameraView, lngLat, mapStyleUrl } from "./basemap";

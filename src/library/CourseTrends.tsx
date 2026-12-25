@@ -10,7 +10,8 @@ import {
   Activity,
 } from "lucide-react-native";
 import { duration } from "../engine/analysis";
-import { clock, type Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 import { Action, Card, Row, T, useTheme } from "../ui/theme";
 import { count, date } from "./runLabel";
 import {

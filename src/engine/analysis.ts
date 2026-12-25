@@ -55,13 +55,6 @@ export function analyse(run: Run, gap: (d: number) => number) {
 }
 export type Analysis = ReturnType<typeof analyse>;
 export type Split = Analysis["splits"][number];
-// Round cumulative boundaries so displayed rows add up to each watch finish.
-export function splitClocks(s: Split) {
-  return [
-    clock(Math.round(s.end) - Math.round(s.start)),
-    clock(Math.round(s.end + s.after) - Math.round(s.start + s.before)),
-  ];
-}
 export function sectionPoints(run: Run, split: Pick<Split, "from" | "to">) {
   // Skip all fixes at the start, including stationary samples.
   const { points } = run;
@@ -89,31 +82,4 @@ export function gainSections(run: Run, splits: Split[]) {
     else merged.push({ points, gain: sign });
   }
   return merged;
-}
-
-export function turningPoint(data: Analysis) {
-  const { best, worst } = data;
-  const split =
-    best && worst ? (best.gain >= -worst.gain ? best : worst) : (best ?? worst);
-  if (!split) return "All splits were level to the nearest second.";
-  const describe = (seconds: number) =>
-    Math.round(seconds) === 0
-      ? "level"
-      : duration(seconds) + (seconds > 0 ? " ahead" : " behind");
-  const where =
-    Math.round(split.to - split.from) !== 1000
-      ? "the final " + Math.round(split.to - split.from) + " m"
-      : "kilometre " + (split.index + 1);
-  return (
-    "You " +
-    (split.gain > 0 ? "gained " : "lost ") +
-    duration(split.gain) +
-    " in " +
-    where +
-    ", going from " +
-    describe(split.before) +
-    " to " +
-    describe(split.after) +
-    "."
-  );
 }

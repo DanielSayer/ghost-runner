@@ -1,4 +1,4 @@
-import type { Run } from "../engine/race";
+import type { Run } from "../engine/recording";
 
 export const date = (run: Run) =>
   new Date(run.start * 1000).toLocaleDateString("en-AU", {

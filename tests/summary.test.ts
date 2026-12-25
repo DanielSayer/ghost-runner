@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Run } from "../src/engine/race";
+import type { Run } from "../src/engine/recording";
 import { summarise } from "../src/summary/summary";
 
 type P = { t: number; d: number; hr?: number };

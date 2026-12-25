@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useWork } from "../work/useWork";
-import { Run } from "../engine/race";
-import { recordedSplits } from "./history";
+import type { Run } from "../engine/recording";
+import { recordedSplits } from "./splitTiming";
 import { courseReference } from "./theoretical";
 
 // Yield between attempts so opening a sheet or scrolling history stays responsive.

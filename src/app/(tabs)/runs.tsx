@@ -11,7 +11,7 @@ import {
 } from "lucide-react-native";
 import { SettingsButton } from "../../ui/ScreenHeader";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
-import { Run } from "../../engine/race";
+import type { Run } from "../../engine/recording";
 import { Activities } from "../../library/Activities";
 import { useLibrary, useSessionNavigation } from "../../library/session";
 import {

@@ -6,9 +6,10 @@ import Svg, { Circle, Polyline } from "react-native-svg";
 import { Button, Row, T, useTheme } from "../ui/theme";
 import { slice } from "./editorSpan";
 import { fit, outline } from "../maps/fit";
-import { Result, Route, best, duration, metres } from "./model";
+import { Result, Route, best, duration, formatSegmentDistance } from "./model";
 import { count } from "../library/runLabel";
-import { clock, Run } from "../engine/race";
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 import { useSessionSegments } from "../library/session";
 
 function Shape({ route }: { route: Route }) {
@@ -49,11 +50,13 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
   const record =
     fastest && pb && Math.round(duration(fastest)) === Math.round(duration(pb));
   const info = [
-    !route.name.startsWith(metres(route.to - route.from) + " ") &&
+    !route.name.startsWith(
+      formatSegmentDistance(route.to - route.from) + " ",
+    ) &&
       !route.name.startsWith(u.distance(route.to - route.from) + " ") &&
       (u.unit === "mi"
         ? u.distance(route.to - route.from)
-        : metres(route.to - route.from)),
+        : formatSegmentDistance(route.to - route.from)),
     count(local.length, "effort"),
     !run && count(new Set(local.map((e) => e.source)).size, "run"),
   ]

@@ -12,7 +12,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ScrollView, type TextStyle, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { identity } from "../engine/recording";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import { date, runLabel } from "../library/runLabel";
 import { useLibrary } from "../library/session";
 import { summarise, Split } from "../summary/summary";

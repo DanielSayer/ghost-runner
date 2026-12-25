@@ -8,7 +8,7 @@ import Svg, {
   Text as Label,
   Polyline,
 } from "react-native-svg";
-import type { Fix } from "../engine/race";
+import type { Fix } from "../engine/recording";
 import { fit, outline } from "./fit";
 import type { MapProps } from "./mapProps";
 import { useTheme } from "../ui/theme";

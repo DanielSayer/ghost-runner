@@ -1,4 +1,6 @@
-import { Run, offset, sample } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { metres } from "../engine/geometry";
+import { sample } from "../engine/sampling";
 import { Crossing } from "../engine/effort";
 import { identity } from "../engine/recording";
 import { date } from "../library/runLabel";
@@ -53,7 +55,7 @@ export function decodeSegments(raw: string | null): Segment[] {
     name,
   }));
 }
-export function metres(d: number) {
+export function formatSegmentDistance(d: number) {
   return d < 999.5 ? Math.round(d) + " m" : (d / 1000).toFixed(2) + " km";
 }
 export function discoveredName(
@@ -63,15 +65,17 @@ export function discoveredName(
   scale = 1000,
 ) {
   const distance =
-    unit === "km" ? metres(length) : (length / scale).toFixed(2) + " mi";
+    unit === "km"
+      ? formatSegmentDistance(length)
+      : (length / scale).toFixed(2) + " mi";
   return distance + " " + kind;
 }
 export function isLoop(s: Route) {
-  const { x, y } = offset(
+  const distance = metres(
     sample(s.source, "d", s.from),
     sample(s.source, "d", s.to),
   );
-  return Math.hypot(x, y) <= Math.min(22, (s.to - s.from) * 0.1);
+  return distance <= Math.min(22, (s.to - s.from) * 0.1);
 }
 export type Choice = Crossing & { number: number; count: number };
 export function duration(c: Crossing) {
@@ -93,10 +97,7 @@ function connection(a: Crossing, b: Crossing) {
     return { uncertain: false };
   if (b.start <= a.end || b.start > a.source.duration) return;
   const gate = sample(a.source, "t", a.end);
-  const near = (p: typeof gate) => {
-    const { x, y } = offset(gate, p);
-    return Math.hypot(x, y) <= 20;
-  };
+  const near = (p: typeof gate) => metres(gate, p) <= 20;
   if (!near(sample(b.source, "t", b.start))) return;
   let previous = a.end,
     uncertain = false;

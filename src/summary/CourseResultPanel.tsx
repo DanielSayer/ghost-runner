@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Run, clock } from "../engine/race";
+import type { Run } from "../engine/recording";
+import { clock } from "../engine/clock";
 import { duration } from "../engine/analysis";
 import { useLibrary, useSessionNavigation } from "../library/session";
 import { Action, Card, Row, T, useTheme } from "../ui/theme";

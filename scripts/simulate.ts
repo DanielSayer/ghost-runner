@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fit, gpx } from "../src/imports/decode";
-import { compare, sample, type Run } from "../src/engine/race";
+import { compare } from "../src/engine/alignment";
+import { sample } from "../src/engine/sampling";
+import type { Run } from "../src/engine/recording";
 import { createLiveRace } from "../src/engine/live";
 
 function load(path: string) {

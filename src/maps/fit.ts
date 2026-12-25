@@ -1,4 +1,5 @@
-import { offset, type Fix } from "../engine/race";
+import { offset } from "../engine/geometry";
+import type { Fix } from "../engine/recording";
 
 /** Project fixes into a box, centred and to scale. */
 export function fit(
