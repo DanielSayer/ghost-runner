@@ -10,11 +10,23 @@
 - `maps/` renders tracks on native and web. Both implementations share `mapProps.ts` and can observe the playback clock without controlling it.
 - `ui/` holds shared visual primitives and the theme.
 
+## Recording and storage boundaries
+
+- Use `engine/recording.ts` for recording identity. Bookmarks and segment references use the stable fingerprint. Import deduplication checks every timed coordinate before merging sensor data. Both operations use absolute fix times so a legacy recording can gain a session clock without losing its references.
+- `library/storage.ts` returns runs, records and resolved groups together. The session formats the groups for display. Changing units should never repeat course matching.
+- `settings/banks.ts` serialises writes. When both runs and course membership change, it stages and verifies the new library in the inactive bank before switching the pointer. Other settings carry over. Restore alone keeps writes locked until stale screens unmount. A rename or deletion that leaves course records unchanged can write just the runs key.
+- Staging needs temporary room for another copy of the recordings. The largest remaining scaling cost is loading and rewriting one JSON array of all GPS samples. Measure peak memory, cold launch and import latency on a phone before moving to per-recording storage. Keep the atomic update and portable backup format independent of the storage engine.
+
+## Route processing
+
+- `segments/routeIndex.ts` owns coarse samples and spatial lookups. Coverage rejects disjoint bounds in the receiving grid with the same one-cell allowance as a point lookup. Discovery still considers pairs of courses, and the full matcher verifies candidates. Dense local histories can still be expensive.
+- Replay requests gains and losses only when the layer is visible. `engine/analysis.ts` seeks to each split, includes its interior fixes and interpolates endpoints. The map receives drawable sections without needing to know how split boundaries work.
+
 ## Keep the first version local
 
 One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at Home in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
-- src/imports/localFiles.ts adapts the document picker and shared files to the same source interface as provider downloads. src/library/storage.ts owns the versioned AsyncStorage keys. This first pass serialises the library together. Move to indexed storage with per-activity track data before supporting large libraries. GPS data is sensitive and the store is not separately encrypted.
+- src/imports/localFiles.ts adapts the document picker and shared files to the same source interface as provider downloads. src/settings/banks.ts manages the versioned AsyncStorage banks. GPS data is sensitive and the store is not separately encrypted.
 - src/imports/decode.ts retains single-session FIT start, elapsed seconds, timer seconds and device metres separately from the timed GPS bounds. A session clock must encompass every fix. Otherwise replay uses the first and last fixes, as for GPX and multi-session files. Elapsed includes pauses. Stationary samples hold position. Between observations the engine interpolates, so the exact location of a pause without fixes is unknown. The first and last positions hold across missing session edges.
 - src/engine/race.ts uses GPS metres throughout alignment. It checks both directions within a progress window to distinguish repeated laps and returns. Reject endpoints over 35 m apart, distance differences over 10% of the longer route, and projection misses over 35 m covering at least 5% or over 100 consecutive metres. Gaps over 10 seconds are flagged. An unobserved session edge over 30 seconds or a step over 250 m prevents comparison. These are heuristics. Nearby parallel paths and short detours can still look alike.
 - Earlier library entries remain readable. Re-import compares every timed coordinate before upgrading an entry in place, keeping its saved name. A changed trace becomes a separate entry. No original files are stored.
