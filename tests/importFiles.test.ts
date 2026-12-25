@@ -63,7 +63,19 @@ test("phone picker and ZIP share parsing retain partial successes and skip dupli
     importSummary(result.outcomes),
     "2 imported · 1 already saved · 2 failed",
   );
-  assert.ok(messages.some((m) => /Reading 4 of 4/.test(m)));
+  assert.deepEqual(messages, [
+    "Reading history.zip",
+    "Reading 1 of 4 in history.zip",
+    "Reading 2 of 4 in history.zip",
+    "Reading 3 of 4 in history.zip",
+    "Reading 4 of 4 in history.zip",
+    "Reading later.GPX",
+  ]);
+  assert.deepEqual(files[2], {
+    name: "history.zip / bad.fit",
+    error:
+      "Invalid or incomplete FIT file. Export the original activity again.",
+  });
 });
 
 test("import pages distinguish refreshed recordings from new runs across courses", async () => {
