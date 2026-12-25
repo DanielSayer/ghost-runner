@@ -7,6 +7,8 @@ import {
   span,
   splitDates,
   periodAtlas,
+  progress,
+  timelineAtlas,
   overlap,
   recentDays,
 } from "../src/explore/periods";
@@ -37,11 +39,11 @@ test("calendar ranges include the whole last local day and handle year boundarie
   const r = run(2025, 31);
   const all = drain(indexRuns([r, run(2026, 1)]));
   const single = span(localDay(r), localDay(r));
-  const chosen = periodAtlas(all, { first: single }, false);
+  const chosen = periodAtlas(all, { first: single });
   assert.deepEqual([...chosen.tracks.keys()], [r]);
   assert.ok(overlap(single, year(2025)));
   assert.ok(!overlap(single, year(2026)));
-  assert.equal(periodAtlas(all, { first: year(2024) }, false).tracks.size, 0);
+  assert.equal(periodAtlas(all, { first: year(2024) }).tracks.size, 0);
   assert.equal(
     recentDays(2, new Date(2026, 0, 1)).from,
     new Date(2025, 11, 31).getTime(),
@@ -54,7 +56,8 @@ test("calendar ranges include the whole last local day and handle year boundarie
 test("scrubbing back and forth reuses edges and applies both heat scales in date order", () => {
   const runs = Array.from({ length: 15 }, (_, i) => run(2025, i + 1));
   const all = drain(indexRuns([...runs].reverse()));
-  const timeline = periodAtlas(all, undefined, true);
+  const timeline = timelineAtlas(all);
+  assert.equal(timelineAtlas(all), timeline);
   assert.deepEqual([...timeline.tracks.keys()], runs);
   const scene = drain(paint(timeline, box, 0.00002));
   for (const [through, unique, passes] of [
@@ -84,11 +87,7 @@ test("same-grid comparisons distinguish both exclusive paths and shared paths in
       run(2023, 1, 0.003),
     ]),
   );
-  const view = periodAtlas(
-    atlas,
-    { first: year(2025), second: year(2024) },
-    false,
-  );
+  const view = periodAtlas(atlas, { first: year(2025), second: year(2024) });
   const scene = drain(paint(view, box, 0.00002));
   assert.equal(scene.visible.size, 4);
   for (const [i, y] of [0.002, 0.001, 0].entries()) {
@@ -103,4 +102,29 @@ test("fitting a route leaves space for the controls and key", () => {
   const [, bottom, , top] = extent(v, size);
   assert.ok((top - 1) / v.scale >= 56);
   assert.ok(-bottom / v.scale >= 120);
+});
+
+test("timeline includes offscreen recordings in the date sequence without drawing them", () => {
+  const all = drain(indexRuns([run(2025, 2), run(2025, 1, 10)]));
+  const scene = drain(paint(timelineAtlas(all), box, 0.00002));
+  assert.equal(historyLines(scene, 1, false).flat().length, 0);
+  assert.ok(historyLines(scene, 2, false).flat().length);
+});
+test("custom comparison defaults split a single year without overlap", () => {
+  const days = [1, 2, 3, 4, 5].map((d) => localDay(run(2026, d)));
+  const { first, second } = splitDates(days);
+  assert.ok(second);
+  assert.ok(!overlap(first, second));
+  assert.equal(first.from, days[0]);
+  assert.equal(second.to, days.at(-1));
+});
+
+test("playback uses elapsed time, catches up after slow frames and stops at the final run", () => {
+  assert.equal(progress(600, 1, 0), 1);
+  assert.equal(progress(600, 1, 7500), 300);
+  assert.equal(progress(600, 1, 15000), 600);
+  assert.equal(progress(600, 200, 30000), 600);
+  assert.equal(progress(4, 2, 890), 2);
+  assert.equal(progress(4, 2, 900), 3);
+  assert.equal(progress(1, 1, 900), 1);
 });

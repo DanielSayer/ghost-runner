@@ -6,42 +6,49 @@ import { Button, Row, T, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
 import { date, count } from "../library/runLabel";
 import type { Atlas } from "./atlas";
-import type { Dates } from "./periods";
+import { progress, type Dates } from "./periods";
 
 export function useTimeline(atlas: Atlas, enabled: boolean) {
   const total = atlas.tracks.size;
-  const [cursor, set] = useState({ atlas, through: total, play: false });
-  const { through, play } = cursor;
-  if (cursor.atlas !== atlas) set({ atlas, through: total, play: false });
-  else if (play && !enabled) set({ ...cursor, play: false });
+  const [cursor, set] = useState<{
+    atlas: Atlas;
+    through: number;
+    from?: number;
+  }>({ atlas, through: total });
+  const { through, from } = cursor;
+  if (cursor.atlas !== atlas) set({ atlas, through: total });
+  else if (from !== undefined && !enabled) set({ atlas, through });
   useEffect(() => {
-    if (!play || !enabled) return;
+    if (from === undefined || !enabled) return;
+    const start = performance.now();
     const change = AppState.addEventListener("change", (state) => {
-      if (state !== "active") set((c) => ({ ...c, play: false }));
+      if (state !== "active") set((c) => ({ ...c, from: undefined }));
     });
-    // Skip evenly across very large histories, with a bounded update rate.
-    const timer = setTimeout(
-      () =>
-        set((c) => {
-          const next = Math.min(total, c.through + Math.ceil(total / 96));
-          return c.play ? { ...c, through: next, play: next < total } : c;
-        }),
-      Math.max(160, Math.min(900, 15000 / total)),
-    );
+    const timer = setInterval(() => {
+      const next = progress(total, from, performance.now() - start);
+      set((c) =>
+        c.from !== from || c.through === next
+          ? c
+          : { atlas, through: next, from: next === total ? undefined : from },
+      );
+    }, 160);
     return () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       change.remove();
     };
-  }, [total, through, play, enabled]);
+  }, [atlas, total, from, enabled]);
   return {
     through,
-    play,
+    play: from !== undefined,
     toggle: () => {
-      set({ atlas, through: through >= total ? 1 : through, play: !play });
+      const position = through >= total ? 1 : through;
+      set({
+        atlas,
+        through: position,
+        from: from === undefined ? position : undefined,
+      });
     },
-    scrub: (n: number) => {
-      set({ atlas, through: Math.round(n), play: false });
-    },
+    scrub: (n: number) => set({ atlas, through: Math.round(n) }),
   };
 }
 

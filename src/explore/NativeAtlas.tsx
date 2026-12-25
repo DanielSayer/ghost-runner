@@ -5,13 +5,14 @@ import {
   GeoJSONSource,
   Layer,
   type CameraRef,
+  type LineLayerSpecification,
   Marker,
 } from "@maplibre/maplibre-react-native";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 import { useTheme } from "../ui/theme";
 import { mapStyleUrl } from "../maps/basemap";
-import { geographic, project, type XY } from "./atlas";
+import { geographic, project, type Scene, type XY } from "./atlas";
 import type { Props, Viewport } from "./view";
 function camera(v: Viewport) {
   return {
@@ -19,21 +20,10 @@ function camera(v: Viewport) {
     zoom: Math.log2(360 / (512 * v.scale)),
   };
 }
-const Paths = memo(function Paths({
-  lines,
-  color,
-}: {
-  lines: XY[][];
-  color: string;
-}) {
-  const data = useMemo(
-    () => ({
-      type: "MultiLineString" as const,
-      coordinates: lines.map((line) => line.map(geographic)),
-    }),
-    [lines],
-  );
-  return lines.length ? (
+
+type Colour = NonNullable<LineLayerSpecification["paint"]>["line-color"];
+function Trail({ data, color }: { data: string; color: Colour }) {
+  return (
     <GeoJSONSource data={data}>
       <Layer
         type="line"
@@ -51,11 +41,79 @@ const Paths = memo(function Paths({
         layout={{ "line-cap": "round" }}
       />
     </GeoJSONSource>
-  ) : null;
+  );
+}
+const Paths = memo(function Paths({
+  lines,
+  color,
+}: {
+  lines: XY[][];
+  color: string;
+}) {
+  const data = useMemo(
+    () =>
+      JSON.stringify({
+        type: "MultiLineString",
+        coordinates: lines.map((line) => line.map(geographic)),
+      }),
+    [lines],
+  );
+  return lines.length ? <Trail data={data} color={color} /> : null;
 });
+
+// Serialize once per buffered layer. Playback updates the two paint
+// expressions without replacing thousands of coordinates on each tick.
+function HistoryPaths({
+  history,
+  through,
+  passes,
+  colors,
+}: {
+  history: NonNullable<Scene["history"]>;
+  through: number;
+  passes: boolean;
+  colors: string[];
+}) {
+  const data = useMemo(
+    () =>
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: history.map(({ line, at }) => ({
+          type: "Feature",
+          properties: {
+            start: at.runs[0],
+            r2: at.runs[1],
+            r5: at.runs[2],
+            r10: at.runs[3],
+            p2: at.passes[1],
+            p5: at.passes[2],
+            p10: at.passes[3],
+          },
+          geometry: { type: "LineString", coordinates: line.map(geographic) },
+        })),
+      }),
+    [history],
+  );
+  const k = passes ? "p" : "r";
+  const color: Colour = [
+    "case",
+    [">", ["get", "start"], through],
+    "rgba(0,0,0,0)",
+    ["<=", ["coalesce", ["get", k + "10"], 1e9], through],
+    colors[3],
+    ["<=", ["coalesce", ["get", k + "5"], 1e9], through],
+    colors[2],
+    ["<=", ["coalesce", ["get", k + "2"], 1e9], through],
+    colors[1],
+    colors[0],
+  ];
+  return <Trail data={data} color={color} />;
+}
 export default function NativeAtlas({
   view,
   scene,
+  through,
+  passes,
   colors,
   markers,
   direction,
@@ -119,9 +177,18 @@ export default function NativeAtlas({
       }}
     >
       <Camera ref={ref} initialViewState={camera(view)} />
-      {scene?.lines.map((lines, i) => (
-        <Paths key={i} lines={lines} color={colors[i]} />
-      ))}
+      {scene?.history && through !== undefined ? (
+        <HistoryPaths
+          history={scene.history}
+          through={through}
+          passes={passes}
+          colors={colors}
+        />
+      ) : (
+        (passes ? scene?.passLines : scene?.lines)?.map((lines, i) => (
+          <Paths key={i} lines={lines} color={colors[i]} />
+        ))
+      )}
       {direction && (
         <Direction run={direction}>
           {(point) => (

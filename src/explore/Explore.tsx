@@ -1,6 +1,6 @@
 import { DatePicker } from "./DatePicker";
 import { Timeline, Comparison, useTimeline } from "./Timeline";
-import { periodAtlas, type Dates } from "./periods";
+import { periodAtlas, timelineAtlas, type Dates } from "./periods";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { View, FlatList, Platform, ScrollView } from "react-native";
@@ -37,7 +37,6 @@ import {
 import { date, runLabel, count } from "../library/runLabel";
 import { identity } from "../engine/recording";
 import {
-  historyLines,
   indexRuns,
   hits,
   paint,
@@ -171,10 +170,8 @@ function Explorer({
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
   const history = tab === "History";
-  const atlas = useMemo(
-    () => periodAtlas(library, dates, history),
-    [library, dates, history],
-  );
+  const filtered = useMemo(() => periodAtlas(library, dates), [library, dates]);
+  const atlas = history ? timelineAtlas(filtered) : filtered;
   const { exploreSegments } = segments;
   useEffect(() => {
     if (!focused || tab !== "Segments") return;
@@ -201,17 +198,20 @@ function Explorer({
   const end = selection.mode === "stretch" ? selection.end : undefined;
   const work = useMemo(
     () =>
-      paint(
-        source
-          ? {
-              bounds: atlas.bounds,
-              tracks: new Map([[source, atlas.tracks.get(source)!]]),
-            }
-          : atlas,
-        box,
-        view.scale * 3,
-      ),
-    [atlas, box, view.scale, source],
+      (function* () {
+        const scene = yield* paint(
+          source
+            ? {
+                bounds: atlas.bounds,
+                tracks: new Map([[source, atlas.tracks.get(source)!]]),
+              }
+            : atlas,
+          box,
+          view.scale * 3,
+        );
+        return { ...scene, dates, source };
+      })(),
+    [atlas, box, view.scale, source, dates],
   );
   const { value, previous, failure } = useWork(work);
   const clock = useTimeline(
@@ -322,16 +322,14 @@ function Explorer({
     atlas,
     dates,
   ]);
-  const scene = value ?? previous;
+  const scene =
+    value ??
+    (previous?.dates === dates && previous?.source === source
+      ? previous
+      : undefined);
   const comparing = !!dates?.second && !source;
   const heated = !comparing && !source && mode === "Heat";
   const passes = heated && frequency === "passes";
-  const drawn = useMemo(() => {
-    if (!scene || source) return scene;
-    if (history && !comparing && scene.history)
-      return { ...scene, lines: historyLines(scene, clock.through, passes) };
-    return passes ? { ...scene, lines: scene.passLines } : scene;
-  }, [scene, history, comparing, source, passes, clock.through]);
   const colors = comparing
     ? [c.ghost, c.you, c.dark ? "#FFC35A" : "#B46400", c.sub]
     : heated
@@ -359,7 +357,11 @@ function Explorer({
           <Surface
             view={view}
             size={size}
-            scene={drawn}
+            scene={scene}
+            through={
+              history && !source && !comparing ? clock.through : undefined
+            }
+            passes={passes}
             markers={
               start ? (end ? [start.point, end.point] : [start.point]) : []
             }
@@ -487,7 +489,7 @@ function Explorer({
             close();
             expand(false);
             if (range?.second) setTab("History");
-            const filtered = periodAtlas(library, range, false);
+            const filtered = periodAtlas(library, range);
             if (filtered.tracks.size) move(fitBox(filtered.bounds, size));
           }}
         />

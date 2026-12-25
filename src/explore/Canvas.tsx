@@ -4,13 +4,15 @@ import { Animated, PanResponder, View } from "react-native";
 import Svg, { Path, Circle, G } from "react-native-svg";
 import { useTheme } from "../ui/theme";
 import type { Props } from "./view";
-import type { XY } from "./atlas";
+import { historyLines, type XY } from "./atlas";
 
 // Expo Go and web: move one composite during drags, redraw on release.
 export default memo(function Canvas({
   view,
   size,
   scene,
+  through,
+  passes,
   colors,
   markers,
   direction,
@@ -28,6 +30,13 @@ export default memo(function Canvas({
     (u - x) / scale + width / 2,
     (y - v) / scale + height / 2,
   ];
+  const bands =
+    scene &&
+    (through !== undefined
+      ? historyLines(scene, through, passes)
+      : passes
+        ? scene.passLines
+        : scene.lines);
   const reset = () => offset.setValue({ x: 0, y: 0 });
   const gestures = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -54,7 +63,7 @@ export default memo(function Canvas({
         style={{ transform: offset.getTranslateTransform() }}
       >
         <Svg width={width} height={height}>
-          {scene?.lines.map((lines, i) => {
+          {bands?.map((lines, i) => {
             if (!lines.length) return null;
             const d = lines
               .map(([a, b]) => "M" + px(a).join(" ") + "L" + px(b).join(" "))

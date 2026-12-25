@@ -54,21 +54,16 @@ export function splitDates(days: number[]): Dates {
     second: span(days[middle], days[days.length - 1]),
   };
 }
-export function periodAtlas(
-  atlas: Atlas,
-  dates: Dates | undefined,
-  timeline: boolean,
-): Atlas {
-  if (!dates && !timeline) return atlas;
+export function periodAtlas(atlas: Atlas, dates: Dates | undefined): Atlas {
+  if (!dates) return atlas;
   const tracks: Atlas["tracks"] = new Map();
   const bounds: Box = [Infinity, Infinity, -Infinity, -Infinity];
   const first = new Set<Run>();
   for (const [run, track] of atlas.tracks) {
-    if (dates) {
-      const day = localDay(run);
-      if (includesDay(dates.first, day)) first.add(run);
-      else if (!dates.second || !includesDay(dates.second, day)) continue;
-    }
+    const day = localDay(run);
+    if (includesDay(dates.first, day)) {
+      if (dates.second) first.add(run);
+    } else if (!dates.second || !includesDay(dates.second, day)) continue;
     tracks.set(run, track);
     const b = track.bounds;
     bounds[0] = Math.min(bounds[0], b[0]);
@@ -77,11 +72,33 @@ export function periodAtlas(
     bounds[3] = Math.max(bounds[3], b[3]);
   }
   if (dates?.second) return { tracks, bounds, comparison: first };
-  if (!timeline) return { tracks, bounds };
+  return { tracks, bounds };
+}
+
+// A chronological view shares the indexed points and its three buffered
+// layers survive tab switches only as long as the filtered atlas does.
+const timelines = new WeakMap<Atlas, Atlas>();
+export function timelineAtlas(atlas: Atlas) {
+  if (atlas.comparison) return atlas;
+  const cached = timelines.get(atlas);
+  if (cached) return cached;
+  const { tracks, bounds } = atlas;
   const sorted = new Map([...tracks].sort(([a], [b]) => a.start - b.start));
-  return {
+  const timeline = {
     tracks: sorted,
     bounds,
     order: new Map([...sorted.keys()].map((run, i) => [run, i + 1])),
   };
+  timelines.set(atlas, timeline);
+  return timeline;
+}
+
+// Keep small histories legible and cap long ones at fifteen seconds.
+// Seeking or pausing starts a fresh clock at the selected recording.
+export function progress(total: number, from: number, elapsedMs: number) {
+  const interval = Math.min(900, 15000 / Math.max(1, total - 1));
+  return Math.min(
+    total,
+    from + Math.floor(Math.max(0, elapsedMs) / interval + 1e-9),
+  );
 }

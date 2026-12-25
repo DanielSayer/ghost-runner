@@ -16,7 +16,7 @@ Tap a path, choose **Select stretch** beside a run, then tap the start and finis
 
 **Dates → Compare** lets you choose two non-overlapping periods. It suggests the two latest years with runs, or splits the available days when there is only one year. Both periods need a recording. **Periods** lists totals across the complete selection. A only, B only and Both use the same grid, so shared paths are approximate and depend on zoom. This view replaces the heat key while comparing.
 
-Only timeline views keep the run indices at which a path reaches 1, 2, 5 and 10 visits for each counting mode. Eight indices per edge suffice to recover the colour at any position without repeating GPS processing or caching a map per frame. Comparison uses a two-bit membership flag per edge. The ordinary map keeps neither history.
+Only timeline views keep the run indices at which a path reaches 1, 2, 5 and 10 visits for each counting mode. Eight indices per edge suffice to recover the colour at any position without repeating GPS processing or caching a map per frame. MapLibre receives a single buffered collection with those indices. Each playback step updates colour expressions, leaving the coordinates in place. The SVG fallback regroups the same bounded edge list. Elapsed time sets progress so slower devices can skip intermediate frames without accumulating delay. Comparison uses a two-bit membership flag per edge. The ordinary map keeps neither history.
 
 ## Rendering and privacy
 
@@ -28,7 +28,7 @@ The map indexes immutable point arrays in 32-edge blocks on demand. Recording ed
 
 ## Repeating the measurements
 
-Run `npx tsx scripts/atlas-bench.ts` for the deterministic 1,200 × 1,000 point cases. Desktop heap deltas depend on garbage collection. The benchmark excludes loading the saved library, course reconciliation and segment discovery.
+Run `npx tsx scripts/atlas-bench.ts` for the deterministic 1,200 × 1,000 point cases. The script also measures timeline preparation and 96 band updates without UI drawing. Desktop heap deltas depend on garbage collection. The benchmark excludes loading the saved library, course reconciliation and segment discovery.
 
 For the Android measurements, use a disposable development build and temporarily copy just the synthetic function into the explore screen module. Create one module-level array with synthetic(600, false) or synthetic(600, true). Substitute it only for the screen's runs input. Keep the fixture out of storage and don't open its summary or matching actions. Start a performance.now timer on screen mount, record the first render with a completed scene, then the first completed scene with indexing false. Time hits separately. Reopen without recreating the array for a warm sample. Remove instrumentation after testing.
 

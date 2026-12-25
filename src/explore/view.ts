@@ -4,8 +4,8 @@ export type Viewport = { center: XY; scale: number };
 export function fitBox([l, b, r, t]: Box, { width, height }: Size): Viewport {
   // Frame the track between the top controls and the heat key. Positive
   // Mercator y points north, so lowering the centre lifts the route.
-  const top = Math.min(56, height * 0.18),
-    bottom = Math.min(120, height * 0.35);
+  const top = Math.min(56, height * 0.2),
+    bottom = Math.min(120, height * 0.43);
   const scale = Math.max(
     0.000005,
     ((r - l) * 1.2) / width,
@@ -28,6 +28,8 @@ export type Props = {
   view: Viewport;
   size: Size;
   scene?: Scene;
+  through?: number;
+  passes: boolean;
   direction?: import("../engine/recording").Run;
   colors: string[];
   markers: XY[];

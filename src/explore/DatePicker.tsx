@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import Slider from "@react-native-community/slider";
 import { useMemo, useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
@@ -179,35 +180,63 @@ export function DatePicker({
                   borderRadius: 18,
                 }}
               >
-                {(["from", "to"] as const).map((key) => (
-                  <View key={key}>
-                    <Row>
-                      <T color={c.sub}>{key === "from" ? "From" : "Through"}</T>
-                      <T weight="semi">{dayLabel(selected[key])}</T>
-                    </Row>
-                    <Slider
-                      accessibilityLabel={
-                        key === "from" ? "First run day" : "Last run day"
-                      }
-                      style={{ height: 46 }}
-                      minimumValue={0}
-                      maximumValue={days.length - 1}
-                      step={1}
-                      value={days.indexOf(selected[key])}
-                      minimumTrackTintColor={c.you}
-                      maximumTrackTintColor={c.line}
-                      thumbTintColor={c.you}
-                      onValueChange={(i) => {
-                        const d = days[Math.round(i)];
-                        update(
-                          key === "from"
-                            ? span(d, Math.max(d, selected.to))
-                            : span(Math.min(d, selected.from), d),
-                        );
-                      }}
-                    />
-                  </View>
-                ))}
+                {(["from", "to"] as const).map((key) => {
+                  const position = days.indexOf(selected[key]);
+                  const label =
+                    key === "from" ? "First run day" : "Last run day";
+                  function move(i: number) {
+                    const day = days[Math.round(i)];
+                    update(
+                      key === "from"
+                        ? span(day, Math.max(day, selected!.to))
+                        : span(Math.min(day, selected!.from), day),
+                    );
+                  }
+                  return (
+                    <View key={key}>
+                      <Row>
+                        <T color={c.sub}>
+                          {key === "from" ? "From" : "Through"}
+                        </T>
+                        <T weight="semi">{dayLabel(selected[key])}</T>
+                      </Row>
+                      <Row>
+                        <Button
+                          label={label + ", earlier"}
+                          disabled={position <= 0}
+                          press={() => move(position - 1)}
+                        >
+                          <ChevronLeft
+                            color={position ? c.ink : c.sub}
+                            size={18}
+                          />
+                        </Button>
+                        <Slider
+                          accessibilityLabel={label}
+                          style={{ flex: 1, height: 46 }}
+                          minimumValue={0}
+                          maximumValue={days.length - 1}
+                          step={1}
+                          value={position}
+                          minimumTrackTintColor={c.you}
+                          maximumTrackTintColor={c.line}
+                          thumbTintColor={c.you}
+                          onValueChange={move}
+                        />
+                        <Button
+                          label={label + ", later"}
+                          disabled={position >= days.length - 1}
+                          press={() => move(position + 1)}
+                        >
+                          <ChevronRight
+                            color={position === days.length - 1 ? c.sub : c.ink}
+                            size={18}
+                          />
+                        </Button>
+                      </Row>
+                    </View>
+                  );
+                })}
                 <T color={c.sub} size={13}>
                   Sliders snap to days with saved runs.
                 </T>
