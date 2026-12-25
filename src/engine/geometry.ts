@@ -2,10 +2,15 @@ import type { Run } from "./recording";
 
 type Coordinate = { lat: number; lon: number };
 
+const longitudeScale = (lat: number) => Math.cos((lat * Math.PI) / 180);
+const east = (a: Coordinate, b: Coordinate, scale: number) =>
+  (b.lon - a.lon) * 111195 * scale;
+const north = (a: Coordinate, b: Coordinate) => (a.lat - b.lat) * 111195;
+
 export function offset(a: Coordinate, b: Coordinate) {
   return {
-    x: (b.lon - a.lon) * 111195 * Math.cos((a.lat * Math.PI) / 180),
-    y: (a.lat - b.lat) * 111195,
+    x: east(a, b, longitudeScale(a.lat)),
+    y: north(a, b),
   };
 }
 export function metres(a: Coordinate, b: Coordinate) {
@@ -34,14 +39,17 @@ export function projectNear(
   for (let i = l; i < pts.length - 1 && pts[i].d <= to; i++) {
     const a = pts[i],
       b = pts[i + 1],
-      v = offset(a, b),
-      w = offset(a, p);
+      scale = longitudeScale(a.lat),
+      vx = east(a, b, scale),
+      vy = north(a, b),
+      wx = east(a, p, scale),
+      wy = north(a, p);
     const f = Math.max(
       0,
-      Math.min(1, (v.x * w.x + v.y * w.y) / (v.x * v.x + v.y * v.y || 1)),
+      Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
     );
     const dist = a.d + f * (b.d - a.d),
-      miss = Math.hypot(w.x - v.x * f, w.y - v.y * f);
+      miss = Math.hypot(wx - vx * f, wy - vy * f);
     const cost = miss + Math.abs(dist - expected) * 0.12;
     if (cost < score) {
       score = cost;

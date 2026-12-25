@@ -20,8 +20,12 @@ export function sample(run: Run, key: "t" | "d", value: number): Point {
   const a = p[l],
     b = p[r],
     f = (value - a[key]) / (b[key] - a[key]);
-  const mix = (k: "lat" | "lon" | "d" | "t") => a[k] + f * (b[k] - a[k]);
-  const point = { lat: mix("lat"), lon: mix("lon"), d: mix("d"), t: mix("t") };
+  const point = {
+    lat: a.lat + f * (b.lat - a.lat),
+    lon: a.lon + f * (b.lon - a.lon),
+    d: a.d + f * (b.d - a.d),
+    t: a.t + f * (b.t - a.t),
+  };
   return a.hr != null && b.hr != null
     ? { ...point, hr: a.hr + f * (b.hr - a.hr) }
     : point;
