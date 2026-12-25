@@ -2,7 +2,7 @@ import { projectNear, Run, sample } from "../engine/race";
 import { Crossing } from "../engine/effort";
 import { findEfforts } from "../engine/segmentMatch";
 import { identity } from "../engine/recording";
-import { definition, isLoop, metres, Result, Route, Segment } from "./model";
+import { definition, isLoop, discoveredName, Result, Route, Segment } from "./model";
 
 import { coverage, index, Index, Pass, separation, stride } from "./routeIndex";
 const minLoop = 140;
@@ -31,8 +31,9 @@ function candidate(source: Run, { from, to }: Span, kind: string): Route {
     else if (source.distance - to <= 60) kind = "near the finish";
   }
   return {
-    ...definition(source, { from, to }, metres(to - from) + " " + kind),
+    ...definition(source, { from, to }, discoveredName(kind, to - from)),
     source,
+    kind,
   };
 }
 

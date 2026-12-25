@@ -9,7 +9,7 @@ export type Segment = {
   to: number;
   name: string;
 };
-export type Route = Segment & { source: Run };
+export type Route = Segment & { source: Run; kind?: string };
 export type Result = { route: Route; efforts: Crossing[] };
 export function segmentKey(s: Segment) {
   return [s.sourceId, s.from, s.to].join(":");
@@ -55,6 +55,16 @@ export function decodeSegments(raw: string | null): Segment[] {
 }
 export function metres(d: number) {
   return d < 999.5 ? Math.round(d) + " m" : (d / 1000).toFixed(2) + " km";
+}
+export function discoveredName(
+  kind: string,
+  length: number,
+  unit = "km",
+  scale = 1000,
+) {
+  const distance =
+    unit === "km" ? metres(length) : (length / scale).toFixed(2) + " mi";
+  return distance + " " + kind;
 }
 export function isLoop(s: Route) {
   const { x, y } = offset(

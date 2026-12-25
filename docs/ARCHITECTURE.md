@@ -61,7 +61,7 @@ Call `finish(elapsed)` only on an explicit finish signal. It returns null unless
 - The library opens `src/app/course.tsx` through a session-held course ID; no names, GPS data or fingerprints enter route URLs. Library, history, comparison and replay resolve names from the same session groups.
 - PB and competition ranks use rounded finish seconds (1, tied 1, 3). Average is the arithmetic mean of all saved elapsed/GPS finish times. The progression chart uses actual recording dates, supports touch selection and accessible increment/decrement actions.
 - Best splits align every attempt to the oldest currently saved reference trace using replay projection. They share kilometre boundaries and the existing 50 m remainder rule, and rounded boundary differences sum to each recorded finish. Gaps over 10 seconds exclude the affected section from bests. Changing the oldest saved trace may slightly change the common GPS boundaries. Each winning section shows its source date and ties.
-- Split calculation is deferred one attempt per animation frame and caches compact results by reference and attempt. History draws no map and makes no network or location requests.
+- Split calculation yields between attempts and caches compact results by reference and attempt. Course measurements, segment discovery and Explore share a scheduler with a 5 ms budget per animation frame. History draws no map and makes no network or location requests.
 
 ## Replay analysis
 
