@@ -2,9 +2,7 @@ import {
   createContext,
   memo,
   useContext,
-  useEffect,
   useState,
-  useRef,
   useCallback,
   useMemo,
   useSyncExternalStore,
@@ -14,18 +12,18 @@ import {
 import { useUnits } from "../ui/Appearance";
 import { useTargets } from "../target/useTargets";
 import { useSegments } from "../segments/useSegments";
-import { hasDocuments } from "../imports/incoming";
-import { getSharedPayloads } from "expo-sharing";
 import { router } from "expo-router";
 import type { Run } from "../engine/recording";
-import type { Pair, Outcome } from "./catalog";
-import { bookmark, restore, unavailableReplay } from "./replayBookmark";
+import type { Outcome } from "./catalog";
 import { pick } from "../imports/localFiles";
 import { hasSkippedFiles } from "../imports/results";
 import Storage from "../storage/storage";
 import { libraryStorage } from "./storage";
 import { createLibraryStore, type ImportReader } from "./libraryStore";
 import { Button, T, useTheme } from "../ui/theme";
+
+import { displayCourseName } from "./courseName";
+import { useReplaySession } from "./useReplaySession";
 
 type Store = ReturnType<typeof createLibraryStore>;
 type Collection = ReturnType<Store["snapshot"]>["library"];
@@ -49,14 +47,9 @@ const Results = createContext<{
   report: (outcomes: Outcome[]) => void;
   message: string;
 } | null>(null);
-const Replay = createContext<{
-  pair?: Pair;
-  select: (pair: Pair) => void;
-  initialTime: number;
-  unsaved: boolean;
-  persist: (pair?: Pair) => void;
-  progress: (time: number, paused: boolean) => void;
-} | null>(null);
+const Replay = createContext<
+  ReturnType<typeof useReplaySession>["replay"] | null
+>(null);
 const Navigation = createContext<{
   start: (a: Run, b: Run) => void;
   openCourse: (id: string, target?: boolean) => void;
@@ -102,15 +95,6 @@ const TargetProvider = memo(function TargetProvider({
   return <Targets.Provider value={targets}>{children}</Targets.Provider>;
 });
 
-function hasIncoming() {
-  if (hasDocuments()) return true;
-  try {
-    return getSharedPayloads().length > 0;
-  } catch {
-    return false;
-  }
-}
-
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [storage] = useState(() => libraryStorage(Storage));
   const [importProgress, showProgress] = useState("");
@@ -124,121 +108,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() =>
     createLibraryStore(storage, () => readImport(() => pick(showProgress))),
   );
+  const snapshot = useSyncExternalStore(
+    store.subscribe,
+    store.snapshot,
+    store.snapshot,
+  );
   const {
     library: { runs, groups: courses },
     busy,
     failed,
-  } = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+  } = snapshot;
   const [courseId, setCourseId] = useState<string>();
   const [showTarget, setShowTarget] = useState(false);
-  const [initialTime, setInitialTime] = useState(0);
-  const [pair, select] = useState<Pair>();
-  const [unsaved, warn] = useState(false);
-  const elapsed = useRef(0);
-  const lastWrite = useRef(0);
-  const replayRuns = useRef<Run[]>(undefined);
-  const restoreOnLaunch = useRef(true);
-  const incomingAtLaunch = useRef(false);
-
-  const retry = useCallback(() => {
-    if (!replayRuns.current) incomingAtLaunch.current = hasIncoming();
-    return store.load();
-  }, [store]);
+  const { replay, retry, start } = useReplaySession(
+    store,
+    snapshot,
+    storage,
+    say,
+  );
   const { scale } = useUnits();
   const groups = useMemo(
     () =>
-      courses.map((g) =>
-        g.named || scale === 1000
-          ? g
-          : {
-              ...g,
-              name: g.name.replace(
-                /^([0-9.]+) km course$/,
-                (_, n) =>
-                  ((Number(n) * 1000) / scale).toFixed(2) + " mi course",
-              ),
-            },
-      ),
+      courses.map((group) => {
+        const name = displayCourseName(group.name, group.named, scale);
+        return name === group.name ? group : { ...group, name };
+      }),
     [courses, scale],
   );
-  const persist = useCallback(
-    (current?: Pair) => {
-      lastWrite.current = Date.now();
-      void storage
-        .saveBookmark(current ? bookmark(current, elapsed.current) : undefined)
-        .then(
-          () => warn(false),
-          () => warn(true),
-        );
-    },
-    [storage],
-  );
-  const progress = useCallback(
-    (time: number, paused: boolean) => {
-      elapsed.current = time;
-      if (paused || Date.now() - lastWrite.current >= 1000) persist(pair);
-    },
-    [pair, persist],
-  );
-
-  useEffect(() => {
-    restoreOnLaunch.current = true;
-    void retry();
-    return () => {
-      restoreOnLaunch.current = false;
-    };
-  }, [retry]);
-
-  // A replay failure is independent of the outcome of loading or saving runs.
-  useEffect(() => {
-    if (busy || failed || replayRuns.current === runs) return;
-    const previous = replayRuns.current;
-    replayRuns.current = runs;
-    if (!previous) {
-      const incoming =
-        incomingAtLaunch.current || hasIncoming() || store.snapshot().busy;
-      void storage
-        .readBookmark()
-        .then((value) => {
-          if (
-            !restoreOnLaunch.current ||
-            store.snapshot().library.runs !== runs
-          )
-            return;
-          const resumed = restore(runs, value);
-          if (resumed && !incoming && !hasIncoming()) {
-            elapsed.current = resumed.time;
-            setInitialTime(resumed.time);
-            select(resumed.pair);
-            router.navigate("/replay");
-          } else if (!resumed && value !== undefined) {
-            persist();
-            say(unavailableReplay(value));
-          }
-        })
-        .catch(() => {
-          if (restoreOnLaunch.current && store.snapshot().library.runs === runs)
-            say("Couldn’t restore the replay. Choose two runs to start again.");
-        });
-      return;
-    }
-    if (!pair) return;
-    try {
-      const value = bookmark(pair, elapsed.current);
-      const resumed = restore(runs, value);
-      select(resumed?.pair);
-      if (!resumed) say(unavailableReplay(value, true));
-      setInitialTime(resumed?.time ?? 0);
-      elapsed.current = resumed?.time ?? 0;
-      persist(resumed?.pair);
-    } catch {
-      select(undefined);
-      setInitialTime(0);
-      elapsed.current = 0;
-      persist();
-      say("Couldn’t restore the replay. Choose two runs to start again.");
-    }
-  }, [busy, failed, pair, persist, runs, storage, store]);
 
   const importRuns = useCallback(
     async (reader?: ImportReader) => {
@@ -297,17 +193,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({ outcomes, report, message }),
     [outcomes, message],
   );
-  const replay = useMemo(
-    () => ({
-      pair,
-      select,
-      initialTime,
-      unsaved,
-      persist,
-      progress,
-    }),
-    [pair, initialTime, unsaved, persist, progress],
-  );
   const course = useMemo(
     () => ({ courseId, showTarget }),
     [courseId, showTarget],
@@ -315,12 +200,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const navigation = useMemo(
     () => ({
       start(a: Run, b: Run) {
-        restoreOnLaunch.current = false;
-        replayRuns.current = store.snapshot().library.runs;
-        elapsed.current = 0;
-        setInitialTime(0);
-        select([a, b]);
-        router.push("/replay");
+        start(a, b);
         say("");
         report((previous) => (hasSkippedFiles(previous) ? previous : []));
       },
@@ -330,7 +210,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         router.push("/course");
       },
     }),
-    [store],
+    [start],
   );
 
   return (

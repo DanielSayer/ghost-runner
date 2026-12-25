@@ -1,3 +1,4 @@
+import { generatedCourseName } from "./courseName";
 import { identity } from "../engine/recording";
 import { courses } from "./catalog";
 import type { Run } from "../engine/recording";
@@ -69,7 +70,7 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
         id,
         name: "",
         members: [],
-        fallback: `${(g.runs[g.runs.length - 1].distance / 1000).toFixed(2)} km course`,
+        fallback: generatedCourseName(g.runs[g.runs.length - 1].distance),
       });
     }
     const entry = next[record];
