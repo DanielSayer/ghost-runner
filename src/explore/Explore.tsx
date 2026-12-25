@@ -110,6 +110,7 @@ function Explorer({
     Platform.OS !== "web" &&
     !isRunningInExpoGo() &&
     mapAvailable(prefs, network, failed);
+  const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
   const { exploreSegments } = segments;
@@ -220,6 +221,8 @@ function Explorer({
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, source, groups, value, tab, segments.results, box, u.unit, start]);
+  const scene = value ?? previous;
+  const passes = mode === "Heat" && frequency === "passes";
   const colors = mode === "Heat" ? heat : [c.you, c.you, c.you, c.you];
   function zoom(n: number) {
     move({
@@ -241,7 +244,9 @@ function Explorer({
           <Surface
             view={view}
             size={size}
-            scene={value ?? previous}
+            scene={
+              passes && scene ? { ...scene, lines: scene.passLines } : scene
+            }
             markers={
               start ? (end ? [start.point, end.point] : [start.point]) : []
             }
@@ -280,32 +285,52 @@ function Explorer({
           <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
         </View>
         {mode === "Heat" && (
-          <Row
+          <View
             style={{
               position: "absolute",
-              bottom: 28,
+              bottom: 30,
               left: 10,
-              gap: 8,
+              right: 68,
+              maxWidth: 245,
               backgroundColor: c.bg,
-              padding: 8,
-              borderRadius: 12,
+              borderRadius: 20,
+              padding: 3,
             }}
           >
-            {heat.map((color, i) => (
-              <Row key={color} style={{ gap: 4 }}>
-                <View
-                  style={{
-                    backgroundColor: color,
-                    width: 10,
-                    height: 10,
-                    borderRadius: 5,
-                  }}
-                />
-                <T size={12}>{["1", "2–4", "5–9", "10+"][i]}</T>
-              </Row>
-            ))}
-            <T size={12}>runs</T>
-          </Row>
+            <Segmented
+              role="radio"
+              options={[
+                { value: "runs", text: "Unique runs" },
+                { value: "passes", text: "All passes" },
+              ]}
+              value={frequency}
+              change={setFrequency}
+              track={c.bg}
+            />
+            <Row
+              style={{
+                justifyContent: "space-evenly",
+                backgroundColor: c.bg,
+                padding: 8,
+                borderRadius: 12,
+              }}
+            >
+              {heat.map((color, i) => (
+                <Row key={color} style={{ gap: 4 }}>
+                  <View
+                    style={{
+                      backgroundColor: color,
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                    }}
+                  />
+                  <T size={12}>{["1", "2–4", "5–9", "10+"][i]}</T>
+                </Row>
+              ))}
+              <T size={12}>{passes ? "passes" : "runs"}</T>
+            </Row>
+          </View>
         )}
       </View>
       {near || source ? (

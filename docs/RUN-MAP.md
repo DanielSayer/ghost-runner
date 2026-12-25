@@ -1,6 +1,8 @@
 # Run map
 
-Open **Runs → Map**. The first view frames the latest recording. Fit all runs shows the full history. The list follows the viewport until a path is tapped. Clear returns to area browsing. Heat colours approximate distinct recordings using the same path at this zoom. A nearby parallel street can share a colour at low zoom, and GPS jitter can divide one path at high zoom.
+Open **Runs → Map**. The first view frames the latest recording. Fit all runs shows the full history. The list follows the viewport until a path is tapped. Clear returns to area browsing. On **Heatmap**, toggle between **Unique runs** (default) and **All passes**. Ten laps in one recording count once per path in Unique runs and ten times in All passes. Travelling back along a path counts as another pass. This lets you distinguish how often you visit a route from how much you repeat it during a session.
+
+Both counts share the same cached geometry so switching preserves the camera and selection without rescanning GPS points. Heat colours approximate frequency at the current zoom. When an entire route collapses to a dot, both modes count recordings because individual passes are no longer visible. A nearby parallel street can share a colour at low zoom, and GPS jitter can divide one path at high zoom.
 
 Tap a path, choose **Select stretch** beside a run, then tap the start and finish in recording order. Multiple passes are listed by distance. Choose at least 100 m. **Find efforts** uses the segment matcher. Open the result to check uncertain boundaries, race efforts or save the segment.
 

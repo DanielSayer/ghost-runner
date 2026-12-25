@@ -88,3 +88,32 @@ test("distant short paths keep their heat band and dense grids stay bounded", ()
   assert.ok(scene.lines.flat().length <= 6000);
   assert.equal(scene.visible.size, 80);
 });
+
+test("ten laps heat the oval ten times but count as one unique run", () => {
+  const oval = run(1);
+  oval.points = Array.from({ length: 641 }, (_, i) => {
+    const angle = ((i % 64) * Math.PI) / 32;
+    return {
+      lat: 0.0004 * Math.sin(angle),
+      lon: 0.0007 * Math.cos(angle),
+      t: i,
+      d: i * 6,
+    };
+  });
+  oval.distance = 3840;
+  oval.duration = 640;
+  const atlas = drain(indexRuns([oval]));
+  const bounds: Box = [-0.001, -0.001, 0.001, 0.001];
+  const scene = drain(paint(atlas, bounds, 0.00003));
+  assert.ok(scene.lines[0].length > 0);
+  assert.deepEqual(scene.lines[0], scene.passLines[3]);
+  assert.equal(scene.lines.flat().length, scene.lines[0].length);
+  assert.equal(drain(paint(atlas, bounds, 0.00003)).passLines, scene.passLines);
+});
+test("a return trip adds another pass while stationary fixes add none", () => {
+  const r = run(1);
+  r.points.splice(2, 0, ...Array(20).fill(r.points[1]));
+  const scene = drain(paint(drain(indexRuns([r])), box, 0.00002));
+  assert.ok(scene.lines[0].length > 0);
+  assert.deepEqual(scene.lines[0], scene.passLines[1]);
+});

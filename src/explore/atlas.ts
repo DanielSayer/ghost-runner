@@ -175,9 +175,14 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
   return out.sort((a, b) => (only ? a.d - b.d : b.run.start - a.run.start));
 }
 
-export type Scene = { lines: XY[][][]; visible: Set<Run>; step: number };
-type Edge = { a: XY; b: XY; last: Run; count: number };
-// Each undirected grid edge counts an activity once, even on repeated laps.
+export type Scene = {
+  lines: XY[][][];
+  passLines: XY[][][];
+  visible: Set<Run>;
+  step: number;
+};
+type Edge = { a: XY; b: XY; last: Run; count: number; passes: number };
+// Count each grid crossing and each distinct recording in the same traversal.
 // Coarsen pathological views before allocating more native geometry.
 type Layer = { box: Box; resolution: number; scene: Scene };
 const recent = new WeakMap<Atlas, Layer[]>();
@@ -302,11 +307,15 @@ function* aggregate(
                 a: nodes.get(previous)!,
                 b: nodes.get(id)!,
                 count: 1,
+                passes: 1,
                 last: run,
               });
-            else if (edge.last !== run) {
-              edge.last = run;
-              edge.count++;
+            else {
+              edge.passes++;
+              if (edge.last !== run) {
+                edge.last = run;
+                edge.count++;
+              }
             }
             if (edges.size > 6000)
               return yield* aggregate(atlas, box, step * 2);
@@ -317,9 +326,15 @@ function* aggregate(
     }
   }
   const lines: XY[][][] = [[], [], [], []];
+  const passLines: XY[][][] = [[], [], [], []];
   const band = (count: number) =>
     count >= 10 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0;
-  for (const { a, b, count } of edges.values()) lines[band(count)].push([a, b]);
+  function add(line: XY[], count: number, passes: number) {
+    lines[band(count)].push(line);
+    passLines[band(passes)].push(line);
+  }
+  for (const { a, b, count, passes } of edges.values())
+    add([a, b], count, passes);
   // Collapsed routes still need a tappable mark at continental zoom.
   const dots = new Map<number, { point: XY; count: number }>();
   for (const run of visible) {
@@ -337,11 +352,15 @@ function* aggregate(
     point: [x, y],
     count,
   } of dots.values())
-    lines[band(count)].push([
-      [x, y],
-      [x + step / 2, y],
-    ]);
-  return { lines, visible, step };
+    add(
+      [
+        [x, y],
+        [x + step / 2, y],
+      ],
+      count,
+      count,
+    );
+  return { lines, passLines, visible, step };
 }
 
 export function intersects(
