@@ -1,10 +1,10 @@
-import { offset, Point, projectNear, Run, sample } from "../engine/race";
+import { projectNear, Run, sample } from "../engine/race";
 import { Crossing } from "../engine/effort";
 import { findEfforts } from "../engine/segmentMatch";
 import { identity } from "../library/catalog";
 import { definition, isLoop, metres, Result, Route, Segment } from "./model";
 
-const stride = 20;
+import { coverage, index, Index, Pass, separation, stride } from "./routeIndex";
 const minLoop = 140;
 const minPath = 400;
 // Matching every activity is the expensive part. Rank shared paths first and
@@ -14,70 +14,6 @@ const maxAttempts = 24;
 const maxPaths = 12;
 
 type Span = { from: number; to: number };
-// The closest approach of one pass along a recording.
-type Pass = { d: number; error: number };
-
-function separation(a: Point, b: Point) {
-  const { x, y } = offset(a, b);
-  return Math.hypot(x, y);
-}
-
-// Index coarse anchors once. The full-resolution matcher must still verify
-// both suggestions and saved segments, including their direction of travel.
-function build(run: Run) {
-  const cells = new Map<number, Point[]>();
-  const points: Point[] = [];
-  const scale = Math.cos((run.points[0].lat * Math.PI) / 180);
-  const row = (p: Point) => Math.floor((p.lat * 111195) / 40);
-  const column = (p: Point) => Math.floor((p.lon * 111195 * scale) / 40);
-  const key = (x: number, y: number) => x * 2 ** 22 + y;
-  for (let d = 0; d < run.distance; d += stride) {
-    const p = sample(run, "d", d);
-    points.push(p);
-    const k = key(row(p), column(p));
-    const group = cells.get(k);
-    if (group) group.push(p);
-    else cells.set(k, [p]);
-  }
-  // Within at least 40 m, a cheap way to rule an activity out.
-  function visits(p: Point) {
-    const x = row(p),
-      y = column(p);
-    for (let i = x - 1; i <= x + 1; i++)
-      for (let j = y - 1; j <= y + 1; j++)
-        if (cells.has(key(i, j))) return true;
-    return false;
-  }
-  function passes(p: Point): Pass[] {
-    const x = row(p),
-      y = column(p),
-      close: Pass[] = [];
-    for (let i = x - 1; i <= x + 1; i++)
-      for (let j = y - 1; j <= y + 1; j++)
-        for (const a of cells.get(key(i, j)) ?? []) {
-          const error = separation(a, p);
-          if (error < 24) close.push({ d: a.d, error });
-        }
-    close.sort((a, b) => a.d - b.d);
-    const found: Pass[] = [];
-    let last = -Infinity;
-    for (const a of close) {
-      if (a.d - last > stride * 2) found.push(a);
-      else if (a.error < found[found.length - 1].error)
-        found[found.length - 1] = a;
-      last = a.d;
-    }
-    return found;
-  }
-  return { run, points, visits, passes };
-}
-type Index = ReturnType<typeof build>;
-const indexes = new WeakMap<Run, Index>();
-function index(run: Run) {
-  let found = indexes.get(run);
-  if (!found) indexes.set(run, (found = build(run)));
-  return found;
-}
 function* prepare(runs: Run[]): Generator<void, Index[]> {
   const tracks: Index[] = [];
   for (const run of [...runs].sort((a, b) => b.start - a.start)) {
@@ -269,24 +205,6 @@ function tighten(source: Run, { from, to }: Span, other: Run) {
 }
 
 // Which part of a region has the other run nearby, in either direction.
-function coverage(a: Index, b: Index, region: Span) {
-  let near = 0,
-    total = 0,
-    gap = 0,
-    streak = 0,
-    longest = 0;
-  for (const p of a.points) {
-    if (p.d < region.from || p.d > region.to) continue;
-    total++;
-    if (b.visits(p)) {
-      near++;
-      gap = 0;
-      longest = Math.max(longest, ++streak);
-    } else if (++gap > 5) streak = 0;
-  }
-  return { share: near / (total || 1), longest: longest * stride };
-}
-
 // Follow the same ground through distance drift. After a noisy stretch or a
 // jittery stop, only rejoin further along the other run.
 function follow(a: Index, b: Index, from: number, pass: Pass, limit: number) {

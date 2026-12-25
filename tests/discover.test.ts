@@ -1,3 +1,4 @@
+import { coverage, index } from "../src/segments/routeIndex";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { track, compare, Fix, Run } from "../src/engine/race";
@@ -291,4 +292,25 @@ test("saved segments resolve alone and hide their automatic twins", () => {
   const left = auto.filter((r) => !duplicate(r.route, step.value!));
   assert.equal(left.length, auto.length - 1);
   assert.ok(left.every((r) => !isLoop(r.route)));
+});
+
+test("coverage skips disjoint tracks and keeps neighbouring grid cells", () => {
+  const a = index(synthetic(200, 1, (i) => [i * 5, 0]));
+  let visits = 0;
+  const counted = {
+    ...a,
+    visits(p: Parameters<typeof a.visits>[0]) {
+      visits++;
+      return a.visits(p);
+    },
+  };
+  const whole = { from: 0, to: a.run.distance };
+  for (let day = 2; day < 32; day++) {
+    const far = index(synthetic(200, day, (i) => [i * 5, day * 1000]));
+    assert.equal(coverage(far, counted, whole).share, 0);
+  }
+  assert.equal(visits, 0);
+  const adjacent = index(synthetic(200, 32, (i) => [i * 5, -5]));
+  assert.equal(coverage(adjacent, counted, whole).share, 1);
+  assert.ok(visits > 0);
 });
