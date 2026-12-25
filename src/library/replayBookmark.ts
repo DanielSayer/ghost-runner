@@ -1,14 +1,40 @@
 import { identity } from "../engine/recording";
-import {
-  bookmark as realBookmark,
-  restore as realRestore,
-  Pair,
-  courses,
-} from "./catalog";
+import { Pair, courses, mismatch } from "./catalog";
 import { Run, compare } from "../engine/race";
 import { clipEffort, validCrossing } from "../engine/effort";
 import { targetGhost, validRecipe } from "../target/plan";
 import { theoreticalBest } from "./theoretical";
+
+function realBookmark([you, ghost]: Pair, time: number) {
+  return { you: identity(you), ghost: identity(ghost), time };
+}
+function realRestore(
+  runs: Run[],
+  value: unknown,
+): { pair: Pair; time: number } | undefined {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("time" in value) ||
+    typeof value.time !== "number" ||
+    !Number.isFinite(value.time) ||
+    !("you" in value) ||
+    !("ghost" in value) ||
+    value.you === value.ghost
+  )
+    return;
+  const you = runs.filter((r) => identity(r) === value.you),
+    ghost = runs.filter((r) => identity(r) === value.ghost);
+  if (you.length !== 1 || ghost.length !== 1 || mismatch(you[0], ghost[0]))
+    return;
+  return {
+    pair: [you[0], ghost[0]],
+    time: Math.min(
+      Math.max(0, value.time),
+      Math.max(you[0].duration, ghost[0].duration),
+    ),
+  };
+}
 
 // Versioned recipe, never a saved synthetic activity. Exact timing signature
 // invalidates stale progress even when an enriched recording keeps its identity.
@@ -153,4 +179,20 @@ export function restore(
       Math.min(value.time, Math.max(matches[0].duration, ghost.duration)),
     ),
   };
+}
+
+export function unavailableReplay(value: unknown, changed = false) {
+  if (!value || typeof value !== "object" || !("ghost" in value)) return "";
+  switch (value.ghost) {
+    case "segment-v1":
+      return changed
+        ? "A recording changed. Choose two segment efforts again."
+        : "Segment replay unavailable. Choose two efforts again.";
+    case "target-v1":
+      return "Target replay unavailable. Choose another saved attempt.";
+    case "theoretical-v2":
+      return "Saved runs changed. Choose a theoretical best replay again.";
+    default:
+      return "";
+  }
 }

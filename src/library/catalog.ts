@@ -48,37 +48,6 @@ export function suggestions(you: Run, runs: Run[]) {
 }
 
 export type Pair = [Run, Run];
-export function bookmark([you, ghost]: Pair, time: number) {
-  return { you: identity(you), ghost: identity(ghost), time };
-}
-export function restore(
-  runs: Run[],
-  value: unknown,
-): { pair: Pair; time: number } | undefined {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("time" in value) ||
-    typeof value.time !== "number" ||
-    !Number.isFinite(value.time) ||
-    !("you" in value) ||
-    !("ghost" in value) ||
-    value.you === value.ghost
-  )
-    return;
-  const you = runs.filter((r) => identity(r) === value.you),
-    ghost = runs.filter((r) => identity(r) === value.ghost);
-  if (you.length !== 1 || ghost.length !== 1 || mismatch(you[0], ghost[0]))
-    return;
-  return {
-    pair: [you[0], ghost[0]],
-    time: Math.min(
-      Math.max(0, value.time),
-      Math.max(you[0].duration, ghost[0].duration),
-    ),
-  };
-}
-
 export type Picked = { name: string } & ({ run: Run } | { error: string });
 export type Outcome = {
   name: string;

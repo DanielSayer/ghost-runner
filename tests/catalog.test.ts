@@ -6,12 +6,11 @@ import { mergeRuns } from "../src/library/mergeRuns";
 import { compare, track, type Fix, type Run } from "../src/engine/race";
 import { identity } from "../src/engine/recording";
 import {
-  bookmark,
   courses,
-  restore,
   suggestions,
   editRun,
 } from "../src/library/catalog";
+import { bookmark, restore } from "../src/library/replayBookmark";
 
 type XY = [number, number];
 const M = 111195;
