@@ -1,7 +1,7 @@
 import { orderedWriter } from "../settings/orderedWriter";
 import Storage from "../settings/storage";
 import { Run } from "../engine/race";
-import { decodeRuns } from "./catalog";
+import { decodeRuns } from "./decodeRuns";
 import { bookmark } from "./replayBookmark";
 import { CourseRecord, decodeCourses, reconcile } from "./history";
 

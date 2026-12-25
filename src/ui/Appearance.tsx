@@ -1,3 +1,4 @@
+import { keys } from "../settings/banks";
 import { orderedWriter } from "../settings/orderedWriter";
 import {
   createContext,
@@ -17,9 +18,8 @@ import {
 } from "../settings/preferences";
 import { savedPalette, palettes, type Palette } from "./palettes";
 import { Action, T, Loading, Theme } from "./theme";
-const key = "ghost-preferences-v1";
 const save = orderedWriter((p: Preferences) =>
-  Storage.setItem(key, JSON.stringify(p)),
+  Storage.setItem(keys.preferences, JSON.stringify(p)),
 );
 function useSettings() {
   const [prefs, set] = useState<Preferences>();
@@ -31,12 +31,12 @@ function useSettings() {
     let live = true;
     async function load() {
       Storage.resume();
-      const raw = await Storage.getItem(key);
+      const raw = await Storage.getItem(keys.preferences);
       const next =
         raw === null
           ? {
               ...defaults,
-              theme: savedPalette(await Storage.getItem("ghost-theme-v1")).name,
+              theme: savedPalette(await Storage.getItem(keys.theme)).name,
             }
           : savedPreferences(raw);
       if (live) set((current.current = next));

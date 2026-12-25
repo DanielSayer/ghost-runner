@@ -7,15 +7,18 @@ type Store = {
   removeItem(k: string): Promise<void>;
 };
 const pointer = "ghost-bank-v1";
-export const keys = [
-  "runs",
-  "courses",
-  "segments",
-  "targets",
-  "preferences",
-  "replay",
-  "theme",
-].map((k) => "ghost-" + k + "-v1");
+export const keys = {
+  runs: "ghost-runs-v1",
+  courses: "ghost-courses-v1",
+  segments: "ghost-segments-v1",
+  targets: "ghost-targets-v1",
+  preferences: "ghost-preferences-v1",
+  replay: "ghost-replay-v1",
+  theme: "ghost-theme-v1",
+} as const;
+type Key = (typeof keys)[keyof typeof keys];
+export type BankValues = Record<Key, string | null>;
+const bankKeys = Object.values(keys);
 export function banks(store: Store) {
   let locked = false,
     writing = 0,
@@ -45,14 +48,14 @@ export function banks(store: Store) {
     });
   }
   async function stage(
-    value: (key: string, index: number, old: string) => Promise<string | null>,
+    value: (key: Key, old: string) => Promise<string | null>,
   ) {
     let next: string | undefined;
     try {
       const old = await active();
       next = old ? "" : "b:";
-      for (const [i, k] of keys.entries()) {
-        const v = await value(k, i, old);
+      for (const k of bankKeys) {
+        const v = await value(k, old);
         if (v === null) await store.removeItem(next + k);
         else await store.setItem(next + k, v);
         if ((await store.getItem(next + k)) !== v)
@@ -73,7 +76,7 @@ export function banks(store: Store) {
   }
   async function clear(prefix: string) {
     await Promise.all(
-      keys.map((k) => store.removeItem(prefix + k).catch(() => {})),
+      bankKeys.map((k) => store.removeItem(prefix + k).catch(() => {})),
     );
   }
   return {
@@ -88,9 +91,9 @@ export function banks(store: Store) {
     // Copy only the smaller, unrelated settings. Never read the old GPS payload.
     saveLibrary(runs: string, courses: string) {
       return write(() =>
-        stage(async (key, _, old) => {
-          if (key === "ghost-runs-v1") return runs;
-          if (key === "ghost-courses-v1") return courses;
+        stage(async (key, old) => {
+          if (key === keys.runs) return runs;
+          if (key === keys.courses) return courses;
           return store.getItem(old + key);
         }),
       );
@@ -99,25 +102,27 @@ export function banks(store: Store) {
       if (writing || locked) throw Error("Library changed. Try again.");
       const version = revision;
       const prefix = await active();
-      const values = await Promise.all(
-        keys.map((k) => store.getItem(prefix + k)),
-      );
+      const values = Object.fromEntries(
+        await Promise.all(
+          bankKeys.map(async (key) => [key, await store.getItem(prefix + key)]),
+        ),
+      ) as BankValues;
       if (writing || locked || revision !== version)
         throw Error("Library changed. Try again.");
       return { version, values };
     },
-    async install(version: number, values: (string | null)[]) {
+    async install(version: number, values: BankValues) {
       if (
         writing ||
         locked ||
         revision !== version ||
-        values.length !== keys.length
+        bankKeys.some((key) => values[key] === undefined)
       )
         throw Error("Library changed. Preview again.");
       locked = true;
 
       try {
-        await enqueue(() => stage(async (_, i) => values[i]));
+        await enqueue(() => stage(async (key) => values[key]));
         revision++;
         // The appearance provider unlocks after unmounting stale screens.
       } catch (error) {

@@ -1,13 +1,6 @@
 import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
-import {
-  Run,
-  compare,
-  coverageMismatch,
-  watchFields,
-  validZoneTimes,
-  validBoundaries,
-} from "../engine/race";
+import { type Run, compare, coverageMismatch } from "../engine/race";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
@@ -132,59 +125,4 @@ export function batch(saved: Run[], files: Picked[]) {
     return { name, status: "Already saved", runId: identity(file.run) };
   });
   return { runs, outcomes };
-}
-
-const validHr = (n: unknown) =>
-  typeof n === "number" && Number.isFinite(n) && n > 0;
-export function decodeRuns(raw: string | null): Run[] {
-  if (raw === null) return [];
-  const runs = JSON.parse(raw);
-  if (
-    !Array.isArray(runs) ||
-    !runs.every(
-      (r: Run) =>
-        r &&
-        !r.composite &&
-        !r.effort &&
-        !r.target &&
-        typeof r.name === "string" &&
-        Number.isFinite(r.start) &&
-        Number.isFinite(r.duration) &&
-        r.duration > 0 &&
-        Number.isFinite(r.distance) &&
-        r.distance > 0 &&
-        Array.isArray(r.points) &&
-        r.points.length >= 2 &&
-        r.points.every(
-          (p, i) =>
-            p &&
-            [p.lat, p.lon, p.t, p.d].every(Number.isFinite) &&
-            (p.hr == null || validHr(p.hr)) &&
-            [p.spm, p.power, p.altitude].every(
-              (v) => v == null || Number.isFinite(v),
-            ) &&
-            (!i || (p.t > r.points[i - 1].t && p.d >= r.points[i - 1].d)),
-        ) &&
-        (!r.warning || typeof r.warning === "string") &&
-        [r.session?.distance, r.session?.timer].every(
-          (n) => n == null || Number.isFinite(n),
-        ) &&
-        (r.session?.sport == null || typeof r.session.sport === "string") &&
-        watchFields.every(
-          (k) => r.session?.[k] == null || Number.isFinite(r.session[k]),
-        ) &&
-        (r.session?.hrZones == null ||
-          (validZoneTimes(r.session.hrZones.seconds) &&
-            (r.session.hrZones.boundaries == null ||
-              validBoundaries(
-                r.session.hrZones.boundaries,
-                r.session.hrZones.seconds.length,
-              )))) &&
-        [r.session?.avgHr, r.session?.maxHr].every(
-          (n) => n == null || validHr(n),
-        ),
-    )
-  )
-    throw Error("Unreadable saved runs");
-  return runs;
 }

@@ -10,7 +10,9 @@ import {
   parseBackup,
   values,
 } from "../src/settings/backup";
-import { banks, keys } from "../src/settings/banks";
+import { banks, keys, type BankValues } from "../src/settings/banks";
+import { backupWorkflow } from "../src/settings/backupWorkflow";
+import { decodeRuns } from "../src/library/decodeRuns";
 import { summarise } from "../src/summary/summary";
 import {
   defaults,
@@ -41,12 +43,15 @@ const sample = {
   plans: { [courses[0].id]: defaultPlan([run]) },
   settings: { ...defaults, distance: "mi" as const },
 };
+const emptyBank = Object.fromEntries(
+  Object.values(keys).map((key) => [key, null]),
+) as BankValues;
 const backup = parseBackup(JSON.stringify(sample));
 test("portable library preserves records, plans and settings and refuses ambiguous merges", () => {
   assert.deepEqual(fromStorage(values(backup)), backup);
   assert.deepEqual(combine(backup, backup, true), backup);
   assert.deepEqual(
-    combine(fromStorage(keys.map(() => null)), backup, false).settings,
+    combine(fromStorage(emptyBank), backup, false).settings,
     defaults,
   );
   assert.equal(
@@ -90,14 +95,14 @@ test("activation failures and stale previews leave active data intact", async ()
   const { version } = await store.snapshot();
   for (fail of ["b:ghost-segments-v1", "ghost-bank-v1"]) {
     await assert.rejects(store.install(version, values(backup)));
-    assert.equal(await store.getItem(keys[0]), "[]");
+    assert.equal(await store.getItem(keys.runs), "[]");
     assert.equal(map.has("b:ghost-runs-v1"), false);
   }
   fail = "";
-  await store.setItem(keys[1], "[]");
+  await store.setItem(keys.courses, "[]");
   await assert.rejects(store.install(version, values(backup)));
   await store.install((await store.snapshot()).version, values(backup));
-  await assert.rejects(store.setItem(keys[0], "stale"));
+  await assert.rejects(store.setItem(keys.runs, "stale"));
   store.resume();
   const result = await store.snapshot();
   assert.deepEqual(fromStorage(result.values), backup);
@@ -141,10 +146,7 @@ test("historical courses, older backups and same-course imports preserve local d
   const prior = parseBackup(
     JSON.stringify({ ...sample, courses: [...courses, old] }),
   );
-  assert.deepEqual(
-    combine(fromStorage(keys.map(() => null)), prior, true),
-    prior,
-  );
+  assert.deepEqual(combine(fromStorage(emptyBank), prior, true), prior);
   const next = track(
     "Another",
     run.points.map((p) => ({ ...p, t: p.t + 30000 })),
@@ -227,7 +229,9 @@ test("mile splits conserve elapsed time and leave stored distances intact", () =
 });
 
 test("library saves switch runs and courses together and preserve queued edits", async () => {
-  const data = new Map(keys.map((k) => [k, k]));
+  const data = new Map(
+    Object.values(keys).map((k) => [k, k] as [string, string]),
+  );
   let fail = "";
   const store = banks({
     async getItem(k) {
@@ -243,21 +247,106 @@ test("library saves switch runs and courses together and preserve queued edits",
   });
   for (fail of ["b:ghost-runs-v1", "b:ghost-courses-v1", "ghost-bank-v1"]) {
     await assert.rejects(store.saveLibrary("runs", "courses"));
-    assert.deepEqual((await store.snapshot()).values, keys);
+    assert.deepEqual(
+      (await store.snapshot()).values,
+      Object.fromEntries(Object.values(keys).map((key) => [key, key])),
+    );
   }
   fail = "";
   const before = await store.snapshot();
   const save = store.saveLibrary("runs", "courses");
-  await Promise.all([save, store.setItem(keys[4], "new prefs")]);
+  await Promise.all([save, store.setItem(keys.preferences, "new prefs")]);
   await assert.rejects(store.install(before.version, before.values));
   await store.saveLibrary("more runs", "more courses");
-  assert.deepEqual((await store.snapshot()).values, [
-    "more runs",
-    "more courses",
-    keys[2],
-    keys[3],
-    "new prefs",
-    keys[5],
-    keys[6],
-  ]);
+  assert.deepEqual((await store.snapshot()).values, {
+    ...before.values,
+    [keys.runs]: "more runs",
+    [keys.courses]: "more courses",
+    [keys.preferences]: "new prefs",
+  });
+});
+
+test("backup workflow reports changes, rejects stale confirmation and preserves the settings choice", async () => {
+  const data = new Map<string, string>();
+  const store = banks({
+    async getItem(key) {
+      return data.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      data.set(key, value);
+    },
+    async removeItem(key) {
+      data.delete(key);
+    },
+  });
+  const workflow = backupWorkflow(store);
+  const incoming = JSON.stringify(backup);
+  const stale = await workflow.preview(incoming);
+  assert.deepEqual(
+    [
+      stale.newRuns,
+      stale.alreadySaved,
+      stale.newCourses,
+      stale.newSegments,
+      stale.newPlans,
+    ],
+    [1, 0, 1, 1, 1],
+  );
+  await store.setItem(keys.replay, "bookmark");
+  await assert.rejects(stale.confirm(true), /Preview again/);
+  const fresh = await workflow.preview(incoming);
+  assert.equal(await fresh.confirm(false), 1);
+  await assert.rejects(
+    store.setItem(keys.preferences, "stale"),
+    /Restore in progress/,
+  );
+  store.resume();
+  assert.equal(await store.getItem(keys.replay), null);
+  assert.deepEqual(parseBackup(await workflow.export()).settings, defaults);
+  const duplicate = await workflow.preview(incoming);
+  assert.deepEqual([duplicate.newRuns, duplicate.alreadySaved], [0, 1]);
+  await duplicate.confirm(true);
+  store.resume();
+  assert.deepEqual(
+    parseBackup(await workflow.export()).settings,
+    backup.settings,
+  );
+  await store.setItem(keys.targets, JSON.stringify({ broken: {} }));
+  await assert.rejects(workflow.export());
+  assert.deepEqual(
+    parseBackup(await workflow.export(backup.plans)).plans,
+    backup.plans,
+  );
+  assert.equal(
+    await store.getItem(keys.targets),
+    JSON.stringify({ broken: {} }),
+  );
+});
+
+test("legacy runs retain historical values that portable backups reject", () => {
+  const legacy = { ...run, warning: false };
+  assert.equal(decodeRuns(JSON.stringify([legacy])).length, 1);
+  assert.throws(() =>
+    parseBackup(JSON.stringify({ ...sample, runs: [legacy] })),
+  );
+});
+
+test("read-back corruption leaves the original bank active", async () => {
+  const data = new Map<string, string>([[keys.runs, "original"]]);
+  const store = banks({
+    async getItem(key) {
+      return data.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      data.set(key, key === "b:" + keys.courses ? "corrupted" : value);
+    },
+    async removeItem(key) {
+      data.delete(key);
+    },
+  });
+  await assert.rejects(
+    store.saveLibrary("replacement", "courses"),
+    /verification failed/,
+  );
+  assert.deepEqual([...data], [[keys.runs, "original"]]);
 });

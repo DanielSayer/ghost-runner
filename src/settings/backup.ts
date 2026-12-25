@@ -1,6 +1,7 @@
+import { keys, type BankValues } from "./banks";
 import { offset } from "../engine/race";
 import { identity } from "../engine/recording";
-import { decodeRuns } from "../library/catalog";
+import { decodeRuns } from "../library/decodeRuns";
 import { decodeCourses, reconcile } from "../library/history";
 import { decodeSegments, segmentKey } from "../segments/model";
 import { validPlan, type Plan } from "../target/plan";
@@ -28,7 +29,7 @@ export function parseBackup(raw: string) {
       Array.isArray(data.courses) &&
       Array.isArray(data.segments),
   );
-  const runs = decodeRuns(JSON.stringify(data.runs)),
+  const runs = decodeRuns(JSON.stringify(data.runs), "portable"),
     courses = decodeCourses(JSON.stringify(data.courses)),
     segments = decodeSegments(JSON.stringify(data.segments));
   const ids = new Map(runs.map((r) => [identity(r), r]));
@@ -47,10 +48,7 @@ export function parseBackup(raw: string) {
         Number.isFinite(new Date(r.start * 1000).getTime()) &&
         Number.isFinite(new Date((r.start + r.duration) * 1000).getTime()),
     );
-    check(
-      (r.watchTime === undefined || typeof r.watchTime === "boolean") &&
-        (r.warning === undefined || typeof r.warning === "string"),
-    );
+    check(r.watchTime === undefined || typeof r.watchTime === "boolean");
     check(
       (r.gpsStart === undefined || r.gpsStart === r.start + r.points[0].t) &&
         (r.gpsEnd === undefined || r.gpsEnd === r.start + r.points.at(-1)!.t),
@@ -112,15 +110,14 @@ export function parseBackup(raw: string) {
   };
 }
 export type Backup = ReturnType<typeof parseBackup>;
-export function fromStorage([
-  runs,
-  courses,
-  segments,
-  plans,
-  settings,
-  ,
-  theme,
-]: (string | null)[]) {
+export function fromStorage({
+  [keys.runs]: runs,
+  [keys.courses]: courses,
+  [keys.segments]: segments,
+  [keys.targets]: plans,
+  [keys.preferences]: settings,
+  [keys.theme]: theme,
+}: BankValues) {
   return parseBackup(
     JSON.stringify({
       format,
@@ -135,14 +132,16 @@ export function fromStorage([
     }),
   );
 }
-export function values(b: Backup) {
-  return [
-    ...[b.runs, b.courses, b.segments, b.plans, b.settings].map((x) =>
-      JSON.stringify(x),
-    ),
-    null,
-    null,
-  ];
+export function values(b: Backup): BankValues {
+  return {
+    [keys.runs]: JSON.stringify(b.runs),
+    [keys.courses]: JSON.stringify(b.courses),
+    [keys.segments]: JSON.stringify(b.segments),
+    [keys.targets]: JSON.stringify(b.plans),
+    [keys.preferences]: JSON.stringify(b.settings),
+    [keys.replay]: null,
+    [keys.theme]: null,
+  };
 }
 export function combine(
   local: Backup,

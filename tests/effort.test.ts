@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { clipEffort } from "../src/engine/effort";
 import { compare, track } from "../src/engine/race";
 import { bookmark, restore } from "../src/library/replayBookmark";
-import { decodeRuns } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 
 const source = track(
   "Park",

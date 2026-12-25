@@ -9,7 +9,7 @@ import {
 } from "../src/library/theoretical";
 import { bookmark, restore } from "../src/library/replayBookmark";
 import { identity } from "../src/engine/recording";
-import { decodeRuns } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 import { recordedSplits, statistics } from "../src/library/history";
 
 // Invented equatorial line; one fix per 10m, recorded every 2–5s.

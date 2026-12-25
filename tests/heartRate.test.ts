@@ -6,7 +6,8 @@ import { gpx, fit } from "../src/imports/decode";
 import { mergeRuns } from "../src/library/mergeRuns";
 import { sample, track, type Fix } from "../src/engine/race";
 import { identity } from "../src/engine/recording";
-import { batch, decodeRuns } from "../src/library/catalog";
+import { batch } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 
 const T0 = 1_600_000_000;
 const fixes: Fix[] = Array.from({ length: 11 }, (_, i) => ({

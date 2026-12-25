@@ -12,14 +12,9 @@ import { date, runLabel } from "../library/runLabel";
 import { clock, type Run } from "../engine/race";
 import { exportRun } from "./export";
 import Storage from "./storage";
-import {
-  type Backup,
-  parseBackup,
-  combine,
-  values,
-  fromStorage,
-} from "./backup";
-import { strToU8 } from "fflate";
+import { backupWorkflow, type RestorePreview } from "./backupWorkflow";
+
+const libraryBackup = backupWorkflow(Storage);
 
 async function share(body: string, extension: string, mimeType: string) {
   if (!(await Sharing.isAvailableAsync()))
@@ -129,19 +124,13 @@ function Duplicates() {
     </Card>
   );
 }
-type Preview = {
-  version: number;
-  local: Backup;
-  incoming: Backup;
-  merged: Backup;
-};
 export function DataSettings() {
   const { busy, failed, segments, targets, runs } = useSession();
   const { saving, error, refresh } = useAppearance();
   const c = useTheme();
   const [size, measure] = useState("Measuring…");
   const [working, wait] = useState(false);
-  const [preview, show] = useState<Preview>();
+  const [preview, show] = useState<RestorePreview>();
   const [settings, choose] = useState("Keep mine");
   const lock = useRef(false);
   const disabled =
@@ -154,13 +143,8 @@ export function DataSettings() {
     !segments.saved ||
     targets.status !== "saved";
   useEffect(() => {
-    Storage.snapshot().then(
-      ({ values }) =>
-        measure(
-          (
-            values.reduce((n, v) => n + (v ? strToU8(v).length : 0), 0) / 1024
-          ).toFixed(1) + " KB",
-        ),
+    libraryBackup.sizeKB().then(
+      (kb) => measure(kb.toFixed(1) + " KB"),
       () => measure("Unavailable"),
     );
   }, [runs]);
@@ -185,11 +169,10 @@ export function DataSettings() {
     }
   }
   async function backup() {
-    const snap = await Storage.snapshot();
-    // Invalid plans have already been isolated by the target editor.
-    if (targets.invalid.length) snap.values[3] = JSON.stringify(targets.plans);
-    const data = fromStorage(snap.values);
-    await share(JSON.stringify(data), "json", "application/json");
+    const body = await libraryBackup.export(
+      targets.invalid.length ? targets.plans : undefined,
+    );
+    await share(body, "json", "application/json");
   }
   async function inspect() {
     const result = await Picker.getDocumentAsync({
@@ -211,42 +194,28 @@ export function DataSettings() {
       )
         file.delete();
     }
-    const incoming = parseBackup(raw);
-    const snap = await Storage.snapshot(),
-      local = fromStorage(snap.values);
-    const merged = combine(local, incoming, false);
+    const next = await libraryBackup.preview(raw);
     choose("Keep mine");
-    show({ version: snap.version, incoming, local, merged });
+    show(next);
   }
   async function restore() {
     if (!preview) return;
-    const data = preview.merged;
-    await Storage.install(
-      preview.version,
-      values(
-        settings === "Keep mine"
-          ? data
-          : { ...data, settings: preview.incoming.settings },
-      ),
-    );
+    const savedRuns = await preview.confirm(settings === "Use backup");
     refresh();
-    Alert.alert("Restore complete", data.runs.length + " saved runs");
+    Alert.alert("Restore complete", savedRuns + " saved runs");
   }
   if (preview) {
-    const { incoming: b, merged: m, local: l } = preview;
-    const added = m.runs.length - l.runs.length;
     return (
       <Card style={{ gap: 14 }}>
         <T display size={21}>
           Review restore
         </T>
         <T>
-          {added} new runs · {b.runs.length - added} already saved
+          {preview.newRuns} new runs · {preview.alreadySaved} already saved
         </T>
         <T>
-          {m.courses.length - l.courses.length} new courses ·{" "}
-          {m.segments.length - l.segments.length} new segments ·{" "}
-          {Object.keys(m.plans).length - Object.keys(l.plans).length} new plans
+          {preview.newCourses} new courses · {preview.newSegments} new segments
+          · {preview.newPlans} new plans
         </T>
         <T>
           Local recordings, names, favourites, segments and plans win on
@@ -265,8 +234,9 @@ export function DataSettings() {
         />
         {settings === "Use backup" && (
           <T color={c.warning}>
-            Replaces all preferences. Online maps {b.settings.online} · Hide
-            endpoints {b.settings.hide} · Export {b.settings.share}
+            Replaces all preferences. Online maps {preview.settings.online} ·
+            Hide endpoints {preview.settings.hide} · Export{" "}
+            {preview.settings.share}
           </T>
         )}
         <Action

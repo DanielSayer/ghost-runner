@@ -15,6 +15,7 @@
 - Use `engine/recording.ts` for recording identity. Bookmarks and segment references use the stable fingerprint. Import deduplication checks every timed coordinate before merging sensor data. Both operations use absolute fix times so a legacy recording can gain a session clock without losing its references.
 - `library/storage.ts` returns runs, records and resolved groups together. The session formats the groups for display. Changing units should never repeat course matching.
 - `settings/banks.ts` serialises writes. When both runs and course membership change, it stages and verifies the new library in the inactive bank before switching the pointer. Other settings carry over. Restore alone keeps writes locked until stale screens unmount. A rename or deletion that leaves course records unchanged can write just the runs key.
+- `library/decodeRuns.ts` reads legacy recordings. Portable backups validate additional recording and library constraints. `settings/backupWorkflow.ts` prepares restore previews and binds confirmation to the bank revision read during preview.
 - Staging needs temporary room for another copy of the recordings. The largest remaining scaling cost is loading and rewriting one JSON array of all GPS samples. Measure peak memory, cold launch and import latency on a phone before moving to per-recording storage. Keep the atomic update and portable backup format independent of the storage engine.
 
 ## Route processing

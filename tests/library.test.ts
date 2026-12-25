@@ -1,7 +1,8 @@
 import { orderedWriter } from "../src/settings/orderedWriter";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { batch, decodeRuns } from "../src/library/catalog";
+import { batch } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 import { track } from "../src/engine/race";
 
 const run = track("Saved", [

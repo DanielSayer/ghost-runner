@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { fit } from "../src/imports/decode";
-import { decodeRuns } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 import { mergeRuns } from "../src/library/mergeRuns";
 import { sensorTrace } from "../src/summary/sensorTrace";
 

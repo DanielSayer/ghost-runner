@@ -1,12 +1,12 @@
+import { keys } from "../settings/banks";
 import { orderedWriter } from "../settings/orderedWriter";
 import Storage from "../settings/storage";
 import { useEffect, useState, useRef } from "react";
 import { Plan, validPlan } from "./plan";
 
-const key = "ghost-targets-v1";
 type Plans = Record<string, Plan>;
 const write = orderedWriter((plans: Plans) =>
-  Storage.setItem(key, JSON.stringify(plans)),
+  Storage.setItem(keys.targets, JSON.stringify(plans)),
 );
 
 export function useTargets() {
@@ -20,7 +20,7 @@ export function useTargets() {
   const latest = useRef(plans);
   useEffect(() => {
     let active = true;
-    Storage.getItem(key)
+    Storage.getItem(keys.targets)
       .then((raw) => {
         if (!active) return;
         const values = JSON.parse(raw ?? "{}");
