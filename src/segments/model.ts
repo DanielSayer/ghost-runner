@@ -1,6 +1,6 @@
 import { Run, offset, sample } from "../engine/race";
 import { Crossing } from "../engine/effort";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { date } from "../library/runLabel";
 
 export type Segment = {

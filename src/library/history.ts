@@ -1,4 +1,5 @@
-import { courses, identity } from "./catalog";
+import { identity } from "../engine/recording";
+import { courses } from "./catalog";
 import { splitRanges } from "../engine/analysis";
 import { Run, compare, sample, offset } from "../engine/race";
 

@@ -1,7 +1,7 @@
+import { identity } from "../engine/recording";
 import {
   bookmark as realBookmark,
   restore as realRestore,
-  identity,
   Pair,
   courses,
 } from "./catalog";

@@ -20,7 +20,7 @@ import { useAppearance, useUnits } from "../ui/Appearance";
 import { mapAvailable } from "../settings/preferences";
 import { useSession } from "../library/session";
 import { date, runLabel, count } from "../library/runLabel";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import {
   indexRuns,
   hits,

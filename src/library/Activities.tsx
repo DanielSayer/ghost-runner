@@ -12,7 +12,7 @@ import { router } from "expo-router";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 import { Run, clock } from "../engine/race";
 import { useScreenLayout } from "../ui/ScreenHeader";
-import { identity } from "./catalog";
+import { identity } from "../engine/recording";
 import { useSession } from "./session";
 import { statistics } from "./history";
 import { date, runLabel } from "./runLabel";

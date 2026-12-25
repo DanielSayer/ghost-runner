@@ -4,13 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mergeRuns } from "../src/library/mergeRuns";
 import { compare, track, type Fix, type Run } from "../src/engine/race";
+import { identity } from "../src/engine/recording";
 import {
   bookmark,
   courses,
   restore,
   suggestions,
   editRun,
-  identity,
 } from "../src/library/catalog";
 
 type XY = [number, number];
@@ -324,6 +324,10 @@ test("restore: bookmark survives legacy refresh", () => {
     ...rest
   } = track("saved name", raw);
   const legacy: Run = rest;
+  assert.equal(identity(legacy), identity(fresh));
+  assert.deepEqual(mergeRuns([fresh], [legacy]), [fresh]);
+  assert.equal(mergeRuns([legacy], [roundTrip(legacy)])[0], legacy);
+  assert.equal(mergeRuns([legacy], [roundTrip(legacy)]).length, 1);
 
   const b = roundTrip(bookmark([legacy, loopOld], 60));
   const refreshed = mergeRuns([legacy, loopOld], [fresh]);

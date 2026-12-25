@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Trash2, X } from "lucide-react-native";
 import { clock, type Run } from "../engine/race";
 import { date, runLabel } from "./runLabel";
-import { identity } from "./catalog";
+import { identity } from "../engine/recording";
 import { useSession } from "./session";
 import { Action, Button, IconButton, Row, T, useTheme } from "../ui/theme";
 

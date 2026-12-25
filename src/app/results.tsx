@@ -10,7 +10,7 @@ import {
   importedRuns,
   type ImportResult,
 } from "../imports/results";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { useSession } from "../library/session";
 import { Action, Button, Row, T, useTheme } from "../ui/theme";
 

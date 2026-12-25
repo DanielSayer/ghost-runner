@@ -1,5 +1,6 @@
 import { offset } from "../engine/race";
-import { decodeRuns, identity } from "../library/catalog";
+import { identity } from "../engine/recording";
+import { decodeRuns } from "../library/catalog";
 import { decodeCourses, reconcile } from "../library/history";
 import { decodeSegments, segmentKey } from "../segments/model";
 import { validPlan, type Plan } from "../target/plan";

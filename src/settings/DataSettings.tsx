@@ -7,7 +7,7 @@ import { Action, Card, Loading, Segmented, T, useTheme } from "../ui/theme";
 import { useAppearance, useUnits } from "../ui/Appearance";
 import { useSession } from "../library/session";
 import { router } from "expo-router";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
 import { clock, type Run } from "../engine/race";
 import { exportRun } from "./export";

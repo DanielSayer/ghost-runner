@@ -22,7 +22,7 @@ import Svg, {
   Text as Label,
 } from "react-native-svg";
 import type { Point, Run } from "../engine/race";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
 import { Terrain } from "../maps/Course";
 import { fit } from "../maps/fit";

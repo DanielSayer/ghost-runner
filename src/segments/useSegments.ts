@@ -10,7 +10,7 @@ import {
 import Storage from "../settings/storage";
 import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { Run } from "../engine/race";
 
 import { scan, resolveSaved, duplicate } from "./discover";

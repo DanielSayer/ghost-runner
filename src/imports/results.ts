@@ -1,4 +1,5 @@
-import { identity, type Outcome } from "../library/catalog";
+import { identity } from "../engine/recording";
+import { type Outcome } from "../library/catalog";
 import type { Run } from "../engine/race";
 
 type Course = { name: string; named?: boolean; runs: Run[] };

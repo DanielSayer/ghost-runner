@@ -5,7 +5,8 @@ import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/imports/decode";
 import { mergeRuns } from "../src/library/mergeRuns";
 import { sample, track, type Fix } from "../src/engine/race";
-import { batch, decodeRuns, identity } from "../src/library/catalog";
+import { identity } from "../src/engine/recording";
+import { batch, decodeRuns } from "../src/library/catalog";
 
 const T0 = 1_600_000_000;
 const fixes: Fix[] = Array.from({ length: 11 }, (_, i) => ({

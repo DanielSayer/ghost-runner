@@ -8,7 +8,8 @@ import {
   sectionClocks,
 } from "../src/library/theoretical";
 import { bookmark, restore } from "../src/library/replayBookmark";
-import { decodeRuns, identity } from "../src/library/catalog";
+import { identity } from "../src/engine/recording";
+import { decodeRuns } from "../src/library/catalog";
 import { recordedSplits, statistics } from "../src/library/history";
 
 // Invented equatorial line; one fix per 10m, recorded every 2–5s.

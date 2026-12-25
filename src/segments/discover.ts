@@ -1,7 +1,7 @@
 import { projectNear, Run, sample } from "../engine/race";
 import { Crossing } from "../engine/effort";
 import { findEfforts } from "../engine/segmentMatch";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { definition, isLoop, metres, Result, Route, Segment } from "./model";
 
 import { coverage, index, Index, Pass, separation, stride } from "./routeIndex";

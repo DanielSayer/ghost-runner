@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { ChevronDown, Lock, Pencil, Play } from "lucide-react-native";
 import { duration } from "../engine/analysis";
 import { clock, Run } from "../engine/race";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { plannedSections, statistics } from "../library/history";
 import { count, date } from "../library/runLabel";
 import { useSession } from "../library/session";

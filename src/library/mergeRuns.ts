@@ -1,3 +1,4 @@
+import { sameRecording } from "../engine/recording";
 import {
   sensorKeys,
   watchFields,
@@ -5,26 +6,12 @@ import {
   type Session,
 } from "../engine/race";
 
-// Older saves have only fix-relative timestamps. Identify the original recording
-// by every timed coordinate, never just the filename or rounded totals.
-function sameRecording(old: Run, run: Run) {
-  return (
-    (old.gpsStart ?? old.start) === run.gpsStart &&
-    old.points.length === run.points.length &&
-    old.points.every((p, i) => {
-      const q = run.points[i];
-      return (
-        p.lat === q.lat &&
-        p.lon === q.lon &&
-        old.start + p.t === run.start + q.t
-      );
-    })
-  );
-}
 // Combine two decodes of one recording. Timing comes from the better source;
 // sensor data fills in from either so re-imports only ever add data.
 function enrich(old: Run, run: Run): Run | undefined {
-  const upgrade = old.gpsStart == null || (!old.session && !!run.session);
+  const upgrade =
+    (old.gpsStart == null && run.gpsStart != null) ||
+    (!old.session && !!run.session);
   const base = upgrade ? run : old,
     other = upgrade ? old : run;
   let gained = upgrade;

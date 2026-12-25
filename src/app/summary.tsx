@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, type TextStyle, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { identity } from "../library/catalog";
+import { identity } from "../engine/recording";
 import { clock } from "../engine/race";
 import { date, runLabel } from "../library/runLabel";
 import { useSession } from "../library/session";

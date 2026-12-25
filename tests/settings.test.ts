@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { track } from "../src/engine/race";
-import { identity } from "../src/library/catalog";
+import { identity } from "../src/engine/recording";
 import { reconcile } from "../src/library/history";
 import { defaultPlan } from "../src/target/plan";
 import {

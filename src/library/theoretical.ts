@@ -1,4 +1,5 @@
-import { identity, mismatch } from "./catalog";
+import { identity } from "../engine/recording";
+import { mismatch } from "./catalog";
 import { recordedSplits } from "./history";
 import { Point, Run, compare, sample } from "../engine/race";
 

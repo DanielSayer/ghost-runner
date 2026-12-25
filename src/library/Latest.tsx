@@ -10,7 +10,7 @@ import { duration } from "../engine/analysis";
 import { stretches } from "../summary/courseResult";
 
 import { useSession } from "./session";
-import { identity } from "./catalog";
+import { identity } from "../engine/recording";
 import { date, runLabel } from "./runLabel";
 import { latestComparison, familiarStretch } from "./discovery";
 

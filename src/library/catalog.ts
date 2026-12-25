@@ -1,3 +1,4 @@
+import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
 import {
   Run,
@@ -53,25 +54,6 @@ export function suggestions(you: Run, runs: Run[]) {
   return { fastest, previous };
 }
 
-const fingerprints = new WeakMap<Run, string>();
-export function identity(run: Run) {
-  let id = fingerprints.get(run);
-  if (id) return id;
-  // Use absolute fix times so refreshing a legacy run keeps its bookmark.
-  let a = 2166136261,
-    b = 5381;
-  for (const point of run.points) {
-    const key = [point.lat, point.lon, run.start + point.t].join(",") + ";";
-    for (let i = 0; i < key.length; i++) {
-      const code = key.charCodeAt(i);
-      a = Math.imul(a ^ code, 16777619);
-      b = Math.imul(b, 33) ^ code;
-    }
-  }
-  id = [run.gpsStart ?? run.start, run.points.length, a, b].join("/");
-  fingerprints.set(run, id);
-  return id;
-}
 export type Pair = [Run, Run];
 export function bookmark([you, ghost]: Pair, time: number) {
   return { you: identity(you), ghost: identity(ghost), time };
