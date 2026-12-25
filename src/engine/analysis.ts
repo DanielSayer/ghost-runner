@@ -1,4 +1,6 @@
-import { Run, clock, sample } from "./race";
+import { type Run } from "./recording";
+import { clock } from "./clock";
+import { sample } from "./sampling";
 
 export function duration(seconds: number) {
   const value = Math.abs(Math.round(seconds));

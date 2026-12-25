@@ -1,4 +1,5 @@
-import { Run, sample } from "./race";
+import { type Run } from "./recording";
+import { sample } from "./sampling";
 
 export type Crossing = NonNullable<Run["effort"]>;
 

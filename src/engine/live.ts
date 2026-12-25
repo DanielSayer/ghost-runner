@@ -1,4 +1,6 @@
-import { offset, projectNear, sample, type Fix, type Run } from "./race";
+import { offset, projectNear } from "./geometry";
+import { sample } from "./sampling";
+import { type Fix, type Run } from "./recording";
 
 export type Observation = Fix & { accuracy?: number };
 export type LiveReading = {

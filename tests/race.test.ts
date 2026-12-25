@@ -96,3 +96,29 @@ test("unobserved session edges are flagged and long tails prevent matching", () 
   assert.match(extended.warning ?? "", /GPS gap/);
   assert.equal(compare(a, extended).matches, false);
 });
+
+test("coverage rejection defers projection and retains mismatch mapping", () => {
+  const elsewhere = track(
+    "far away",
+    b.points.map((p) => ({ ...p, lat: p.lat + 1 })),
+  );
+  let interiorReads = 0;
+  const interior = elsewhere.points[1];
+  Object.defineProperty(elsewhere.points, 1, {
+    get() {
+      interiorReads++;
+      return interior;
+    },
+  });
+
+  const alignment = compare(a, elsewhere);
+  assert.equal(alignment.matches, false);
+  assert.equal(alignment.reason, "Start points are too far apart.");
+  assert.equal(interiorReads, 0);
+  assert.equal(alignment.ghostDistance(a.distance), elsewhere.distance);
+  assert.equal(alignment.gap(a.distance), elsewhere.duration - a.duration);
+  assert.ok(interiorReads > 0);
+  const readsAfterProjection = interiorReads;
+  alignment.ghostDistance(a.distance / 2);
+  assert.equal(interiorReads, readsAfterProjection);
+});

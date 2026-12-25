@@ -1,6 +1,7 @@
 import { compatibleSport } from "../library/discovery";
 import { analyse } from "../engine/analysis";
-import { compare, Run } from "../engine/race";
+import { compare } from "../engine/alignment";
+import { type Run } from "../engine/recording";
 import { statistics } from "../library/history";
 
 export function courseResult(run: Run, attempts: Run[]) {

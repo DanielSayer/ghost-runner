@@ -1,4 +1,4 @@
-import type { Run } from "../engine/race";
+import { type Run } from "../engine/recording";
 
 // One column per logical pixel, retaining peaks and breaks in the sensor feed.
 export type Sensor = "hr" | "spm" | "power" | "altitude";

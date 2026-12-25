@@ -1,5 +1,6 @@
 import { Split, splitRanges } from "./analysis";
-import { Run, sample } from "./race";
+import { type Run } from "./recording";
+import { sample } from "./sampling";
 
 export const splitLengths = [100, 250, 500, 1000] as const;
 export function playbackWindow(s: Split) {

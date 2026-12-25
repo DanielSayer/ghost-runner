@@ -1,4 +1,4 @@
-import { heartRate, type Run } from "../engine/race";
+import { heartRate, type Run } from "../engine/recording";
 
 export type Split = {
   distance: number;

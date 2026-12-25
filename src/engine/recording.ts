@@ -1,4 +1,179 @@
-import type { Run } from "./race";
+import { metres } from "./geometry";
+import { clock } from "./clock";
+
+// hr: heart rate in bpm, present only when the recording measured it.
+export const sensorKeys = ["hr", "spm", "power", "altitude"] as const;
+export type Fix = { lat: number; lon: number; t: number } & Partial<
+  Record<(typeof sensorKeys)[number], number>
+>;
+export type Point = Fix & { d: number };
+export const watchFields = [
+  "calories",
+  "avgSpm",
+  "maxSpm",
+  "steps",
+  "avgPower",
+  "maxPower",
+  "ascent",
+  "descent",
+  "stepLength",
+  "groundContact",
+  "oscillation",
+  "verticalRatio",
+  "temperature",
+  "minHr",
+  "aerobicEffect",
+  "anaerobicEffect",
+  "maxSpeed",
+] as const;
+export type Session = Partial<Record<(typeof watchFields)[number], number>> & {
+  sport?: string;
+  start?: number;
+  elapsed?: number;
+  timer?: number;
+  distance?: number;
+  avgHr?: number;
+  maxHr?: number;
+  hrZones?: { seconds: number[]; boundaries?: number[] };
+};
+export function validZoneTimes(values: unknown): values is number[] {
+  return (
+    Array.isArray(values) &&
+    values.length >= 2 &&
+    values.length <= 16 &&
+    values.every((v) => Number.isFinite(v) && v >= 0) &&
+    values.some((v) => v > 0)
+  );
+}
+export function validBoundaries(
+  values: unknown,
+  count: number,
+): values is number[] {
+  return (
+    Array.isArray(values) &&
+    values.length === count - 1 &&
+    values.every(
+      (v, i) =>
+        Number.isInteger(v) && v > 0 && v < 255 && (!i || v > values[i - 1]),
+    )
+  );
+}
+// Drop sensor dropouts and invalid markers instead of rejecting the run.
+export function heartRate(value: unknown) {
+  const n = typeof value === "string" && value.trim() ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) && n >= 20 && n <= 250
+    ? n
+    : undefined;
+}
+function cleanSession(session?: Session): Session | undefined {
+  if (!session) return;
+  const { avgHr, maxHr, ...rest } = session;
+  for (const key of watchFields) if (rest[key] == null) delete rest[key];
+  const avg = heartRate(avgHr),
+    max = heartRate(maxHr);
+  return {
+    ...rest,
+    ...(avg == null ? {} : { avgHr: avg }),
+    ...(max == null ? {} : { maxHr: max }),
+  };
+}
+export type Run = {
+  // Derived replay only. Never stored as an activity.
+  effort?: {
+    title?: string;
+    source: Run;
+    from: number;
+    to: number;
+    start: number;
+    end: number;
+    uncertain: boolean;
+  };
+  target?: { distance: number; seconds: number[] };
+  composite?: {
+    reference: Run;
+    sources: Run[];
+    sections: {
+      from: number;
+      to: number;
+      seconds: number;
+      run: Run;
+      ties: Run[];
+    }[];
+  };
+  gpsStart?: number;
+  gpsEnd?: number;
+  session?: Session;
+  watchTime?: boolean;
+  warning?: string;
+  name: string;
+  points: Point[];
+  distance: number;
+  duration: number;
+  start: number;
+};
+export class RecordingError extends Error {}
+
+export function track(name: string, fixes: Fix[], raw?: Session): Run {
+  const session = cleanSession(raw);
+  const gpsStart = fixes[0]?.t,
+    gpsEnd = fixes[fixes.length - 1]?.t;
+  const startTime = session?.start,
+    elapsed = session?.elapsed;
+  const watchTime =
+    startTime != null &&
+    elapsed != null &&
+    startTime <= gpsStart &&
+    elapsed >= gpsEnd - startTime;
+  const start = watchTime ? startTime : gpsStart;
+  const duration = watchTime ? elapsed : gpsEnd - gpsStart;
+  let gap = Math.max(gpsStart - start, duration - (gpsEnd - start));
+  let distance = 0;
+  const points = fixes.map((p, i) => {
+    if (
+      ![p.lat, p.lon, p.t].every(Number.isFinite) ||
+      Math.abs(p.lat) > 90 ||
+      Math.abs(p.lon) > 180 ||
+      (i && p.t <= fixes[i - 1].t)
+    )
+      throw new RecordingError("Check GPS coordinates and recording times.");
+    if (i) {
+      distance += metres(fixes[i - 1], p);
+      gap = Math.max(gap, p.t - fixes[i - 1].t);
+    }
+    const point: Point = {
+      lat: p.lat,
+      lon: p.lon,
+      t: p.t - start,
+      d: distance,
+    };
+    for (const key of sensorKeys) {
+      const value = key === "hr" ? heartRate(p.hr) : p[key];
+      if (value != null && Number.isFinite(value)) point[key] = value;
+    }
+    return point;
+  });
+  if (distance < 50)
+    throw new RecordingError(
+      "Choose a recorded route with at least 50 m of timed GPS points.",
+    );
+  return {
+    name,
+    start,
+    distance,
+    points,
+    duration,
+    gpsStart,
+    gpsEnd,
+    session,
+    watchTime,
+    warning:
+      gap > 10
+        ? "GPS gap of " +
+          clock(gap) +
+          ". Positions between fixes are estimates."
+        : undefined,
+  };
+}
 
 const fingerprints = new WeakMap<Run, string>();
 export function identity(run: Run) {
