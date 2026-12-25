@@ -5,6 +5,7 @@ import {
   splitClocks,
   analyse,
   sectionPoints,
+  gainSections,
   signed,
   duration,
 } from "../src/engine/analysis";
@@ -71,4 +72,29 @@ test("displayed split clocks balance fractional finish times", () => {
     ["5:00", "5:01"],
     ["5:01", "5:00"],
   ]);
+});
+
+test("overlay sections interpolate edges and join adjacent gains only once", () => {
+  const paused = track(
+    "pause",
+    [0, 1, 1, 1.5, 2, 2, 3].map((km, i) => ({
+      lat: 0,
+      lon: (km * 1000) / 111195,
+      t: i * 60,
+    })),
+  );
+  assert.deepEqual(
+    sectionPoints(paused, { from: 1000, to: 2000 }).map((p) => p.d),
+    [1000, 1500, 2000],
+  );
+  assert.deepEqual(
+    sectionPoints(paused, { from: 1250, to: 1750 }).map((p) => p.d),
+    [1250, 1500, 1750],
+  );
+  const layers = gainSections(paused, analyse(paused, (d) => d / 100).splits);
+  assert.equal(layers.length, 1);
+  assert.deepEqual(
+    layers[0].points.map((p) => p.d),
+    [0, 1000, 1500, 2000, 3000],
+  );
 });

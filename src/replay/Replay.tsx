@@ -16,7 +16,12 @@ import {
 import Slider from "@react-native-community/slider";
 import { GapChart } from "./GapChart";
 import { AnalysisSheet } from "./AnalysisSheet";
-import { Split, duration, sectionPoints } from "../engine/analysis";
+import {
+  Split,
+  duration,
+  sectionPoints,
+  gainSections,
+} from "../engine/analysis";
 import {
   playbackWindow,
   granular,
@@ -95,24 +100,17 @@ export function Replay({
     () => granular(you, race.gap, length, race.analysisKnots(), !!ghost.target),
     [you, race, length, ghost.target],
   );
-  const segments = useMemo(() => {
-    const merged: { points: typeof you.points; gain: number }[] = [];
-    for (const s of analysis.splits) {
-      const sign = Math.abs(s.gain) < 0.05 ? 0 : Math.sign(s.gain);
-      const last = merged[merged.length - 1];
-      const points = sectionPoints(you, s);
-      if (last && last.gain === sign) last.points.push(...points.slice(1));
-      else merged.push({ points, gain: sign });
-    }
-    return merged;
-  }, [you, analysis]);
+  const segments = useMemo(
+    () => (heat ? gainSections(you, analysis.splits) : undefined),
+    [heat, you, analysis],
+  );
   const selected = useMemo(
     () => (clip ? sectionPoints(you, clip) : undefined),
     [you, clip],
   );
   const section = useMemo(() => {
-    if (!clip) return;
-    const points = sectionPoints(you, clip);
+    if (!selected) return;
+    const points = [...selected];
     // Both runners move on the same clock, so the ghost may already be past this split.
     for (let i = 0; i <= 32; i++) {
       const t = start + ((stop - start) * i) / 32;
@@ -121,7 +119,7 @@ export function Replay({
       );
     }
     return points;
-  }, [you, ghost, race, clip, start, stop]);
+  }, [you, ghost, race, selected, start, stop]);
   const show = useCallback(() => {
     play(false);
     expand(true);
@@ -288,7 +286,7 @@ export function Replay({
         <ReplayMap
           section={section}
           selected={selected}
-          segments={heat ? segments : undefined}
+          segments={segments}
           run={you}
           runners={runners}
         >

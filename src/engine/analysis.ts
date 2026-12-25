@@ -60,12 +60,33 @@ export function splitClocks(s: Split) {
     clock(Math.round(s.end + s.after) - Math.round(s.start + s.before)),
   ];
 }
-export function sectionPoints(run: Run, split: Split) {
-  return [
-    sample(run, "d", split.from),
-    ...run.points.filter((p) => p.d > split.from && p.d < split.to),
-    sample(run, "d", split.to),
-  ];
+export function sectionPoints(run: Run, split: Pick<Split, "from" | "to">) {
+  // Skip all fixes at the start, including stationary samples.
+  const { points } = run;
+  let lo = 0,
+    hi = points.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (points[mid].d <= split.from) lo = mid + 1;
+    else hi = mid;
+  }
+  const section = [sample(run, "d", split.from)];
+  for (; lo < points.length && points[lo].d < split.to; lo++)
+    section.push(points[lo]);
+  section.push(sample(run, "d", split.to));
+  return section;
+}
+
+export function gainSections(run: Run, splits: Split[]) {
+  const merged: { points: typeof run.points; gain: number }[] = [];
+  for (const s of splits) {
+    const sign = Math.abs(s.gain) < 0.05 ? 0 : Math.sign(s.gain);
+    const last = merged[merged.length - 1];
+    const points = sectionPoints(run, s);
+    if (last && last.gain === sign) last.points.push(...points.slice(1));
+    else merged.push({ points, gain: sign });
+  }
+  return merged;
 }
 
 export function turningPoint(data: Analysis) {
