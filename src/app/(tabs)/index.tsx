@@ -21,26 +21,23 @@ import { Lockup, Mark } from "../../brand/Logo";
 import { Terrain } from "../../maps/Course";
 import Svg from "react-native-svg";
 import { Latest } from "../../library/Latest";
-import { useSession, SaveWarning } from "../../library/session";
+import {
+  useImport,
+  useLibrary,
+  useResults,
+  useSessionNavigation,
+  SaveWarning,
+} from "../../library/session";
 export default function Home() {
   const layout = useScreenLayout();
   const c = useTheme();
   const [details, showDetails] = useState(false);
 
   const { width, fontScale } = useWindowDimensions();
-  const {
-    runs,
-    groups,
-    importProgress,
-    openCourse,
-    busy,
-    failed,
-    message,
-    outcomes,
-    report,
-
-    retry,
-  } = useSession();
+  const { runs, groups, busy, failed, retry } = useLibrary();
+  const { importProgress } = useImport();
+  const { message, outcomes, report } = useResults();
+  const { openCourse } = useSessionNavigation();
   const comparison = importComparison(groups, outcomes);
   // Picker, provider and shared-file imports all return here. Show each
   // batch once, even when coming back from a summary or replay.

@@ -7,7 +7,7 @@ import { clock, Run } from "../engine/race";
 import { identity } from "../engine/recording";
 import { plannedSections, statistics } from "../library/history";
 import { count, date } from "../library/runLabel";
-import { useSession } from "../library/session";
+import { useSessionNavigation, useSessionTargets } from "../library/session";
 import { useCourseMeasurements } from "../library/useRecordedSections";
 import { Action, Button, Card, Row, Segmented, T, useTheme } from "../ui/theme";
 import {
@@ -26,7 +26,8 @@ import { Assessment } from "./Assessment";
 import { TimeEditor, splitName } from "./TimeEditor";
 
 export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
-  const { targets, start } = useSession();
+  const { start } = useSessionNavigation();
+  const targets = useSessionTargets();
   const u = useUnits();
   const c = useTheme();
   const saved = targets.plans[id];

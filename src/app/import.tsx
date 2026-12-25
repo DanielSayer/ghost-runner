@@ -11,14 +11,15 @@ import {
 import { View, ScrollView, Linking, Platform, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Action, Card, T, useTheme } from "../ui/theme";
-import { useSession } from "../library/session";
+import { useImport, useLibrary } from "../library/session";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
 
 export default function ImportRuns() {
   const layout = useScreenLayout();
   const c = useTheme();
-  const { update, busy, failed, importProgress } = useSession();
+  const { busy, failed } = useLibrary();
+  const { importRuns, importProgress } = useImport();
   const [help, setHelp] = useState<"watch" | "history">();
   const [provider] = useState(corosProvider);
   const installed = Platform.OS !== "web" && !isRunningInExpoGo();
@@ -66,8 +67,9 @@ export default function ImportRuns() {
             icon={FolderOpen}
             press={() => {
               if (!busy && !failed)
-                void update().then((result) => {
-                  if (result !== "cancelled") router.dismissTo("/");
+                void importRuns().then((result) => {
+                  if (result.status !== "cancelled" && result.status !== "busy")
+                    router.dismissTo("/");
                 });
             }}
             style={{ minHeight: 52 }}

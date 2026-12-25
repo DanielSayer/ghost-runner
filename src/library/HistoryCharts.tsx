@@ -6,7 +6,7 @@ import { Run, clock } from "../engine/race";
 import { statistics } from "./history";
 import { bestSections, theoreticalBest, sectionClocks } from "./theoretical";
 import { useRecordedSections } from "./useRecordedSections";
-import { useSession } from "./session";
+import { useSessionNavigation } from "./session";
 import { date } from "./runLabel";
 import { Row, Action, Card, T, useTheme } from "../ui/theme";
 
@@ -138,7 +138,7 @@ export function Progression({ runs }: { runs: Run[] }) {
 export function BestSplits({ runs }: { runs: Run[] }) {
   const u = useUnits();
   const c = useTheme();
-  const { start } = useSession();
+  const { start } = useSessionNavigation();
   const rows = useRecordedSections(runs);
   const result = useMemo(
     () => (rows ? theoreticalBest(runs) : undefined),

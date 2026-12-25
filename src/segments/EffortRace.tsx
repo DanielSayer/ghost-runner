@@ -6,7 +6,7 @@ import { ChevronDown, Play } from "lucide-react-native";
 import { clipEffort } from "../engine/effort";
 import { compare, Run } from "../engine/race";
 import { preciseTime } from "../engine/stretch";
-import { useSession } from "../library/session";
+import { useSessionNavigation } from "../library/session";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { Choice, duration, label } from "./model";
@@ -98,7 +98,7 @@ export function EffortRace({
   focus?: Run;
   title: string;
 }) {
-  const { start } = useSession();
+  const { start } = useSessionNavigation();
   const u = useUnits();
   const c = useTheme();
   const layout = useScreenLayout();

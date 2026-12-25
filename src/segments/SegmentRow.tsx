@@ -9,7 +9,7 @@ import { fit, outline } from "../maps/fit";
 import { Result, Route, best, duration, metres } from "./model";
 import { count } from "../library/runLabel";
 import { clock, Run } from "../engine/race";
-import { useSession } from "../library/session";
+import { useSessionSegments } from "../library/session";
 
 function Shape({ route }: { route: Route }) {
   const c = useTheme();
@@ -39,7 +39,7 @@ function Shape({ route }: { route: Route }) {
   );
 }
 export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
-  const { segments } = useSession();
+  const segments = useSessionSegments();
   const { route, efforts } = result;
   const u = useUnits();
   const c = useTheme();

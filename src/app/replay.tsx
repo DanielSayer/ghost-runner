@@ -5,12 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, View } from "react-native";
 import { Loading } from "../ui/theme";
 import { Replay } from "../replay/Replay";
-import { SaveWarning, useSession } from "../library/session";
+import { SaveWarning, useLibrary, useReplay } from "../library/session";
 
 export default function Race() {
   const layout = useScreenLayout();
-  const { pair, select, initialTime, busy, progress, persist, groups } =
-    useSession();
+  const { busy, groups } = useLibrary();
+  const { pair, select, initialTime, progress, persist } = useReplay();
 
   useEffect(
     () => () => {

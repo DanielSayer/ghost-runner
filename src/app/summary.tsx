@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { identity } from "../engine/recording";
 import { clock } from "../engine/race";
 import { date, runLabel } from "../library/runLabel";
-import { useSession } from "../library/session";
+import { useLibrary } from "../library/session";
 import { summarise, Split } from "../summary/summary";
 import { ManageRun } from "../library/ManageRun";
 import { ReplayMap } from "../maps/ReplayMap";
@@ -118,7 +118,7 @@ export default function ActivitySummary() {
   const c = useTheme();
   const [managing, manage] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { runs, busy } = useSession();
+  const { runs, busy } = useLibrary();
   const run = runs.find((r) => identity(r) === id);
   const data = useMemo(() => run && summarise(run, u.scale), [run, u.scale]);
   if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;

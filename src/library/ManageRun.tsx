@@ -15,7 +15,7 @@ import { Trash2, X } from "lucide-react-native";
 import { clock, type Run } from "../engine/race";
 import { date, runLabel } from "./runLabel";
 import { identity } from "../engine/recording";
-import { useSession } from "./session";
+import { useLibrary, useSessionSegments } from "./session";
 import { Action, Button, IconButton, Row, T, useTheme } from "../ui/theme";
 
 export function ManageRun({
@@ -29,7 +29,8 @@ export function ManageRun({
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets();
-  const { busy, update, segments } = useSession();
+  const { busy, editRun } = useLibrary();
+  const segments = useSessionSegments();
   const anchored = segments.saved?.filter((s) => s.sourceId === identity(run));
   const [confirm, ask] = useState(deleting);
   const [name, setName] = useState(runLabel(run));
@@ -42,7 +43,7 @@ export function ManageRun({
   async function save() {
     if (busy || (!confirm && !canSave)) return;
     setError("");
-    const saved = await update(
+    const saved = await editRun(
       confirm ? { action: "delete", run } : { action: "rename", run, name },
     );
     if (saved) close();

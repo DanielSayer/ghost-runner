@@ -5,7 +5,11 @@ import * as Picker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { Action, Card, Loading, Segmented, T, useTheme } from "../ui/theme";
 import { useAppearance, useUnits } from "../ui/Appearance";
-import { useSession } from "../library/session";
+import {
+  useLibrary,
+  useSessionSegments,
+  useSessionTargets,
+} from "../library/session";
 import { router } from "expo-router";
 import { identity } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
@@ -84,7 +88,7 @@ export function RunExport({ run }: { run: Run }) {
   );
 }
 function Duplicates() {
-  const { runs } = useSession();
+  const { runs } = useLibrary();
   const u = useUnits();
   const rows = useMemo(() => {
     const sorted = [...runs].sort((a, b) => a.start - b.start);
@@ -125,7 +129,9 @@ function Duplicates() {
   );
 }
 export function DataSettings() {
-  const { busy, failed, segments, targets, runs } = useSession();
+  const { busy, failed, runs } = useLibrary();
+  const segments = useSessionSegments();
+  const targets = useSessionTargets();
   const { saving, error, refresh } = useAppearance();
   const c = useTheme();
   const [size, measure] = useState("Measuring…");

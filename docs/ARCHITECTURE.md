@@ -5,7 +5,7 @@
 - `app/` contains Expo Router screens and navigation. Keep reusable components beside the feature they serve.
 - `engine/` calculates track positions, alignment, splits and gaps. Keep it independent of React, storage and providers so tests and the simulator can run in Node.
 - `imports/` turns files, shared documents and provider downloads into recordings. Add providers alongside `imports/coros/`. Keep ZIP validation and decompression in `zip.ts`.
-- `library/` owns saved runs, course history, comparisons and replay restoration. The session coordinates changes, `mergeRuns.ts` decides how to combine repeated imports, and `storage.ts` handles persistence.
+- `library/` owns saved runs, course history, comparisons and replay restoration. The React-free library store serialises loads and edits and runs the import workflow, `mergeRuns.ts` decides how to combine repeated imports, and `storage.ts` handles persistence.
 - `summary/` presents a single activity. `replay/` controls playback and analysis for a pair.
 - `maps/` renders tracks on native and web. Both implementations share `mapProps.ts` and can observe the playback clock without controlling it.
 - `ui/` holds shared visual primitives and the theme.
@@ -25,7 +25,7 @@
 
 ## Keep the first version local
 
-One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at Home in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx owns the library and pair. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
+One Expo TypeScript app is enough for the import and replay workflow. No server or credentials are needed. Expo Router starts at Home in src/app/(tabs)/index.tsx and opens src/app/replay.tsx for playback. The session provider in src/library/session.tsx composes the library store, replay, import status, course selection, targets and segments through separate contexts. Route URLs contain no activity data. Keep native APIs at the boundary so the race calculations can run under Node. Extract a shared engine package when a second consumer needs it.
 
 - src/imports/localFiles.ts adapts the document picker and shared files to the same source interface as provider downloads. src/settings/banks.ts manages the versioned AsyncStorage banks. GPS data is sensitive and the store is not separately encrypted.
 - src/imports/decode.ts retains single-session FIT start, elapsed seconds, timer seconds and device metres separately from the timed GPS bounds. A session clock must encompass every fix. Otherwise replay uses the first and last fixes, as for GPX and multi-session files. Elapsed includes pauses. Stationary samples hold position. Between observations the engine interpolates, so the exact location of a pause without fixes is unknown. The first and last positions hold across missing session edges.
@@ -57,7 +57,7 @@ Call `finish(elapsed)` only on an explicit finish signal. It returns null unless
 ## Course history
 
 - `src/library/history.ts` reconciles the automatic pairwise groups with `ghost-courses-v1` metadata. IDs and names follow timed-trace fingerprints rather than display order. Largest overlap wins when groups change; ties favour the earlier metadata record. Each active fingerprint belongs to one record. Historical fingerprints and names remain locally after deletion so an original re-import can restore its name; no coordinates are duplicated into this key. Clearing app data removes both runs and metadata.
-- Metadata is saved before a changed run library, so deleting a course anchor cannot lose its name. Failed reads block changes; failed writes keep the visible library and names unchanged. The original run and replay keys remain intact.
+- Run and membership changes are saved together so deleting a course anchor cannot lose its name. Failed reads block changes. A failed reconciliation write still lets the library open and the next save includes any metadata that has yet to reach disk. The original run and replay keys remain intact.
 - The library opens `src/app/course.tsx` through a session-held course ID; no names, GPS data or fingerprints enter route URLs. Library, history, comparison and replay resolve names from the same session groups.
 - PB and competition ranks use rounded finish seconds (1, tied 1, 3). Average is the arithmetic mean of all saved elapsed/GPS finish times. The progression chart uses actual recording dates, supports touch selection and accessible increment/decrement actions.
 - Best splits align every attempt to the oldest currently saved reference trace using replay projection. They share kilometre boundaries and the existing 50 m remainder rule, and rounded boundary differences sum to each recorded finish. Gaps over 10 seconds exclude the affected section from bests. Changing the oldest saved trace may slightly change the common GPS boundaries. Each winning section shows its source date and ties.

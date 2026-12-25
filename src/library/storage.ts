@@ -1,44 +1,64 @@
 import { orderedWriter } from "../settings/orderedWriter";
-import Storage from "../settings/storage";
+import { keys, type banks } from "../settings/banks";
 import { Run } from "../engine/race";
 import { decodeRuns } from "./decodeRuns";
-import { bookmark } from "./replayBookmark";
+import type { bookmark } from "./replayBookmark";
 import { CourseRecord, decodeCourses, reconcile } from "./history";
 
-const key = "ghost-runs-v1";
-const replay = "ghost-replay-v1";
-async function readCourses() {
-  return decodeCourses(await Storage.getItem("ghost-courses-v1"));
+export function libraryStorage(
+  storage: Pick<
+    ReturnType<typeof banks>,
+    "getItem" | "setItem" | "removeItem" | "saveLibrary"
+  >,
+) {
+  let persistedCourses: string | undefined;
+
+  function requireRead() {
+    if (persistedCourses === undefined)
+      throw Error("Read the library before saving");
+  }
+
+  async function saveCourses(records: CourseRecord[]) {
+    requireRead();
+    const serialized = JSON.stringify(records);
+    await storage.setItem(keys.courses, serialized);
+    persistedCourses = serialized;
+  }
+
+  return {
+    async readLibrary() {
+      persistedCourses = undefined;
+      const runs = decodeRuns(await storage.getItem(keys.runs));
+      const records = decodeCourses(await storage.getItem(keys.courses));
+      const history = reconcile(runs, records);
+      persistedCourses = JSON.stringify(records);
+      if (persistedCourses !== JSON.stringify(history.records))
+        await saveCourses(history.records).catch(() => {});
+      return { runs, ...history };
+    },
+    async saveLibrary(runs: Run[], records: CourseRecord[]) {
+      requireRead();
+      if (runs.some((r) => r.composite || r.target || r.effort))
+        throw Error("A derived ghost is not a saved activity.");
+      const history = reconcile(runs, records);
+      const courses = JSON.stringify(history.records);
+      const serialized = JSON.stringify(runs);
+      if (courses === persistedCourses)
+        await storage.setItem(keys.runs, serialized);
+      else await storage.saveLibrary(serialized, courses);
+      persistedCourses = courses;
+      return { runs, ...history };
+    },
+    saveCourses,
+    async readBookmark(): Promise<unknown> {
+      const raw = await storage.getItem(keys.replay);
+      return raw === null ? undefined : JSON.parse(raw);
+    },
+    saveBookmark: orderedWriter(
+      (value: ReturnType<typeof bookmark> | undefined) =>
+        value
+          ? storage.setItem(keys.replay, JSON.stringify(value))
+          : storage.removeItem(keys.replay),
+    ),
+  };
 }
-export async function saveCourses(records: CourseRecord[]) {
-  await Storage.setItem("ghost-courses-v1", JSON.stringify(records));
-}
-export async function readLibrary() {
-  const runs = decodeRuns(await Storage.getItem(key));
-  const records = await readCourses();
-  const history = reconcile(runs, records);
-  if (JSON.stringify(records) !== JSON.stringify(history.records))
-    await saveCourses(history.records);
-  return { runs, ...history };
-}
-export async function saveLibrary(runs: Run[], records: CourseRecord[]) {
-  if (runs.some((r) => r.composite || r.target || r.effort))
-    throw Error("A derived ghost is not a saved activity.");
-  const history = reconcile(runs, records);
-  const courses = JSON.stringify(history.records);
-  // Most renames and deletions only change the run payload.
-  if (courses === JSON.stringify(records))
-    await Storage.setItem(key, JSON.stringify(runs));
-  else await Storage.saveLibrary(JSON.stringify(runs), courses);
-  return { runs, ...history };
-}
-export async function readBookmark() {
-  const raw = await Storage.getItem(replay);
-  return raw === null ? undefined : JSON.parse(raw);
-}
-export const saveBookmark = orderedWriter(
-  (value: ReturnType<typeof bookmark> | undefined) =>
-    value
-      ? Storage.setItem(replay, JSON.stringify(value))
-      : Storage.removeItem(replay),
-);

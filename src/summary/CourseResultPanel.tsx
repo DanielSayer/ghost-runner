@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { Run, clock } from "../engine/race";
 import { duration } from "../engine/analysis";
-import { useSession } from "../library/session";
+import { useLibrary, useSessionNavigation } from "../library/session";
 import { Action, Card, Row, T, useTheme } from "../ui/theme";
 import { date } from "../library/runLabel";
 import { courseResult } from "./courseResult";
@@ -39,7 +39,7 @@ function insightText(insights: Result["insights"]) {
 }
 
 export function CourseResult({ run }: { run: Run }) {
-  const { groups } = useSession();
+  const { groups } = useLibrary();
   const c = useTheme();
   const attempts = groups.find((g) => g.runs.includes(run))?.runs;
   const result = useMemo(
@@ -72,7 +72,7 @@ export function CourseComparisons({
   run: Run;
   result: Result;
 }) {
-  const { start } = useSession();
+  const { start } = useSessionNavigation();
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 360;

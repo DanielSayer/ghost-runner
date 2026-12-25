@@ -3,14 +3,14 @@ import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Plus } from "lucide-react-native";
 import { router } from "expo-router";
-import { useSession } from "../../library/session";
+import { useLibrary, useSessionSegments } from "../../library/session";
 import { Action, Card, Row, T, useTheme } from "../../ui/theme";
 import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
 import { segmentKey, Segment } from "../../segments/model";
 import { SegmentRow } from "../../segments/SegmentRow";
 
 function Missing({ item }: { item: Segment }) {
-  const { segments } = useSession();
+  const segments = useSessionSegments();
   const [confirm, set] = useState(false);
   const [failed, fail] = useState(false);
   const c = useTheme();
@@ -35,7 +35,8 @@ function Missing({ item }: { item: Segment }) {
   );
 }
 export default function Segments() {
-  const { segments, runs, failed, busy, retry } = useSession();
+  const { runs, failed, busy, retry } = useLibrary();
+  const segments = useSessionSegments();
   const { saved, results, error } = segments;
   const [limit, more] = useState(10);
   const c = useTheme();

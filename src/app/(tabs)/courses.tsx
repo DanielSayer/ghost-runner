@@ -16,13 +16,18 @@ import {
 import { RouteThumb } from "../../maps/RouteThumb";
 import { clock } from "../../engine/race";
 import { count, date } from "../../library/runLabel";
-import { useSession } from "../../library/session";
+import {
+  useLibrary,
+  useSessionNavigation,
+  useSessionTargets,
+} from "../../library/session";
 
 export default function Courses() {
   const c = useTheme(),
     layout = useScreenLayout();
-  const { groups, openCourse, targets, busy, failed, retry, editCourse } =
-    useSession();
+  const { groups, busy, failed, retry, editCourse } = useLibrary();
+  const { openCourse } = useSessionNavigation();
+  const targets = useSessionTargets();
   const [error, setError] = useState(false);
   const rows = useMemo(
     () =>

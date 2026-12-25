@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useSession } from "../library/session";
+import { useLibrary, useSessionSegments } from "../library/session";
 import { SegmentEditor } from "../segments/SegmentEditor";
 
 export default function NewSegment() {
-  const { runs, segments } = useSession();
+  const { runs } = useLibrary();
+  const segments = useSessionSegments();
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <SegmentEditor

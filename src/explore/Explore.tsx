@@ -18,7 +18,11 @@ import {
 import { ScreenHeader } from "../ui/ScreenHeader";
 import { useAppearance, useUnits } from "../ui/Appearance";
 import { mapAvailable } from "../settings/preferences";
-import { useSession } from "../library/session";
+import {
+  useLibrary,
+  useSessionNavigation,
+  useSessionSegments,
+} from "../library/session";
 import { date, runLabel, count } from "../library/runLabel";
 import { identity } from "../engine/recording";
 import {
@@ -40,7 +44,7 @@ import { selectStretch, type Selection } from "./selection";
 import type { Run } from "../engine/race";
 
 export default function Explore() {
-  const { runs, busy } = useSession();
+  const { runs, busy } = useLibrary();
   const first = useMemo(
     () =>
       indexRuns(
@@ -95,7 +99,9 @@ function Explorer({
   const c = useTheme(),
     u = useUnits(),
     focused = useIsFocused();
-  const { groups, openCourse, segments } = useSession();
+  const { groups } = useLibrary();
+  const { openCourse } = useSessionNavigation();
+  const segments = useSessionSegments();
   const { prefs } = useAppearance(),
     network = useNetInfo();
   const [online, toggle] = useState(false),
@@ -423,7 +429,8 @@ function Explorer({
   );
 }
 function Compare({ start, end }: { start: Hit; end: Hit }) {
-  const { segments, runs } = useSession(),
+  const { runs } = useLibrary();
+  const segments = useSessionSegments(),
     u = useUnits();
   const [active, go] = useState(false);
   const work = useMemo(

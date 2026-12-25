@@ -11,12 +11,13 @@ import {
   type ImportResult,
 } from "../imports/results";
 import { identity } from "../engine/recording";
-import { useSession } from "../library/session";
+import { useLibrary, useResults } from "../library/session";
 import { Action, Button, Row, T, useTheme } from "../ui/theme";
 
 export default function Results() {
   const c = useTheme();
-  const { groups, outcomes, report } = useSession();
+  const { groups } = useLibrary();
+  const { outcomes, report } = useResults();
   // Starting a replay clears the library receipt. Keep this batch on Back.
   const [batch] = useState(outcomes);
   const pages = useMemo(() => importedRuns(groups, batch), [groups, batch]);

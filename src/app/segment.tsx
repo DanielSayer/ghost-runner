@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useSession } from "../library/session";
+import { useLibrary, useSessionSegments } from "../library/session";
 import {
   Action,
   Card,
@@ -36,7 +36,7 @@ function Manage({
   saved: boolean;
   close: () => void;
 }) {
-  const { segments } = useSession();
+  const segments = useSessionSegments();
   const c = useTheme();
   const [name, rename] = useState(route.name);
   const [failed, fail] = useState(false);
@@ -105,7 +105,8 @@ function Manage({
 }
 export default function SegmentDetail() {
   const u = useUnits();
-  const { segments, busy } = useSession();
+  const { busy } = useLibrary();
+  const segments = useSessionSegments();
   const { results, current, focus } = segments;
   const layout = useScreenLayout();
 

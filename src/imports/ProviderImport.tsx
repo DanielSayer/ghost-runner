@@ -11,7 +11,7 @@ import {
   type ActivityProvider,
 } from "./activityProvider";
 import { readSources } from "./importFiles";
-import { useSession } from "../library/session";
+import { useImport, useLibrary } from "../library/session";
 import { Action, T, Row, useTheme } from "../ui/theme";
 
 function period(offset: number) {
@@ -40,7 +40,8 @@ function period(offset: number) {
 
 export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const c = useTheme();
-  const { busy, failed, update, showProgress, importProgress } = useSession();
+  const { busy, failed } = useLibrary();
+  const { importRuns, showProgress, importProgress } = useImport();
   const [connected, setConnected] = useState(false);
   const [runs, setRuns] = useState<Activity[]>([]);
   const [selected, select] = useState<Activity[]>([]);
@@ -212,14 +213,16 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
                 async () => {
-                  const saved = await update(undefined, () =>
+                  const saved = await importRuns(() =>
                     readSources(
                       selectedSources(provider, selected),
                       showProgress,
                     ),
                   );
-                  if (saved === true) await provider.rememberImport().catch(() => {});
-                  router.dismissTo("/");
+                  if (saved.status === "saved")
+                    await provider.rememberImport().catch(() => {});
+                  if (saved.status !== "busy" && saved.status !== "cancelled")
+                    router.dismissTo("/");
                 },
                 "import",
               )}

@@ -9,7 +9,12 @@ import { Run, clock } from "../engine/race";
 import { duration } from "../engine/analysis";
 import { stretches } from "../summary/courseResult";
 
-import { useSession } from "./session";
+import {
+  useLibrary,
+  useSessionNavigation,
+  useSessionSegments,
+  useSessionTargets,
+} from "./session";
 import { identity } from "../engine/recording";
 import { date, runLabel } from "./runLabel";
 import { latestComparison, familiarStretch } from "./discovery";
@@ -57,7 +62,10 @@ function useChange(latest: Run, previous?: Run) {
 }
 
 export function Latest() {
-  const { groups, start, openCourse, targets, segments, busy } = useSession();
+  const { groups, busy } = useLibrary();
+  const { start, openCourse } = useSessionNavigation();
+  const segments = useSessionSegments();
+  const targets = useSessionTargets();
   const u = useUnits();
   const c = useTheme(),
     group = groups[0];

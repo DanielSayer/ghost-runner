@@ -8,7 +8,12 @@ import { router } from "expo-router";
 import { ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Pencil, Play } from "lucide-react-native";
-import { useSession } from "../library/session";
+import {
+  useLibrary,
+  useResults,
+  useSelectedCourse,
+  useSessionNavigation,
+} from "../library/session";
 import { statistics } from "../library/history";
 import { clock, Run } from "../engine/race";
 
@@ -34,16 +39,10 @@ export default function CourseHistory() {
   const layout = useScreenLayout();
   const c = useTheme();
   const { prefs } = useAppearance();
-  const {
-    groups,
-    courseId,
-    showTarget,
-    busy,
-    editCourse,
-    runs,
-    start,
-    message,
-  } = useSession();
+  const { groups, busy, editCourse, runs } = useLibrary();
+  const { message } = useResults();
+  const { start } = useSessionNavigation();
+  const { courseId, showTarget } = useSelectedCourse();
   const group = groups.find((g) => g.id === courseId);
   const stats = useMemo(
     () => (group ? statistics(group.runs) : undefined),

@@ -13,7 +13,7 @@ import { SettingsButton } from "../../ui/ScreenHeader";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
 import { Run } from "../../engine/race";
 import { Activities } from "../../library/Activities";
-import { useSession } from "../../library/session";
+import { useLibrary, useSessionNavigation } from "../../library/session";
 import {
   distances as metric,
   filterRows,
@@ -28,7 +28,8 @@ export default function Runs() {
     useUnits().unit === "km"
       ? metric
       : ["Any distance", "< 3.11 mi", "3.11–6.21 mi", "6.21+ mi"];
-  const { runs, groups, start, busy, failed, retry } = useSession();
+  const { runs, groups, busy, failed, retry } = useLibrary();
+  const { start } = useSessionNavigation();
   const [swiped, swipe] = useState<Run>();
   const [query, search] = useState(""),
     [distance, setDistance] = useState(0),

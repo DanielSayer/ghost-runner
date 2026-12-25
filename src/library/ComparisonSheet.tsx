@@ -15,7 +15,7 @@ import { Run, clock } from "../engine/race";
 import { mismatch, suggestions } from "./catalog";
 import { Action, IconButton, Row, T, useTheme } from "../ui/theme";
 import { Mark } from "../brand/Logo";
-import { useSession } from "./session";
+import { useLibrary } from "./session";
 
 import { useRecordedSections } from "./useRecordedSections";
 import { theoreticalBest } from "./theoretical";
@@ -64,7 +64,7 @@ export function ComparisonSheet({
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets();
-  const { groups } = useSession();
+  const { groups } = useLibrary();
   const group = groups.find((g) => g.runs.includes(you));
   const courseName = group?.name;
   const rows = useRecordedSections(group?.runs);
