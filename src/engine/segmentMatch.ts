@@ -1,5 +1,6 @@
-import { sameRecording } from "./recording";
-import { offset, sample, type Point, type Run } from "./race";
+import { sameRecording, type Point, type Run } from "./recording";
+import { offset } from "./geometry";
+import { sample } from "./sampling";
 
 // Absolute source GPS metres.
 export type Span = { from: number; to: number };

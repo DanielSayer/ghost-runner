@@ -3,8 +3,6 @@ import { identity } from "../engine/recording";
 import { courses } from "./catalog";
 import type { Run } from "../engine/recording";
 
-export { plannedSections, recordedSplits, recordedTiming } from "./splitTiming";
-
 export type CourseRecord = {
   id: string;
   name: string;

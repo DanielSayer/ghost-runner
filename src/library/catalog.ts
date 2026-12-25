@@ -4,7 +4,6 @@ import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
 import type { Run } from "../engine/recording";
 import { compare, coverageMismatch } from "../engine/alignment";
-export type { Outcome } from "../imports/results";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();

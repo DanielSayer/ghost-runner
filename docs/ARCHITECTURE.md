@@ -6,6 +6,8 @@
 - `engine/` calculates track positions, alignment, splits and gaps. Keep it independent of React, storage and providers so tests and the simulator can run in Node.
 - `imports/` turns files, shared documents and provider downloads into recordings. Add providers alongside `imports/coros/`. Keep ZIP validation and decompression in `zip.ts`.
 - `library/` owns saved runs, course history, comparisons and replay restoration. The React-free library store serialises loads and edits and runs the import workflow, `mergeRuns.ts` decides how to combine repeated imports, and `storage.ts` handles persistence.
+- `storage/` owns the AsyncStorage banks, their typed keys and ordered writes. `settings/` holds preferences and the backup workflow.
+- `work/` runs long generators within a per-frame budget. Use `useWork` for slow derivations in screens.
 - `summary/` presents a single activity. `replay/` controls playback and analysis for a pair.
 - `maps/` renders tracks on native and web. Both implementations share `mapProps.ts` and can observe the playback clock without controlling it.
 - `ui/` holds shared visual primitives and the theme.
@@ -13,7 +15,7 @@
 ## Recording and storage boundaries
 
 - Use `engine/recording.ts` for recording identity. Bookmarks and segment references use the stable fingerprint. Import deduplication checks every timed coordinate before merging sensor data. Both operations use absolute fix times so a legacy recording can gain a session clock without losing its references.
-- `library/storage.ts` returns runs, records and resolved groups together. The library?s course name formatter writes generated names and converts them for display. Changing units should never repeat course matching.
+- `library/storage.ts` returns runs, records and resolved groups together. The library's course name formatter writes generated names and converts them for display. Changing units should never repeat course matching.
 - `storage/banks.ts` serialises writes. When both runs and course membership change, it stages and verifies the new library in the inactive bank before switching the pointer. Other settings carry over. Restore alone keeps writes locked until stale screens unmount. A rename or deletion that leaves course records unchanged can write just the runs key.
 - `library/decodeRuns.ts` reads legacy recordings. Portable backups validate additional recording and library constraints. `settings/backupWorkflow.ts` prepares restore previews and binds confirmation to the bank revision read during preview.
 - Staging needs temporary room for another copy of the recordings. The largest remaining scaling cost is loading and rewriting one JSON array of all GPS samples. Measure peak memory, cold launch and import latency on a phone before moving to per-recording storage. Keep the atomic update and portable backup format independent of the storage engine.

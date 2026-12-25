@@ -1,5 +1,5 @@
 import { keys, type BankValues } from "../storage/banks";
-import { offset } from "../engine/geometry";
+import { metres } from "../engine/geometry";
 import { identity } from "../engine/recording";
 import { decodeRuns } from "../library/decodeRuns";
 import { decodeCourses, reconcile } from "../library/history";
@@ -57,8 +57,7 @@ export function parseBackup(raw: string) {
     let total = 0;
     for (const [i, p] of r.points.entries()) {
       if (i) {
-        const { x, y } = offset(r.points[i - 1], p);
-        total += Math.hypot(x, y);
+        total += metres(r.points[i - 1], p);
       }
       check(Math.abs(total - p.d) < 0.01);
       exact(p, "lat lon t d hr spm power altitude");

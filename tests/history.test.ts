@@ -1,12 +1,8 @@
 import { test } from "node:test";
+import { recordedSplits } from "../src/library/splitTiming";
 import assert from "node:assert/strict";
 import { track } from "../src/engine/recording";
-import {
-  decodeCourses,
-  reconcile,
-  recordedSplits,
-  statistics,
-} from "../src/library/history";
+import { decodeCourses, reconcile, statistics } from "../src/library/history";
 
 function run(day: number, seconds = 600, offset = 0) {
   return track(
