@@ -41,6 +41,7 @@ for (const spread of [false, true]) {
     "heap delta MB",
     (process.memoryUsage().heapUsed - before) / 1e6,
   );
+  measure("cached overview", paint(atlas, box, (box[2] - box[0]) / 120));
   measure("zoom", paint(atlas, [0.017, -0.003, 0.024, 0.003], 0.00006));
   const start = performance.now();
   console.log(

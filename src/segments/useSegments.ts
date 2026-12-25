@@ -34,9 +34,11 @@ export function useSegments(runs: Run[]) {
     const timer = setTimeout(() => allowDiscovery(runs), 1200);
     return () => clearTimeout(timer);
   }, [path, runs, idleRuns]);
+  const [exploring, exploreSegments] = useState(false);
   const visible =
+    (path === "/explore" && exploring) ||
     (path === "/" && idleRuns === runs) ||
-    ["/segments", "/summary", "/segment", "/explore"].includes(path);
+    ["/segments", "/summary", "/segment"].includes(path);
   const [discovered, publish] = useState<{ runs: Run[]; rows: Result[] }>();
   const [matched, remember] = useState<{
     runs: Run[];
@@ -174,6 +176,7 @@ export function useSegments(runs: Run[]) {
   }
   return {
     results,
+    exploreSegments,
     scanning: !error && (!results || !automatic),
     saved,
     writing,

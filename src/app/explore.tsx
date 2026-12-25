@@ -1,5 +1,5 @@
 import { router, useIsFocused } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, FlatList, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isRunningInExpoGo } from "expo";
@@ -40,23 +40,35 @@ import type { Run } from "../engine/race";
 
 export default function Explore() {
   const { runs, busy } = useSession();
-  const work = useMemo(() => indexRuns(runs), [runs]);
+  const first = useMemo(
+    () =>
+      indexRuns(
+        runs.length ? [runs.reduce((a, b) => (a.start > b.start ? a : b))] : [],
+      ),
+    [runs],
+  );
+  const { value: preview } = useWork(first);
+  const work = useMemo(
+    () => (preview ? indexRuns(runs) : undefined),
+    [runs, preview],
+  );
   const { value: atlas } = useWork(work);
   const [size, resize] = useState<Size>();
   return (
     <SafeAreaView style={{ flex: 1, paddingHorizontal: 14, gap: 10 }}>
       <ScreenHeader title="Run map" />
       <View style={{ flex: 1 }} onLayout={(e) => resize(e.nativeEvent.layout)}>
-        {!atlas || !size || busy ? (
+        {(!atlas && !preview?.tracks.size) || !size || busy ? (
           <Loading />
-        ) : !atlas.tracks.size ? (
+        ) : atlas && !atlas.tracks.size ? (
           <View style={{ gap: 16, marginVertical: 32 }}>
             <T>Import a GPS recording to see your routes here.</T>
             <Action label="Import runs" press={() => router.push("/import")} />
           </View>
         ) : (
           <Explorer
-            atlas={atlas}
+            atlas={atlas ?? preview!}
+            indexing={!atlas}
             size={{ width: size.width, height: size.height * 0.55 }}
           />
         )}
@@ -65,8 +77,18 @@ export default function Explore() {
   );
 }
 const heat = ["#508CE2", "#1DBCA9", "#F5B93C", "#FA5459"];
-type Item = { title: string; detail: string; open: () => void };
-function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
+type Item = { open: () => void } & (
+  { title: string; detail: string } | { run: Run }
+);
+function Explorer({
+  atlas,
+  size,
+  indexing,
+}: {
+  atlas: Atlas;
+  size: Size;
+  indexing: boolean;
+}) {
   const c = useTheme(),
     u = useUnits(),
     focused = useIsFocused();
@@ -81,6 +103,12 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
     mapAvailable(prefs, network, failed);
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
+  const { exploreSegments } = segments;
+  useEffect(() => {
+    if (!focused || tab !== "Segments") return;
+    exploreSegments(true);
+    return () => exploreSegments(false);
+  }, [focused, tab, exploreSegments]);
   const [view, move] = useState<Viewport>(() =>
     fitBox(
       [...atlas.tracks].sort(([a], [b]) => b.start - a.start)[0][1].bounds,
@@ -125,7 +153,7 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
     else finish(h);
   }
   function tap(p: XY) {
-    if (end) return;
+    if (end || indexing) return;
     const found = hits(
       atlas,
       p,
@@ -177,8 +205,7 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
       ? near.map((h) => h.run)
       : Array.from(value?.visible ?? []).sort((a, b) => b.start - a.start);
     return list.map((r) => ({
-      title: runLabel(r),
-      detail: date(r) + " · " + u.distance(r.distance),
+      run: r,
       open: () =>
         router.push({ pathname: "/summary", params: { id: identity(r) } }),
     }));
@@ -230,11 +257,13 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
               />
             )}
             <View style={{ flex: 1 }} />
-            <IconButton
-              label="Fit all runs"
-              icon={Maximize2}
-              press={() => move(fitBox(atlas.bounds, size))}
-            />
+            {!indexing && (
+              <IconButton
+                label="Fit all runs"
+                icon={Maximize2}
+                press={() => move(fitBox(atlas.bounds, size))}
+              />
+            )}
           </Row>
         </View>
         <View style={{ position: "absolute", right: 10, bottom: 44, gap: 6 }}>
@@ -296,7 +325,7 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
           change={setTab}
         />
       )}
-      {!value ? (
+      {!value || indexing ? (
         <T color={c.sub}>Drawing routes…</T>
       ) : message ? (
         <T color={c.warning}>{message}</T>
@@ -322,7 +351,7 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
         </T>
       ) : (
         <FlatList
-          data={rows}
+          data={indexing ? [] : rows}
           key={tab + !!near}
           initialNumToRender={5}
           windowSize={3}
@@ -337,39 +366,53 @@ function Explorer({ atlas, size }: { atlas: Atlas; size: Size }) {
               </T>
             ) : undefined
           }
-          renderItem={({ item, index }) => (
-            <Row style={{ borderBottomWidth: 1, borderColor: c.line, gap: 8 }}>
-              <Button
-                label={item.title}
-                press={item.open}
-                style={{
-                  flex: 1,
-                  alignItems: "flex-start",
-                  paddingVertical: 10,
-                }}
+          renderItem={({ item, index }) => {
+            const { title, detail } =
+              "run" in item
+                ? {
+                    title: runLabel(item.run),
+                    detail:
+                      date(item.run) +
+                      " \u00b7 " +
+                      u.distance(item.run.distance),
+                  }
+                : item;
+            return (
+              <Row
+                style={{ borderBottomWidth: 1, borderColor: c.line, gap: 8 }}
               >
-                <T fit weight="semi">
-                  {item.title}
-                </T>
-                <T size={12} color={c.sub}>
-                  {item.detail}
-                </T>
-              </Button>
-              {near && !source && near[index].run.distance >= minimumSpan ? (
-                <Action
-                  label="Select stretch"
-                  press={() => {
-                    const r = near[index].run;
-                    choose(r);
-                    select(undefined);
-                    move(fitBox(atlas.tracks.get(r)!.bounds, size));
+                <Button
+                  label={title}
+                  press={item.open}
+                  style={{
+                    flex: 1,
+                    alignItems: "flex-start",
+                    paddingVertical: 10,
                   }}
-                />
-              ) : (
-                <ChevronRight color={c.sub} size={16} />
-              )}
-            </Row>
-          )}
+                >
+                  <T fit weight="semi">
+                    {title}
+                  </T>
+                  <T size={12} color={c.sub}>
+                    {detail}
+                  </T>
+                </Button>
+                {near && !source && near[index].run.distance >= minimumSpan ? (
+                  <Action
+                    label="Select stretch"
+                    press={() => {
+                      const r = near[index].run;
+                      choose(r);
+                      select(undefined);
+                      move(fitBox(atlas.tracks.get(r)!.bounds, size));
+                    }}
+                  />
+                ) : (
+                  <ChevronRight color={c.sub} size={16} />
+                )}
+              </Row>
+            );
+          }}
         />
       )}
     </View>
@@ -389,6 +432,8 @@ function Compare({ start, end }: { start: Hit; end: Hit }) {
     [active, runs, start, end],
   );
   const { value } = useWork(work);
+  if (value && !value.length)
+    return <T>No matching stretch. Clear and try again.</T>;
   return (
     <View style={{ gap: 8 }}>
       <T>{u.distance(end.d - start.d)} · Same direction</T>

@@ -24,7 +24,7 @@ export function pad(b: Box, d: number): Box {
   return [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 }
 const stride = 32;
-type Track = { bounds: Box; blocks: Box[] };
+type Track = { bounds: Box; blocks: Box[]; gaps: Set<number> };
 const cache = new WeakMap<Point[], Track>();
 export type Atlas = { tracks: Map<Run, Track>; bounds: Box };
 function valid(p: Point) {
@@ -40,20 +40,33 @@ function connected(a: Point, b: Point) {
   );
 }
 // Store bounds only, sharing the library's immutable arrays across renames.
+const histories = new WeakMap<Run[], Atlas>();
 export function* indexRuns(runs: Run[]): Generator<void, Atlas> {
+  const existing = histories.get(runs);
+  if (existing) return existing;
   const bounds = blank(),
     tracks = new Map<Run, Track>();
   for (const run of runs) {
     const p = run.points;
     let track = cache.get(p);
     if (!track) {
-      track = { bounds: blank(), blocks: [] };
+      track = { bounds: blank(), blocks: [], gaps: new Set() };
       for (let i = 1; i < p.length; i += stride) {
         const box = blank();
-        for (let j = i; j < Math.min(p.length, i + stride); j++) {
-          if (!connected(p[j - 1], p[j])) continue;
-          include(box, p[j - 1].lon, p[j - 1].lat);
-          include(box, p[j].lon, p[j].lat);
+        let a = p[i - 1];
+        const stop = Math.min(p.length, i + stride);
+        for (let j = i; j < stop; j++) {
+          const z = p[j];
+          if (!connected(a, z)) track.gaps.add(track.blocks.length);
+          else {
+            if (j === i || track.gaps.has(track.blocks.length))
+              include(box, a.lon, a.lat);
+            if (z.lon < box[0]) box[0] = z.lon;
+            if (z.lat < box[1]) box[1] = z.lat;
+            if (z.lon > box[2]) box[2] = z.lon;
+            if (z.lat > box[3]) box[3] = z.lat;
+          }
+          a = z;
         }
         if (box[0] !== Infinity) {
           box[1] = project(0, box[1])[1];
@@ -73,7 +86,9 @@ export function* indexRuns(runs: Run[]): Generator<void, Atlas> {
     }
     yield;
   }
-  return { tracks, bounds };
+  const result = { tracks, bounds };
+  histories.set(runs, result);
+  return result;
 }
 
 // Liang-Barsky clipping also catches long edges crossing a small viewport.
@@ -109,8 +124,9 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
     if ((only && run !== only) || !overlaps(box, track.bounds)) continue;
     const passes: Hit[] = [];
     let last = -Infinity;
-    track.blocks.forEach((b, i) => {
-      if (!overlaps(box, b)) return;
+    for (let i = 0; i < track.blocks.length; i++) {
+      const b = track.blocks[i];
+      if (!overlaps(box, b)) continue;
       const p = run.points;
       for (
         let j = i * stride + 1;
@@ -119,7 +135,22 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
       ) {
         const a = p[j - 1],
           z = p[j];
-        if (!connected(a, z)) continue;
+        if (
+          (a.lon < x - radius && z.lon < x - radius) ||
+          (a.lon > x + radius && z.lon > x + radius) ||
+          !connected(a, z)
+        )
+          continue;
+        // For the activity list one witness inside the tap circle suffices.
+        // Resolve exact source passes only after choosing the recording.
+        if (!only) {
+          const v = project(0, a.lat)[1];
+          const error = Math.hypot(a.lon - x, v - y);
+          if (error <= radius) {
+            passes[0] = { run, d: a.d, error, point: [a.lon, v] };
+            break;
+          }
+        }
         const [u, v] = project(a.lon, a.lat),
           dx = z.lon - u,
           dy = project(z.lon, z.lat)[1] - v;
@@ -135,18 +166,72 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
         else if (error < passes[passes.length - 1].error)
           passes[passes.length - 1] = hit;
         last = j;
+        if (!only) break;
       }
-    });
+      if (!only && passes.length) break;
+    }
     out.push(...passes);
   }
-  return out.sort((a, b) => a.error - b.error || b.run.start - a.run.start);
+  return out.sort((a, b) => (only ? a.d - b.d : b.run.start - a.run.start));
 }
 
 export type Scene = { lines: XY[][][]; visible: Set<Run>; step: number };
 type Edge = { a: XY; b: XY; last: Run; count: number };
 // Each undirected grid edge counts an activity once, even on repeated laps.
 // Coarsen pathological views before allocating more native geometry.
+type Layer = { box: Box; resolution: number; scene: Scene };
+const recent = new WeakMap<Atlas, Layer[]>();
+const contains = (a: Box, b: Box) =>
+  a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
 export function* paint(
+  atlas: Atlas,
+  box: Box,
+  step: number,
+): Generator<void, Scene> {
+  // Draw beyond the edges so short pans keep the same native sources.
+  let layers = recent.get(atlas);
+  if (!layers) recent.set(atlas, (layers = []));
+  let layer = layers.find(
+    (l) => Math.abs(l.resolution - step) < step * 0.01 && contains(l.box, box),
+  );
+  if (!layer) {
+    const area = pad(box, Math.min(box[2] - box[0], box[3] - box[1]) * 0.35);
+    layer = {
+      box: area,
+      resolution: step,
+      scene: yield* aggregate(atlas, area, step),
+    };
+    if (layers.length === 3) layers.shift();
+    layers.push(layer);
+  }
+  const visible = new Set<Run>();
+  let i = 0;
+  for (const run of layer.scene.visible) {
+    if (++i % 64 === 0) yield;
+    const track = atlas.tracks.get(run)!;
+    if (!overlaps(track.bounds, box)) continue;
+    if (
+      contains(box, track.bounds) ||
+      track.blocks.some(
+        (b, j) =>
+          b[0] !== Infinity &&
+          overlaps(b, box) &&
+          (contains(box, b) ||
+            intersects(
+              run,
+              0,
+              run.distance,
+              box,
+              j * stride + 1,
+              (j + 1) * stride,
+            )),
+      )
+    )
+      visible.add(run);
+  }
+  return { ...layer.scene, visible };
+}
+function* aggregate(
   atlas: Atlas,
   box: Box,
   step: number,
@@ -155,6 +240,7 @@ export function* paint(
     visible = new Set<Run>();
   const cols = Math.ceil((box[2] - box[0]) / step) + 2;
   const nodes = new Map<number, XY>();
+  const whole: XY = [0, 1];
   let work = 0;
   for (const [run, track] of atlas.tracks) {
     if (!overlaps(track.bounds, box)) continue;
@@ -166,15 +252,28 @@ export function* paint(
       if (!overlaps(b, box)) continue;
       if (++work % 24 === 0) yield;
       const end = Math.min(p.length - 1, (i + 1) * stride);
+      // Whole blocks need neither per-edge clipping nor gap checks. Sample
+      // by travelled distance, always retaining block and viewport boundaries.
+      const full =
+        !track.gaps.has(i) &&
+        b[0] >= box[0] &&
+        b[1] >= box[1] &&
+        b[2] <= box[2] &&
+        b[3] <= box[3];
+      const spacing = full
+        ? step * 50000 * Math.cos((p[end].lat * Math.PI) / 180)
+        : 0;
       for (let j = i * stride + 1; j <= end; j++) {
-        const a = p[j - 1],
-          z = p[j];
-        if (!connected(a, z)) continue;
+        const first = j - 1,
+          a = p[first];
+        if (full) while (j < end && p[j].d - a.d < spacing) j++;
+        const z = p[j];
+        if (!full && !connected(a, z)) continue;
         const x = a.lon,
           y = project(0, a.lat)[1],
           dx = z.lon - x,
           dy = project(0, z.lat)[1] - y;
-        const range = clip(x, y, dx, dy, box);
+        const range = full ? whole : clip(x, y, dx, dy, box);
         if (!range) continue;
         visible.add(run);
         const [lo, hi] = range,
@@ -184,7 +283,7 @@ export function* paint(
               ((hi - lo) * Math.max(Math.abs(dx), Math.abs(dy))) / step,
             ),
           );
-        if (last !== j - 1) previous = -1;
+        if (last !== first) previous = -1;
         last = j;
         for (let k = previous < 0 ? 0 : 1; k <= n; k++) {
           const t = lo + ((hi - lo) * k) / n,
@@ -209,7 +308,8 @@ export function* paint(
               edge.last = run;
               edge.count++;
             }
-            if (edges.size > 6000) return yield* paint(atlas, box, step * 2);
+            if (edges.size > 6000)
+              return yield* aggregate(atlas, box, step * 2);
           }
           previous = id;
         }
@@ -217,28 +317,43 @@ export function* paint(
     }
   }
   const lines: XY[][][] = [[], [], [], []];
-  for (const { a, b, count } of edges.values())
-    lines[count >= 10 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0].push([a, b]);
-  // A short route at continental zoom still gets a tappable mark.
-  for (const [run, track] of atlas.tracks) {
-    const [x, y, r, t] = track.bounds;
-    if (visible.has(run) && r - x < step && t - y < step) {
-      const id =
-        Math.round((x - box[0]) / step) +
-        cols * Math.round((y - box[1]) / step);
-      if (nodes.delete(id))
-        lines[0].push([
-          [x, y],
-          [x + step / 2, y],
-        ]);
-    }
+  const band = (count: number) =>
+    count >= 10 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0;
+  for (const { a, b, count } of edges.values()) lines[band(count)].push([a, b]);
+  // Collapsed routes still need a tappable mark at continental zoom.
+  const dots = new Map<number, { point: XY; count: number }>();
+  for (const run of visible) {
+    const [x, y, r, t] = atlas.tracks.get(run)!.bounds;
+    if (r - x >= step || t - y >= step) continue;
+    const id =
+      Math.round((x - box[0]) / step) + cols * Math.round((y - box[1]) / step);
+    const dot = dots.get(id);
+    if (dot) dot.count++;
+    else dots.set(id, { point: [x, y], count: 1 });
+    if (dots.size + edges.size > 6000)
+      return yield* aggregate(atlas, box, step * 2);
   }
+  for (const {
+    point: [x, y],
+    count,
+  } of dots.values())
+    lines[band(count)].push([
+      [x, y],
+      [x + step / 2, y],
+    ]);
   return { lines, visible, step };
 }
 
-export function intersects(run: Run, from: number, to: number, box: Box) {
+export function intersects(
+  run: Run,
+  from: number,
+  to: number,
+  box: Box,
+  first = 1,
+  last = run.points.length - 1,
+) {
   const p = run.points;
-  for (let i = 1; i < p.length; i++) {
+  for (let i = first; i < p.length && i <= last; i++) {
     const a = p[i - 1],
       b = p[i];
     if (a.d > to) break;

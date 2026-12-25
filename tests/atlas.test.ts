@@ -58,3 +58,33 @@ test("gaps, invalid fixes and empty histories", () => {
   assert.equal(drain(indexRuns([a])).tracks.size, 0);
   assert.ok(Math.abs(geographic(project(153, -27))[1] + 27) < 1e-9);
 });
+
+test("buffered panning reuses geometry but lists only the current viewport", () => {
+  const r = run(1);
+  const runs = [r];
+  const atlas = drain(indexRuns(runs));
+  assert.equal(drain(indexRuns(runs)), atlas);
+  const first = drain(paint(atlas, [-0.001, -0.0001, 0.005, 0.002], 0.0001));
+  const shifted = drain(paint(atlas, [-0.001, 0.0001, 0.005, 0.0022], 0.0001));
+  assert.equal(first.lines, shifted.lines);
+  assert.equal(first.visible.size, 1);
+  assert.equal(shifted.visible.size, 0);
+  const renamed = { ...r, name: "New name" };
+  const updated = drain(indexRuns([renamed]));
+  assert.equal(updated.tracks.get(renamed), atlas.tracks.get(r));
+  assert.equal(hits(updated, [0.001, 0], 0.0001)[0].run, renamed);
+});
+test("distant short paths keep their heat band and dense grids stay bounded", () => {
+  const atlas = drain(indexRuns(Array.from({ length: 10 }, (_, i) => run(i))));
+  assert.ok(drain(paint(atlas, [-1, -1, 1, 1], 0.02)).lines[3].length);
+  const tracks = Array.from({ length: 80 }, (_, i) => {
+    const r = run(i);
+    for (const p of r.points) p.lat = i * 0.00005;
+    return r;
+  });
+  const scene = drain(
+    paint(drain(indexRuns(tracks)), [-0.001, -0.001, 0.005, 0.005], 0.00002),
+  );
+  assert.ok(scene.lines.flat().length <= 6000);
+  assert.equal(scene.visible.size, 80);
+});
