@@ -24,6 +24,8 @@ export type Activity = {
 
 export interface ActivityProvider {
   name: string;
+  lastImport(): Promise<string | null>;
+  rememberImport(): Promise<void>;
   connected(): Promise<boolean>;
   connect(): Promise<boolean>;
   disconnect(): Promise<void>;
@@ -32,7 +34,7 @@ export interface ActivityProvider {
 }
 
 export function selectedSources(
-  provider: ActivityProvider,
+  provider: Pick<ActivityProvider, "name" | "recording">,
   activities: Activity[],
 ): Source[] {
   return activities.map((activity) => ({

@@ -26,7 +26,6 @@ import { choices, type Preferences } from "../settings/preferences";
 import { DataSettings } from "../settings/DataSettings";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
-import Storage from "@react-native-async-storage/async-storage";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path, Circle } from "react-native-svg";
@@ -196,8 +195,8 @@ function Connections() {
   const [provider] = useState(corosProvider);
   const [last, set] = useState<string | null>();
   useEffect(() => {
-    Storage.getItem("ghost-coros-last").then(set, () => set(null));
-  }, []);
+    void provider.lastImport().then(set, () => set(null));
+  }, [provider]);
   return (
     <>
       <T display size={22}>

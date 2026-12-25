@@ -1,4 +1,3 @@
-import Storage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CheckCircle2, Circle } from "lucide-react-native";
@@ -15,11 +14,6 @@ import { readSources } from "./importFiles";
 import { useSession } from "../library/session";
 import { Action, T, Row, useTheme } from "../ui/theme";
 
-function rememberImport() {
-  return Storage.setItem("ghost-coros-last", String(Date.now())).catch(
-    () => {},
-  );
-}
 function period(offset: number) {
   const end = new Date();
   end.setDate(end.getDate() - offset * 14);
@@ -224,7 +218,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                       showProgress,
                     ),
                   );
-                  if (saved === true) await rememberImport();
+                  if (saved === true) await provider.rememberImport().catch(() => {});
                   router.dismissTo("/");
                 },
                 "import",

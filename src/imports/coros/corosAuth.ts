@@ -1,3 +1,4 @@
+import Storage from "@react-native-async-storage/async-storage";
 import { AuthRequest } from "expo-auth-session";
 import { openAuthSessionAsync, dismissAuthSession } from "expo-web-browser";
 import * as SecureStore from "expo-secure-store";
@@ -189,6 +190,7 @@ async function access() {
   ).access;
 }
 export function corosProvider(): ActivityProvider {
+  const lastImportKey = "ghost-coros-last";
   let mcp: ReturnType<typeof createMcp> | undefined;
   async function api() {
     const session = await read();
@@ -197,6 +199,8 @@ export function corosProvider(): ActivityProvider {
   }
   return {
     name: "COROS",
+    lastImport: () => Storage.getItem(lastImportKey),
+    rememberImport: () => Storage.setItem(lastImportKey, String(Date.now())),
     connected: async () => !!(await read()),
     connect: async () => {
       mcp = undefined;
