@@ -1,4 +1,5 @@
-import { clock, type Run, type Point } from "../engine/race";
+import { clock } from "../engine/clock";
+import { type Run, type Point } from "../engine/recording";
 import { type Preferences, units } from "./preferences";
 function outside(a: Point, b: Point) {
   const rad = Math.PI / 180;

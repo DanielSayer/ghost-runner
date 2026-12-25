@@ -1,5 +1,5 @@
-import { keys } from "../settings/banks";
-import { orderedWriter } from "../settings/orderedWriter";
+import { keys } from "../storage/banks";
+import { orderedWriter } from "../storage/orderedWriter";
 import {
   createContext,
   useContext,
@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { View } from "react-native";
-import Storage from "../settings/storage";
+import Storage from "../storage/storage";
 import {
   defaults,
   savedPreferences,

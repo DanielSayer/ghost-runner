@@ -1,9 +1,9 @@
-import { orderedWriter } from "../src/settings/orderedWriter";
+import { orderedWriter } from "../src/storage/orderedWriter";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { batch } from "../src/library/catalog";
 import { decodeRuns } from "../src/library/decodeRuns";
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 
 const run = track("Saved", [
   { lat: 0, lon: 0, t: 1 },

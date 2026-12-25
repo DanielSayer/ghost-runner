@@ -1,5 +1,5 @@
-import { keys, type BankValues } from "./banks";
-import { offset } from "../engine/race";
+import { keys, type BankValues } from "../storage/banks";
+import { offset } from "../engine/geometry";
 import { identity } from "../engine/recording";
 import { decodeRuns } from "../library/decodeRuns";
 import { decodeCourses, reconcile } from "../library/history";
@@ -29,7 +29,7 @@ export function parseBackup(raw: string) {
       Array.isArray(data.courses) &&
       Array.isArray(data.segments),
   );
-  const runs = decodeRuns(JSON.stringify(data.runs), "portable"),
+  const runs = decodeRuns(JSON.stringify(data.runs)),
     courses = decodeCourses(JSON.stringify(data.courses)),
     segments = decodeSegments(JSON.stringify(data.segments));
   const ids = new Map(runs.map((r) => [identity(r), r]));
@@ -48,6 +48,7 @@ export function parseBackup(raw: string) {
         Number.isFinite(new Date(r.start * 1000).getTime()) &&
         Number.isFinite(new Date((r.start + r.duration) * 1000).getTime()),
     );
+    check(r.warning === undefined || typeof r.warning === "string");
     check(r.watchTime === undefined || typeof r.watchTime === "boolean");
     check(
       (r.gpsStart === undefined || r.gpsStart === r.start + r.points[0].t) &&

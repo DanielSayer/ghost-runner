@@ -40,7 +40,7 @@ export function banks(store: Store) {
       writing--;
     }
   }
-  function mutate(k: string, v: string | null) {
+  function mutate(k: Key, v: string | null) {
     return write(async () => {
       const key = (await active()) + k;
       if (v === null) await store.removeItem(key);
@@ -83,10 +83,10 @@ export function banks(store: Store) {
     resume() {
       locked = false;
     },
-    getItem: (k: string) =>
+    getItem: (k: Key) =>
       enqueue(async () => store.getItem((await active()) + k)),
     setItem: mutate,
-    removeItem: (k: string) => mutate(k, null),
+    removeItem: (k: Key) => mutate(k, null),
 
     // Copy only the smaller, unrelated settings. Never read the old GPS payload.
     saveLibrary(runs: string, courses: string) {

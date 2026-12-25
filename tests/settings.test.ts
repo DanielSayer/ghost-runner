@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track } from "../src/engine/race";
+import { track } from "../src/engine/recording";
 import { identity } from "../src/engine/recording";
 import { reconcile } from "../src/library/history";
 import { defaultPlan } from "../src/target/plan";
@@ -10,7 +10,7 @@ import {
   parseBackup,
   values,
 } from "../src/settings/backup";
-import { banks, keys, type BankValues } from "../src/settings/banks";
+import { banks, keys, type BankValues } from "../src/storage/banks";
 import { backupWorkflow } from "../src/settings/backupWorkflow";
 import { decodeRuns } from "../src/library/decodeRuns";
 import { summarise } from "../src/summary/summary";

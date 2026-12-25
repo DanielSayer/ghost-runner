@@ -1,3 +1,4 @@
+import { keys } from "../storage/banks";
 import { useUnits } from "../ui/Appearance";
 import {
   decodeSegments,
@@ -6,10 +7,10 @@ import {
   Segment,
   Result,
 } from "./model";
-import Storage from "../settings/storage";
+import Storage from "../storage/storage";
 import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Run } from "../engine/race";
+import { Run } from "../engine/recording";
 
 import { scan, resolveSaved } from "./discover";
 import {
@@ -21,8 +22,6 @@ import {
   type MatchCache,
 } from "./catalog";
 import { animationFrames, schedule } from "../work/schedule";
-
-const key = "ghost-segments-v1";
 
 export function useSegments(runs: Run[]) {
   const [saved, setSaved] = useState<Segment[]>();
@@ -73,7 +72,7 @@ export function useSegments(runs: Run[]) {
   );
   useEffect(() => {
     let active = true;
-    Storage.getItem(key)
+    Storage.getItem(keys.segments)
       .then((raw) => {
         if (active) setSaved(decodeSegments(raw));
       })
@@ -119,7 +118,7 @@ export function useSegments(runs: Run[]) {
     lock.current = true;
     setWriting(true);
     try {
-      await Storage.setItem(key, JSON.stringify(next));
+      await Storage.setItem(keys.segments, JSON.stringify(next));
       if (!remove) {
         remember((previous) => {
           const current = previous?.runs === runs ? previous.rows : undefined;

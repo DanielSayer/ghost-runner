@@ -1,6 +1,6 @@
-import { keys } from "../settings/banks";
-import { orderedWriter } from "../settings/orderedWriter";
-import Storage from "../settings/storage";
+import { keys } from "../storage/banks";
+import { orderedWriter } from "../storage/orderedWriter";
+import Storage from "../storage/storage";
 import { useEffect, useState, useRef } from "react";
 import { Plan, validPlan } from "./plan";
 

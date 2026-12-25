@@ -4,7 +4,7 @@ import {
   watchFields,
   validZoneTimes,
   validBoundaries,
-} from "../engine/race";
+} from "../engine/recording";
 
 const validHr = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n > 0;
@@ -39,7 +39,7 @@ function validSession(session: Run["session"]) {
   );
 }
 
-function validRun(run: Run, portable: boolean) {
+function validRun(run: Run) {
   return (
     run &&
     !run.composite &&
@@ -54,22 +54,15 @@ function validRun(run: Run, portable: boolean) {
     Array.isArray(run.points) &&
     run.points.length >= 2 &&
     run.points.every((point, i) => validPoint(point, run.points[i - 1])) &&
-    (typeof run.warning === "string" ||
-      (portable ? run.warning === undefined : !run.warning)) &&
+    (typeof run.warning === "string" || !run.warning) &&
     validSession(run.session)
   );
 }
 
-export function decodeRuns(
-  raw: string | null,
-  mode: "legacy" | "portable" = "legacy",
-): Run[] {
+export function decodeRuns(raw: string | null): Run[] {
   if (raw === null) return [];
   const runs = JSON.parse(raw);
-  if (
-    !Array.isArray(runs) ||
-    !runs.every((run) => validRun(run, mode === "portable"))
-  )
+  if (!Array.isArray(runs) || !runs.every(validRun))
     throw Error("Unreadable saved runs");
   return runs;
 }

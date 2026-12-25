@@ -1,7 +1,7 @@
 import { strToU8 } from "fflate";
 import type { Plan } from "../target/plan";
 import { combine, fromStorage, parseBackup, values } from "./backup";
-import { keys, type banks } from "./banks";
+import { keys, type banks } from "../storage/banks";
 
 type BackupStore = Pick<ReturnType<typeof banks>, "snapshot" | "install">;
 
