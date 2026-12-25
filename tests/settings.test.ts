@@ -225,3 +225,39 @@ test("mile splits conserve elapsed time and leave stored distances intact", () =
     /mi .*\/mi$/,
   );
 });
+
+test("library saves switch runs and courses together and preserve queued edits", async () => {
+  const data = new Map(keys.map((k) => [k, k]));
+  let fail = "";
+  const store = banks({
+    async getItem(k) {
+      return data.get(k) ?? null;
+    },
+    async setItem(k, v) {
+      if (k === fail) throw Error("Full");
+      data.set(k, v);
+    },
+    async removeItem(k) {
+      data.delete(k);
+    },
+  });
+  for (fail of ["b:ghost-runs-v1", "b:ghost-courses-v1", "ghost-bank-v1"]) {
+    await assert.rejects(store.saveLibrary("runs", "courses"));
+    assert.deepEqual((await store.snapshot()).values, keys);
+  }
+  fail = "";
+  const before = await store.snapshot();
+  const save = store.saveLibrary("runs", "courses");
+  await Promise.all([save, store.setItem(keys[4], "new prefs")]);
+  await assert.rejects(store.install(before.version, before.values));
+  await store.saveLibrary("more runs", "more courses");
+  assert.deepEqual((await store.snapshot()).values, [
+    "more runs",
+    "more courses",
+    keys[2],
+    keys[3],
+    "new prefs",
+    keys[5],
+    keys[6],
+  ]);
+});

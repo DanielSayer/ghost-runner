@@ -17,26 +17,27 @@ import { router } from "expo-router";
 import { Run } from "../engine/race";
 import { batch, Pair, Outcome, editRun, RunEdit } from "./catalog";
 import { bookmark, restore } from "./replayBookmark";
-import { CourseRecord, reconcile } from "./history";
+import { reconcile } from "./history";
 import { pick } from "../imports/localFiles";
 import { hasSkippedFiles } from "../imports/results";
 import {
-  readRuns,
-  saveRuns,
+  readLibrary,
+  saveLibrary,
   readBookmark,
   saveBookmark,
-  readCourses,
   saveCourses,
 } from "./storage";
 import { Button, T, useTheme } from "../ui/theme";
 
 function useLibrary() {
-  const [records, setRecords] = useState<CourseRecord[]>([]);
+  const [{ runs, records, groups: courses }, store] = useState(() => ({
+    runs: [] as Run[],
+    ...reconcile([], []),
+  }));
   const targets = useTargets();
   const [showTarget, setShowTarget] = useState(false);
   const [courseId, setCourseId] = useState<string>();
-  const [runs, store] = useState<Run[]>([]),
-    [initialTime, setInitialTime] = useState(0),
+  const [initialTime, setInitialTime] = useState(0),
     [pair, select] = useState<[Run, Run]>(),
     [message, say] = useState(""),
     [busy, wait] = useState(true),
@@ -51,7 +52,7 @@ function useLibrary() {
   const { scale } = useUnits();
   const groups = useMemo(
     () =>
-      reconcile(runs, records).groups.map((g) =>
+      courses.map((g) =>
         g.named || scale === 1000
           ? g
           : {
@@ -63,7 +64,7 @@ function useLibrary() {
               ),
             },
       ),
-    [runs, records, scale],
+    [courses, scale],
   );
   const persist = useCallback((current?: Pair) => {
     lastWrite.current = Date.now();
@@ -83,11 +84,9 @@ function useLibrary() {
   );
   const load = useCallback(
     () =>
-      readRuns()
-        .then(async (saved) => {
-          const history = reconcile(saved, await readCourses());
-          await saveCourses(history.records);
-          setRecords(history.records);
+      readLibrary()
+        .then(async (library) => {
+          const saved = library.runs;
           try {
             const value = await readBookmark();
             const resume = restore(saved, value);
@@ -116,7 +115,7 @@ function useLibrary() {
           } catch {
             say("Couldn’t restore the replay. Choose two runs to start again.");
           }
-          store(saved);
+          store(library);
         })
         .catch(() => fail(true))
         .finally(() => wait(false)),
@@ -153,10 +152,7 @@ function useLibrary() {
         : batch(runs, files);
       if (next !== runs) {
         try {
-          const history = reconcile(next, records);
-          await saveCourses(history.records);
-          await saveRuns(next);
-          setRecords(history.records);
+          store(await saveLibrary(next, records));
         } catch {
           report(
             results.map((o) =>
@@ -168,7 +164,6 @@ function useLibrary() {
           say("Couldn’t save changes. Check device storage and try again.");
           return;
         }
-        store(next);
         if (pair) {
           const resumed = restore(next, bookmark(pair, elapsed.current));
           select(resumed?.pair);
@@ -215,7 +210,8 @@ function useLibrary() {
       id: string,
       change: { name: string } | { favourite: boolean },
     ) => {
-      if (busy || failed) return false;
+      if (busy || failed || updating.current) return false;
+      updating.current = true;
       wait(true);
       try {
         const next = records.map((r) =>
@@ -229,11 +225,12 @@ function useLibrary() {
             : r,
         );
         await saveCourses(next);
-        setRecords(next);
+        store({ runs, ...reconcile(runs, next) });
         return true;
       } catch {
         return false;
       } finally {
+        updating.current = false;
         wait(false);
       }
     },
