@@ -1,3 +1,4 @@
+import { fitBox, extent } from "../src/explore/view";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { paint, indexRuns, historyLines, type Box } from "../src/explore/atlas";
@@ -94,4 +95,12 @@ test("same-grid comparisons distinguish both exclusive paths and shared paths in
     assert.ok(scene.lines[i].length);
     assert.ok(scene.lines[i].every(([p]) => Math.abs(p[1] - y) < 1e-8));
   }
+});
+
+test("fitting a route leaves space for the controls and key", () => {
+  const size = { width: 360, height: 420 };
+  const v = fitBox([0, 0, 1, 1], size);
+  const [, bottom, , top] = extent(v, size);
+  assert.ok((top - 1) / v.scale >= 56);
+  assert.ok(-bottom / v.scale >= 120);
 });

@@ -18,7 +18,7 @@ export function span(from: number, to: number): Period {
   return {
     from,
     to,
-    label: dayLabel(from) + (from === to ? "" : " ? " + dayLabel(to)),
+    label: dayLabel(from) + (from === to ? "" : " \u2013 " + dayLabel(to)),
   };
 }
 export function recentDays(days: number, now = new Date()): Period {
@@ -40,7 +40,9 @@ export function year(y: number): Period {
 }
 export function splitDates(days: number[]): Dates {
   const latest = new Date(days[days.length - 1]).getFullYear();
-  const previous = days.findLast((d) => new Date(d).getFullYear() < latest);
+  const previous = [...days]
+    .reverse()
+    .find((d) => new Date(d).getFullYear() < latest);
   if (previous !== undefined)
     return {
       first: year(new Date(previous).getFullYear()),

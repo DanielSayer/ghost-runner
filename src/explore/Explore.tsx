@@ -1,10 +1,14 @@
+import { DatePicker } from "./DatePicker";
+import { Timeline, Comparison, useTimeline } from "./Timeline";
+import { periodAtlas, type Dates } from "./periods";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { View, FlatList, Platform } from "react-native";
+import { View, FlatList, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isRunningInExpoGo } from "expo";
 import { useNetInfo } from "@react-native-community/netinfo";
 import {
+  CalendarDays,
   Plus,
   Minus,
   Maximize2,
@@ -33,6 +37,7 @@ import {
 import { date, runLabel, count } from "../library/runLabel";
 import { identity } from "../engine/recording";
 import {
+  historyLines,
   indexRuns,
   hits,
   paint,
@@ -65,6 +70,8 @@ export default function Explore() {
     [runs, preview],
   );
   const { value: atlas, failure: atlasFailure } = useWork(work);
+  const [dates, setDates] = useState<Dates>();
+  const [choosing, choose] = useState(false);
   const [full, expand] = useState(false);
   const [size, resize] = useState<Size>();
   return (
@@ -73,11 +80,20 @@ export default function Explore() {
         title="Run map"
         action={
           atlas?.tracks.size ? (
-            <IconButton
-              label={full ? "Show activity list" : "Full screen map"}
-              icon={full ? Minimize2 : Maximize2}
-              press={() => expand(!full)}
-            />
+            <Row style={{ gap: 6 }}>
+              <Action
+                label="Map dates"
+                text={dates?.second ? "Compare" : dates ? "Filtered" : "Dates"}
+                kind={dates ? "ghost" : "secondary"}
+                icon={CalendarDays}
+                press={() => choose(true)}
+              />
+              <IconButton
+                label={full ? "Show activity list" : "Full screen map"}
+                icon={full ? Minimize2 : Maximize2}
+                press={() => expand(!full)}
+              />
+            </Row>
           ) : undefined
         }
       />
@@ -95,6 +111,10 @@ export default function Explore() {
           <Explorer
             atlas={atlas ?? preview!}
             indexing={!atlas}
+            dates={dates}
+            choosing={choosing}
+            close={() => choose(false)}
+            setDates={setDates}
             full={full}
             expand={expand}
             size={{
@@ -113,13 +133,21 @@ type Item = { open: () => void } & (
   { title: string; detail: string } | { run: Run }
 );
 function Explorer({
-  atlas,
+  atlas: library,
+  dates,
+  choosing,
+  close,
+  setDates,
   size,
   indexing,
   full,
   expand,
 }: {
   atlas: Atlas;
+  dates?: Dates;
+  choosing: boolean;
+  close: () => void;
+  setDates: (d?: Dates) => void;
   size: Size;
   indexing: boolean;
   full: boolean;
@@ -142,6 +170,11 @@ function Explorer({
   const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
+  const history = tab === "History";
+  const atlas = useMemo(
+    () => periodAtlas(library, dates, history),
+    [library, dates, history],
+  );
   const { exploreSegments } = segments;
   useEffect(() => {
     if (!focused || tab !== "Segments") return;
@@ -170,7 +203,10 @@ function Explorer({
     () =>
       paint(
         source
-          ? { ...atlas, tracks: new Map([[source, atlas.tracks.get(source)!]]) }
+          ? {
+              bounds: atlas.bounds,
+              tracks: new Map([[source, atlas.tracks.get(source)!]]),
+            }
           : atlas,
         box,
         view.scale * 3,
@@ -178,6 +214,10 @@ function Explorer({
     [atlas, box, view.scale, source],
   );
   const { value, previous, failure } = useWork(work);
+  const clock = useTimeline(
+    atlas,
+    !!value && history && !source && !near && focused && !choosing && !full,
+  );
   const [message, say] = useState("");
   function clear() {
     select({ type: "clear" });
@@ -199,8 +239,12 @@ function Explorer({
       Math.max(view.scale * 14, value?.step ?? 0),
       source,
     );
+    const available =
+      atlas.order && !source
+        ? found.filter((h) => atlas.order!.get(h.run)! <= clock.through)
+        : found;
     if (full) expand(false);
-    if (!found.length) {
+    if (!available.length) {
       select({ type: "near" });
       say(
         source
@@ -210,8 +254,8 @@ function Explorer({
       return;
     }
     say("");
-    if (source && found.length === 1) pick(found[0]);
-    else select({ type: "near", hits: found });
+    if (source && available.length === 1) pick(available[0]);
+    else select({ type: "near", hits: available });
   }
   const rows = useMemo<Item[]>(() => {
     if (near && source)
@@ -221,20 +265,35 @@ function Explorer({
         open: () => pick(h),
       }));
     if (source) return [];
+    if (!near && history) return [];
     if (!near && tab === "Courses")
       return groups
         .filter((g) => g.runs.some((r) => value?.visible.has(r)))
         .map((g) => ({
           title: g.name,
-          detail: count(g.runs.length, "run"),
+          detail: count(
+            g.runs.filter((r) => atlas.tracks.has(r)).length,
+            "run",
+          ),
           open: () => openCourse(g.id),
         }));
     if (!near && tab === "Segments")
       return (segments.results ?? [])
-        .filter(
-          ({ route: r }) =>
-            value?.visible.has(r.source) &&
-            intersects(r.source, r.from, r.to, box),
+        .map(({ route, efforts }) => ({
+          route,
+          efforts: dates
+            ? efforts.filter((e) => atlas.tracks.has(e.source))
+            : efforts,
+        }))
+        .filter(({ route: r, efforts }) =>
+          dates
+            ? efforts.some(
+                (e) =>
+                  value?.visible.has(e.source) &&
+                  intersects(e.source, e.from, e.to, box),
+              )
+            : value?.visible.has(r.source) &&
+              intersects(r.source, r.from, r.to, box),
         )
         .map(({ route: r, efforts }) => ({
           title: r.name,
@@ -250,15 +309,36 @@ function Explorer({
         router.push({ pathname: "/summary", params: { id: identity(r) } }),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [near, source, groups, value, tab, segments.results, box, u.unit, start]);
+  }, [
+    near,
+    source,
+    groups,
+    value,
+    tab,
+    segments.results,
+    box,
+    u.unit,
+    start,
+    atlas,
+    dates,
+  ]);
   const scene = value ?? previous;
-  const heated = !source && mode === "Heat";
+  const comparing = !!dates?.second && !source;
+  const heated = !comparing && !source && mode === "Heat";
   const passes = heated && frequency === "passes";
-  const colors = heated
-    ? c.dark
-      ? heat
-      : lightHeat
-    : [c.you, c.you, c.you, c.you];
+  const drawn = useMemo(() => {
+    if (!scene || source) return scene;
+    if (history && !comparing && scene.history)
+      return { ...scene, lines: historyLines(scene, clock.through, passes) };
+    return passes ? { ...scene, lines: scene.passLines } : scene;
+  }, [scene, history, comparing, source, passes, clock.through]);
+  const colors = comparing
+    ? [c.ghost, c.you, c.dark ? "#FFC35A" : "#B46400", c.sub]
+    : heated
+      ? c.dark
+        ? heat
+        : lightHeat
+      : [c.you, c.you, c.you, c.you];
   function zoom(n: number) {
     move({
       ...view,
@@ -279,9 +359,7 @@ function Explorer({
           <Surface
             view={view}
             size={size}
-            scene={
-              passes && scene ? { ...scene, lines: scene.passLines } : scene
-            }
+            scene={drawn}
             markers={
               start ? (end ? [start.point, end.point] : [start.point]) : []
             }
@@ -295,7 +373,7 @@ function Explorer({
         )}
         <View style={{ position: "absolute", top: 10, left: 10, right: 10 }}>
           <Row style={{ gap: 6 }}>
-            {!source && (
+            {!source && !comparing && (
               <Action
                 label={mode === "Heat" ? "Show routes" : "Show heatmap"}
                 text={mode === "Heat" ? "Routes" : "Heatmap"}
@@ -309,7 +387,7 @@ function Explorer({
               />
             )}
             <View style={{ flex: 1 }} />
-            {!indexing && (
+            {!indexing && atlas.tracks.size > 0 && (
               <IconButton
                 label="Fit all runs"
                 icon={Scan}
@@ -322,6 +400,33 @@ function Explorer({
           <IconButton label="Zoom in" icon={Plus} press={() => zoom(0.5)} />
           <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
         </View>
+        {comparing && (
+          <Row
+            style={{
+              position: "absolute",
+              bottom: 32,
+              left: 10,
+              backgroundColor: c.bg,
+              padding: 12,
+              borderRadius: 16,
+              gap: 12,
+            }}
+          >
+            {["A only", "B only", "Both"].map((label, i) => (
+              <Row key={label} style={{ gap: 4 }}>
+                <View
+                  style={{
+                    backgroundColor: colors[i],
+                    width: 10,
+                    height: 10,
+                    borderRadius: 6,
+                  }}
+                />
+                <T size={12}>{label}</T>
+              </Row>
+            ))}
+          </Row>
+        )}
         {heated && (
           <View
             style={{
@@ -371,6 +476,22 @@ function Explorer({
           </View>
         )}
       </View>
+      {choosing && (
+        <DatePicker
+          atlas={library}
+          dates={dates}
+          close={close}
+          apply={(range) => {
+            clear();
+            setDates(range);
+            close();
+            expand(false);
+            if (range?.second) setTab("History");
+            const filtered = periodAtlas(library, range, false);
+            if (filtered.tracks.size) move(fitBox(filtered.bounds, size));
+          }}
+        />
+      )}
       {!full && (
         <>
           {near || source ? (
@@ -391,12 +512,21 @@ function Explorer({
           ) : (
             <Segmented
               role="tab"
-              options={["Runs", "Courses", "Segments"].map((value) => ({
-                value,
-                text: value,
-              }))}
+              options={["Runs", "Courses", "Segments", "History"].map(
+                (value) => ({
+                  value,
+                  text: value === "History" && comparing ? "Periods" : value,
+                }),
+              )}
               value={tab}
-              change={setTab}
+              change={(next) => {
+                say("");
+                if (next === "History" && !history && atlas.tracks.size) {
+                  move(fitBox(atlas.bounds, size));
+                  if (!comparing) setMode("Heat");
+                }
+                setTab(next);
+              }}
             />
           )}
           {failure ? (
@@ -411,14 +541,28 @@ function Explorer({
               {end ? " → " + u.distance(end.d) : ""}
             </T>
           ) : (
-            !near && (
+            !near &&
+            !history && (
               <T color={c.sub}>
                 {count(rows.length, tab.slice(0, -1).toLowerCase())} in view ·
                 Tap a path to compare
               </T>
             )
           )}
-          {source && end && start ? (
+          {history && !near && !source ? (
+            <ScrollView contentContainerStyle={{ paddingBottom: 10 }}>
+              {comparing && dates ? (
+                <Comparison atlas={atlas} dates={dates} colors={colors} />
+              ) : (
+                <Timeline
+                  atlas={atlas}
+                  ready={!!value}
+                  clock={clock}
+                  range={dates?.first.label ?? "All time"}
+                />
+              )}
+            </ScrollView>
+          ) : source && end && start ? (
             <Compare start={start} end={end} />
           ) : source && !near ? (
             <T color={c.sub}>

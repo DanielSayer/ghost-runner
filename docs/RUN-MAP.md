@@ -8,6 +8,16 @@ Expand the map from the header to hide the list. A path tap brings the list back
 
 Tap a path, choose **Select stretch** beside a run, then tap the start and finish in recording order. While picking the start, a dot traces the selected recording twice to show its direction. It stays at the start with reduced motion. The heat key hides during selection to keep the route clear. Multiple passes are listed by distance. Choose at least 100 m. **Find efforts** uses the segment matcher. Open the result to check uncertain boundaries, race efforts or save the segment.
 
+## Dates and playback
+
+**Dates** filters the map by local recording start day. Choose a rolling range, a calendar year or custom dates. Both endpoints count. Custom controls snap to days with recordings. Apply fits the matching routes, clears any geographic selection and updates the area list and path taps. **All time** clears the filter. The filter lasts for this visit to the map. Opening a course, segment or stretch analysis still uses the full saved library.
+
+**History** fits the selected runs, starts in heat mode and shows cumulative distance and run count. Press play to build the footprint from the earliest recording, or scrub by recording. Playback advances in recording order, skipping ahead for large libraries to stay near 15 seconds. Each displayed step includes every run up to that point. Panning into new coverage, opening the picker, choosing a path or leaving the app pauses playback.
+
+**Dates → Compare** lets you choose two non-overlapping periods. It suggests the two latest years with runs, or splits the available days when there is only one year. Both periods need a recording. **Periods** lists totals across the complete selection. A only, B only and Both use the same grid, so shared paths are approximate and depend on zoom. This view replaces the heat key while comparing.
+
+Only timeline views keep the run indices at which a path reaches 1, 2, 5 and 10 visits for each counting mode. Eight indices per edge suffice to recover the colour at any position without repeating GPS processing or caching a map per frame. Comparison uses a two-bit membership flag per edge. The ordinary map keeps neither history.
+
 ## Rendering and privacy
 
 The map starts with local routes. In a native build **Streets** requests the existing basemap only when map and network preferences allow it. Tile requests reveal the viewed area. No activity geometry, labels or dates are sent to a rendering service. Expo Go and web use a local SVG with drag and zoom buttons.
