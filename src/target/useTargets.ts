@@ -1,6 +1,6 @@
+import { orderedWriter } from "../settings/orderedWriter";
 import Storage from "../settings/storage";
 import { useEffect, useState, useRef } from "react";
-import { orderedWriter } from "../library/catalog";
 import { Plan, validPlan } from "./plan";
 
 const key = "ghost-targets-v1";

@@ -206,12 +206,3 @@ export function decodeRuns(raw: string | null): Run[] {
     throw Error("Unreadable saved runs");
   return runs;
 }
-
-export function orderedWriter<T>(write: (value: T) => Promise<void>) {
-  let pending = Promise.resolve();
-  return (value: T) => {
-    const result = pending.then(() => write(value));
-    pending = result.catch(() => {});
-    return result;
-  };
-}
