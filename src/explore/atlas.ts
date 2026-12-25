@@ -26,7 +26,12 @@ export function pad(b: Box, d: number): Box {
 const stride = 32;
 type Track = { bounds: Box; blocks: Box[]; gaps: Set<number> };
 const cache = new WeakMap<Point[], Track>();
-export type Atlas = { tracks: Map<Run, Track>; bounds: Box };
+export type Atlas = {
+  tracks: Map<Run, Track>;
+  bounds: Box;
+  order?: Map<Run, number>;
+  comparison?: Set<Run>;
+};
 function valid(p: Point) {
   return Math.abs(p.lat) <= 85.05 && Math.abs(p.lon) <= 180;
 }
@@ -175,13 +180,54 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
   return out.sort((a, b) => (only ? a.d - b.d : b.run.start - a.run.start));
 }
 
+type Milestones = { runs: number[]; passes: number[] };
+type HistoryLine = { line: XY[]; at: Milestones };
 export type Scene = {
+  history?: HistoryLine[];
+
   lines: XY[][][];
   passLines: XY[][][];
   visible: Set<Run>;
   step: number;
 };
-type Edge = { a: XY; b: XY; last: Run; count: number; passes: number };
+// A path changes colour only at 1, 2, 5 and 10 visits. Keep at most
+// eight indices per edge, even when thousands of runs share the path.
+type Edge = {
+  a: XY;
+  b: XY;
+  last?: Run;
+  count: number;
+  passes: number;
+  at?: Milestones;
+  mask?: number;
+};
+function visit(edge: Edge, run: Run, atlas: Atlas) {
+  edge.passes++;
+  const unique = edge.last !== run;
+  if (unique) {
+    edge.last = run;
+    edge.count++;
+  }
+  if (atlas.order) {
+    const at = (edge.at ??= { runs: [], passes: [] });
+    if (unique && threshold(edge.count)) at.runs.push(atlas.order.get(run)!);
+    if (threshold(edge.passes)) at.passes.push(atlas.order.get(run)!);
+  } else if (atlas.comparison && unique)
+    edge.mask = (edge.mask ?? 0) | (atlas.comparison.has(run) ? 1 : 2);
+}
+const threshold = (count: number) =>
+  count === 1 || count === 2 || count === 5 || count === 10;
+export function historyLines(scene: Scene, through: number, passes: boolean) {
+  if (!scene.history) return passes ? scene.passLines : scene.lines;
+  const lines: XY[][][] = [[], [], [], []];
+  for (const { line, at } of scene.history) {
+    const times = passes ? at.passes : at.runs;
+    let i = times.length - 1;
+    while (i >= 0 && times[i] > through) i--;
+    if (i >= 0) lines[i].push(line);
+  }
+  return lines;
+}
 // Count each grid crossing and each distinct recording in the same traversal.
 // Coarsen pathological views before allocating more native geometry.
 type Layer = { box: Box; resolution: number; scene: Scene };
@@ -301,22 +347,17 @@ function* aggregate(
           if (!nodes.has(id)) nodes.set(id, [u, v]);
           if (previous >= 0) {
             const key = Math.min(previous, id) * 1e7 + Math.max(previous, id);
-            const edge = edges.get(key);
-            if (!edge)
-              edges.set(key, {
+            let edge = edges.get(key);
+            if (!edge) {
+              edge = {
                 a: nodes.get(previous)!,
                 b: nodes.get(id)!,
-                count: 1,
-                passes: 1,
-                last: run,
-              });
-            else {
-              edge.passes++;
-              if (edge.last !== run) {
-                edge.last = run;
-                edge.count++;
-              }
+                count: 0,
+                passes: 0,
+              };
+              edges.set(key, edge);
             }
+            visit(edge, run, atlas);
             if (edges.size > 6000)
               return yield* aggregate(atlas, box, step * 2);
           }
@@ -329,38 +370,32 @@ function* aggregate(
   const passLines: XY[][][] = [[], [], [], []];
   const band = (count: number) =>
     count >= 10 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0;
-  function add(line: XY[], count: number, passes: number) {
-    lines[band(count)].push(line);
-    passLines[band(passes)].push(line);
+  const history: HistoryLine[] | undefined = atlas.order ? [] : undefined;
+  function add(edge: Edge) {
+    const line = [edge.a, edge.b];
+    lines[edge.mask ? edge.mask - 1 : band(edge.count)].push(line);
+    passLines[band(edge.passes)].push(line);
+    if (edge.at) history!.push({ line, at: edge.at });
   }
-  for (const { a, b, count, passes } of edges.values())
-    add([a, b], count, passes);
+  for (const edge of edges.values()) add(edge);
   // Collapsed routes still need a tappable mark at continental zoom.
-  const dots = new Map<number, { point: XY; count: number }>();
+  const dots = new Map<number, Edge>();
   for (const run of visible) {
     const [x, y, r, t] = atlas.tracks.get(run)!.bounds;
     if (r - x >= step || t - y >= step) continue;
     const id =
       Math.round((x - box[0]) / step) + cols * Math.round((y - box[1]) / step);
-    const dot = dots.get(id);
-    if (dot) dot.count++;
-    else dots.set(id, { point: [x, y], count: 1 });
+    let dot = dots.get(id);
+    if (!dot) {
+      dot = { a: [x, y], b: [x + step / 2, y], count: 0, passes: 0 };
+      dots.set(id, dot);
+    }
+    visit(dot, run, atlas);
     if (dots.size + edges.size > 6000)
       return yield* aggregate(atlas, box, step * 2);
   }
-  for (const {
-    point: [x, y],
-    count,
-  } of dots.values())
-    add(
-      [
-        [x, y],
-        [x + step / 2, y],
-      ],
-      count,
-      count,
-    );
-  return { lines, passLines, visible, step };
+  for (const dot of dots.values()) add(dot);
+  return { lines, passLines, visible, step, history };
 }
 
 export function intersects(
