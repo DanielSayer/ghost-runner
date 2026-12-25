@@ -54,9 +54,13 @@ Tap a run and choose **Manage** to rename or delete it. You can also swipe left 
 ## Project guide
 
 - [Architecture and design](docs/ARCHITECTURE.md)
+- [Activity imports](docs/ACTIVITY-IMPORTS.md)
+- [Segments](docs/SEGMENTS.md)
+- [Run map](docs/RUN-MAP.md)
+- [Granular race analysis](docs/GRANULAR-ANALYSIS.md)
+- [Theoretical best ghost](docs/THEORETICAL-BEST.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Phase 1.5 refinement plan](docs/PHASE-1-REFINEMENT.md)
-- [TODO](TODO.md)
 
 Ghost Runner has no location recording or hosted backend. COROS sign-in is optional. Use complete, continuous activities with the same start and direction. Keep the originals. Local storage is intended for small collections.
 

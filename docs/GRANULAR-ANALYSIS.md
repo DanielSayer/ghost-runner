@@ -12,7 +12,7 @@ Show gains / losses colours the native map and offline route by change within th
 
 ## Validation
 
-- `npm test`: 87 passing, including rolling losses across boundaries, comparison against a dense independent scan, all interval lengths, partial/short tracks, ties, fractional times, clamped/reversed custom bounds, aligned swaps and both-runner playback windows. Existing Course History tests pass unchanged.
+- `npm test` covers rolling losses across boundaries, comparison against a dense independent scan, all interval lengths, partial/short tracks, ties, fractional times, clamped/reversed custom bounds, aligned swaps and both-runner playback windows. Existing Course History tests pass unchanged.
 - `npm run lint` and `npm run check` pass.
 - Pixel 9 Pro Android 16 emulator, Expo Go: checked all four interval controls, custom 350–850 m selection, displayed runner times/change/lead, bounded replay reaching its end, preserved selection and reversed gain on swap, map overlays, and offline route overlays with Wi-Fi disabled and airplane mode enabled. Restored networking afterwards.
 - Enlarged Android text checked with extra-extra-large system text. Restored previous large setting afterwards.
