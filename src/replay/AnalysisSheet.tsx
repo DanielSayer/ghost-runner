@@ -23,7 +23,7 @@ import {
   preciseTime,
   leadLabel,
 } from "../engine/stretch";
-import { clock } from "../engine/race";
+import { clock } from "../engine/clock";
 import {
   Action,
   Button,

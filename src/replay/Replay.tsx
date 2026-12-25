@@ -3,7 +3,7 @@ import { onPlanDistance } from "../target/plan";
 import { Film } from "../share/FilmModal";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Platform, View, AppState, useWindowDimensions } from "react-native";
+import { Platform, View, useWindowDimensions } from "react-native";
 import {
   Pause,
   Play,
@@ -23,18 +23,20 @@ import {
   gainSections,
 } from "../engine/analysis";
 import {
-  playbackWindow,
   granular,
   stretch,
   changeLabel,
   preciseTime,
   leadLabel,
 } from "../engine/stretch";
-import { Run, sample, compare, clock } from "../engine/race";
+import { type Run } from "../engine/recording";
+import { sample } from "../engine/sampling";
+import { compare } from "../engine/alignment";
+import { clock } from "../engine/clock";
 import { TheoreticalDetails } from "./TheoreticalDetails";
 import { runLabel } from "../library/runLabel";
 import type { Runners } from "../maps/mapProps";
-import { replayClock } from "./replayClock";
+import { usePlayback } from "./usePlayback";
 import { ReplayMap } from "../maps/ReplayMap";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 
@@ -61,7 +63,12 @@ export function Replay({
     race = useMemo(() => compare(you, ghost), [you, ghost]);
   const { prefs } = useAppearance();
   const [sharing, share] = useState(false);
-  const [timeline] = useState(() => replayClock(initialTime));
+  const { time, playing, speed, clip, start, stop, timeline, act, pause } =
+    usePlayback(
+      initialTime,
+      prefs.speed,
+      Math.max(you.duration, ghost.duration),
+    );
   const runners = useMemo<Runners>(
     () => ({
       clock: timeline,
@@ -72,30 +79,12 @@ export function Replay({
     }),
     [timeline, you, ghost, race],
   );
-  const [time, display] = useState(initialTime),
-    [playing, setPlaying] = useState(false),
-    [speed, rate] = useState<number>(prefs.speed);
-  const play = useCallback(
-    (active: boolean) => {
-      display(timeline.read());
-      setPlaying(active);
-    },
-    [timeline],
-  );
-  function set(t: number) {
-    timeline.seek(t);
-    display(t);
-  }
   const [heat, showHeat] = useState(false);
   const [open, expand] = useState(false);
-  const [clip, select] = useState<Split>();
   const [length, setLength] = useState<number>(prefs.split);
   useEffect(() => {
     progress(time, !playing);
   }, [progress, time, playing, you, ghost]);
-  const end = Math.max(you.duration, ghost.duration);
-  const start = clip ? playbackWindow(clip).start : 0;
-  const stop = clip ? playbackWindow(clip).end : end;
   const analysis = useMemo(
     () => granular(you, race.gap, length, race.analysisKnots(), !!ghost.target),
     [you, race, length, ghost.target],
@@ -121,49 +110,16 @@ export function Replay({
     return points;
   }, [you, ghost, race, selected, start, stop]);
   const show = useCallback(() => {
-    play(false);
+    pause();
     expand(true);
-  }, [play]);
+  }, [pause]);
   const close = useCallback(() => expand(false), []);
-  function seek(t: number) {
-    play(false);
-    const bounded = Math.min(end, Math.max(0, t));
-    if (clip && (bounded < start || bounded > stop)) select(undefined);
-    set(bounded);
-  }
-  function choose(s: Split) {
-    play(false);
-    select(s);
-    set(playbackWindow(s).start);
-  }
-  function replay(s: Split) {
-    select(s);
-    set(playbackWindow(s).start);
+  const seek = (time: number) => act({ type: "seek", time });
+  const choose = (clip: Split) => act({ type: "clip", clip, playing: false });
+  function replay(clip: Split) {
+    act({ type: "clip", clip, playing: true });
     close();
-    play(true);
   }
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state !== "active") play(false);
-    });
-    return () => sub.remove();
-  }, [play]);
-  useEffect(() => {
-    if (!playing) return;
-    const from = timeline.read(),
-      start = performance.now();
-    let id: number;
-    function tick() {
-      const now = performance.now();
-      const t = from + ((now - start) * speed) / 1000;
-      const update = timeline.tick(t, now, stop);
-      if (update !== undefined) display(update);
-      if (t >= stop) setPlaying(false);
-      else id = requestAnimationFrame(tick);
-    }
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [playing, speed, stop, timeline]);
   const p = sample(you, "t", time);
   const lead = Math.round(race.gap(p.d)),
     ahead = lead >= 0;
@@ -198,7 +154,6 @@ export function Replay({
           <Button
             label="Swap runners"
             press={() => {
-              play(false);
               if (clip) {
                 const next = stretch(
                   ghost,
@@ -206,9 +161,8 @@ export function Replay({
                   race.ghostDistance(clip.from),
                   race.ghostDistance(clip.to),
                 );
-                select(next);
-                set(playbackWindow(next).start);
-              }
+                choose(next);
+              } else pause();
               swap();
             }}
             style={{
@@ -264,7 +218,7 @@ export function Replay({
               text="Share video"
               icon={Share}
               press={() => {
-                play(false);
+                pause();
                 share(true);
               }}
             />
@@ -320,7 +274,7 @@ export function Replay({
               value={time}
               minimumValue={start}
               maximumValue={stop}
-              onSlidingStart={() => play(false)}
+              onSlidingStart={pause}
               onValueChange={seek}
               onSlidingComplete={seek}
               minimumTrackTintColor={c.you}
@@ -334,13 +288,7 @@ export function Replay({
               </T>
             </Row>
             <Row style={{ paddingHorizontal: 16, marginTop: 4 }}>
-              <Button
-                label="Restart"
-                press={() => {
-                  play(false);
-                  set(start);
-                }}
-              >
+              <Button label="Restart" press={() => act({ type: "restart" })}>
                 <SkipBack fill={c.ink} color={c.ink} size={21} />
               </Button>
               <Button
@@ -351,10 +299,7 @@ export function Replay({
                   height: 56,
                   borderRadius: 32,
                 }}
-                press={() => {
-                  if (time === stop) set(start);
-                  play(!playing);
-                }}
+                press={() => act({ type: "toggle" })}
               >
                 {playing ? (
                   <Pause fill={c.onAccent} color={c.onAccent} />
@@ -371,11 +316,7 @@ export function Replay({
                   borderRadius: 22,
                   minWidth: 52,
                 }}
-                press={() =>
-                  rate(
-                    speed === 1 ? 5 : speed === 5 ? 20 : speed === 20 ? 60 : 1,
-                  )
-                }
+                press={() => act({ type: "cycleSpeed" })}
               >
                 <T weight="semi" size={14}>
                   {speed}×
@@ -390,7 +331,10 @@ export function Replay({
                 <T weight="semi" size={13}>
                   {u.range(clip)}, {changeLabel(clip.gain)}
                 </T>
-                <Button label="Exit split" press={() => select(undefined)}>
+                <Button
+                  label="Exit split"
+                  press={() => act({ type: "clearClip" })}
+                >
                   <T weight="semi" color={c.you} size={13}>
                     Full race
                   </T>

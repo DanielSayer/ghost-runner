@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, TextInput, Keyboard } from "react-native";
 import { Split } from "../engine/analysis";
 import Slider from "@react-native-community/slider";
-import { Run } from "../engine/race";
+import { type Run } from "../engine/recording";
 import { Action, T, Row, useTheme } from "../ui/theme";
 
 export function CustomStretch({

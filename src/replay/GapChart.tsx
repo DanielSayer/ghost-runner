@@ -12,7 +12,7 @@ import Svg, {
   Rect,
 } from "react-native-svg";
 import { Analysis, Split, signed } from "../engine/analysis";
-import { Run } from "../engine/race";
+import { type Run } from "../engine/recording";
 import { T, Row, useTheme } from "../ui/theme";
 
 export type GapChartProps = {

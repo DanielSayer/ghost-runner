@@ -1,7 +1,8 @@
 import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Run, clock } from "../engine/race";
+import { type Run } from "../engine/recording";
+import { clock } from "../engine/clock";
 import { sectionClocks } from "../library/theoretical";
 import { date, runLabel } from "../library/runLabel";
 import { T, useTheme } from "../ui/theme";
