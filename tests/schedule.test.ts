@@ -23,13 +23,27 @@ test("frame budget yields, cancellation suppresses stale frames, and work resume
     }
     return "ready";
   })();
-  const stop = schedule(work, frames, (value) => results.push(value), (error) => { throw error; });
+  const stop = schedule(
+    work,
+    frames,
+    (value) => results.push(value),
+    (error) => {
+      throw error;
+    },
+  );
   next();
   assert.deepEqual(steps, [0, 1]);
   stop();
   next();
   assert.deepEqual(steps, [0, 1]);
-  schedule(work, frames, (value) => results.push(value), (error) => { throw error; });
+  schedule(
+    work,
+    frames,
+    (value) => results.push(value),
+    (error) => {
+      throw error;
+    },
+  );
   next();
   assert.deepEqual(steps, [0, 1, 2, 3]);
   next();
@@ -43,14 +57,19 @@ test("generator exceptions report failure on the frame that encounters them", ()
     throw error;
   })();
   const errors: unknown[] = [];
-  schedule(work, {
-    now: () => 0,
-    request: (tick) => {
-      next = tick;
-      return 1;
+  schedule(
+    work,
+    {
+      now: () => 0,
+      request: (tick) => {
+        next = tick;
+        return 1;
+      },
+      cancel: () => {},
     },
-    cancel: () => {},
-  }, () => assert.fail("published a success"), (failure) => errors.push(failure));
+    () => assert.fail("published a success"),
+    (failure) => errors.push(failure),
+  );
   next();
   assert.deepEqual(errors, [error]);
 });

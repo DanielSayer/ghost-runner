@@ -48,7 +48,12 @@ export function mergeResults(
           ...item,
           route: {
             ...route,
-            name: discoveredName(route.kind, route.to - route.from, unit, scale),
+            name: discoveredName(
+              route.kind,
+              route.to - route.from,
+              unit,
+              scale,
+            ),
           },
         };
       }),

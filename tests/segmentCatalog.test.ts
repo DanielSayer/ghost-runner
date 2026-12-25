@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { track } from "../src/engine/race";
-import { editSaved, mergeResults, recordMatches, seedMatch, unmatched } from "../src/segments/catalog";
+import {
+  editSaved,
+  mergeResults,
+  recordMatches,
+  seedMatch,
+  unmatched,
+} from "../src/segments/catalog";
 import { definition, type Result } from "../src/segments/model";
 
 const run = track("route", [
@@ -23,7 +29,9 @@ test("saving a displayed discovery preserves the literal name and seeds its matc
   const cache = seedMatch(undefined, display.route, [discovered]);
   assert.deepEqual(unmatched(saved, [run], cache), []);
   const merged = mergeResults(saved, cache, [discovered], "km", 1000);
-  assert.deepEqual(merged, [{ route: { ...saved[0], source: run }, efforts: discovered.efforts }]);
+  assert.deepEqual(merged, [
+    { route: { ...saved[0], source: run }, efforts: discovered.efforts },
+  ]);
   assert.deepEqual(editSaved(saved, display.route, true), []);
 });
 

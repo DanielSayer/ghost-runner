@@ -60,7 +60,7 @@ export default function Explore() {
       <ScreenHeader title="Run map" />
       <View style={{ flex: 1 }} onLayout={(e) => resize(e.nativeEvent.layout)}>
         {previewFailure || atlasFailure ? (
-          <T>Couldn?t load routes.</T>
+          <T>Couldn’t load routes.</T>
         ) : (!atlas && !preview?.tracks.size) || !size || busy ? (
           <Loading />
         ) : atlas && !atlas.tracks.size ? (
@@ -329,7 +329,7 @@ function Explorer({
         />
       )}
       {failure ? (
-        <T color={c.warning}>Couldn?t draw routes.</T>
+        <T color={c.warning}>Couldn’t draw routes.</T>
       ) : !value || indexing ? (
         <T color={c.sub}>Drawing routes…</T>
       ) : message ? (
@@ -436,7 +436,7 @@ function Compare({ start, end }: { start: Hit; end: Hit }) {
     [active, runs, start, end],
   );
   const { value, failure } = useWork(work);
-  if (failure) return <T>Couldn?t find efforts. Clear and try again.</T>;
+  if (failure) return <T>Couldn’t find efforts. Clear and try again.</T>;
   if (value && !value.length)
     return <T>No matching stretch. Clear and try again.</T>;
   return (
