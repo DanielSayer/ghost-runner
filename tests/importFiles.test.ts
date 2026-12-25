@@ -212,3 +212,20 @@ test("Router handles cold and warm document/share entry without swallowing norma
     assert.equal(redirectSystemPath({ path: "/course", initial }), "/course");
   }
 });
+
+test("an oversized ZIP entry cannot block later recordings", async () => {
+  const zip = zipSync({
+    "huge.fit": new Uint8Array(),
+    "later.gpx": activity(),
+  });
+  // Declare the expanded size without allocating or decompressing it.
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const directory = view.getUint32(zip.length - 6, true);
+  view.setUint32(directory + 24, limits.total + 1, true);
+  const files = await readSources([source("runs.zip", zip)]);
+  assert.deepEqual(
+    batch([], files).outcomes.map((o) => o.status),
+    ["Failed", "Imported"],
+  );
+  assert.ok("error" in files[0] && files[0].error.includes("8 MB"));
+});

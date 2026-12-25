@@ -85,7 +85,7 @@ export async function readSources(
       for (let i = 0; i < list.length; i++) {
         const e = list[i],
           label = `${name} / ${e.name}`;
-        if (++count > limits.files || total + e.size > limits.total) {
+        if (++count > limits.files) {
           result.push({
             name,
             error:
@@ -109,6 +109,14 @@ export async function readSources(
             name: label,
             error:
               "Activity exceeds 8 MB. Export a smaller individual activity.",
+          });
+          continue;
+        }
+        if (total + e.size > limits.total) {
+          result.push({
+            name: label,
+            error:
+              "Import limit reached (64 MB). Import this activity separately.",
           });
           continue;
         }
