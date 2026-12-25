@@ -3,7 +3,12 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { TextInput, View, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CalendarDays, Plus, SlidersHorizontal } from "lucide-react-native";
+import {
+  CalendarDays,
+  Map,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react-native";
 import { SettingsButton } from "../../ui/ScreenHeader";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
 import { Run } from "../../engine/race";
@@ -64,6 +69,12 @@ export default function Runs() {
               <T display size={26} style={{ flex: 1 }}>
                 Runs
               </T>
+              <Action
+                icon={Map}
+                label="Explore running map"
+                text="Map"
+                press={() => router.push("/explore")}
+              />
               <Action
                 icon={Plus}
                 text="Import"

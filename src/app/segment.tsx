@@ -111,7 +111,8 @@ export default function SegmentDetail() {
 
   const [editing, manage] = useState(false);
   const [map, show] = useState(false);
-  const result = results?.find((r) => segmentKey(r.route) === current);
+  const result =
+    results?.find((r) => segmentKey(r.route) === current) ?? segments.preview;
   const saved = !!segments.saved?.some((s) => segmentKey(s) === current);
   if (!result && (segments.scanning || busy) && !segments.error)
     return <Loading />;

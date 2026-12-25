@@ -24,6 +24,7 @@ export function useSegments(runs: Run[]) {
   const [writing, setWriting] = useState(false);
   const lock = useRef(false);
   const [current, choose] = useState<string>();
+  const [preview, setPreview] = useState<{ runs: Run[]; result: Result }>();
   const [initial, setInitial] = useState<Run>();
   const [focus, setFocus] = useState<Run>();
   const path = usePathname();
@@ -35,7 +36,7 @@ export function useSegments(runs: Run[]) {
   }, [path, runs, idleRuns]);
   const visible =
     (path === "/" && idleRuns === runs) ||
-    ["/segments", "/summary", "/segment"].includes(path);
+    ["/segments", "/summary", "/segment", "/explore"].includes(path);
   const [discovered, publish] = useState<{ runs: Run[]; rows: Result[] }>();
   const [matched, remember] = useState<{
     runs: Run[];
@@ -141,6 +142,7 @@ export function useSegments(runs: Run[]) {
     discovery,
   ]);
   function open(s: Segment, run?: Run, replace = false) {
+    setPreview(undefined);
     choose(segmentKey(s));
     setFocus(run);
     if (replace) router.replace("/segment");
@@ -176,6 +178,11 @@ export function useSegments(runs: Run[]) {
     saved,
     writing,
     current,
+    preview: preview?.runs === runs ? preview.result : undefined,
+    compareStretch: (result: Result) => {
+      open(result.route, result.route.source);
+      setPreview({ runs, result });
+    },
     initial,
     focus,
     open,
