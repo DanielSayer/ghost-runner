@@ -1,5 +1,6 @@
 import { palettes } from "../ui/palettes";
 import { splitLengths } from "../engine/stretch";
+export const mile = 1609.344;
 export const choices = {
   theme: palettes.map((p) => p.name),
   mode: ["Theme", "Light", "Dark"],
@@ -8,7 +9,7 @@ export const choices = {
   pace: ["km", "mi"],
   elevation: ["m", "ft"],
   speed: [20, 1, 5, 60],
-  split: [1000, ...splitLengths.filter((n) => n !== 1000), 1609.344],
+  split: [1000, ...splitLengths.filter((n) => n !== 1000), mile],
   camera: ["overview", "follow"],
   ghost: ["Fastest", "Previous"],
   online: ["On", "Off"],
@@ -35,7 +36,11 @@ export function preferences(value: unknown): Preferences {
     throw Error("Invalid preferences");
   return value as Preferences;
 }
-export const mile = 1609.344;
+export function splitLabel(metres: number, spoken = false) {
+  if (metres === mile) return spoken ? "1 mile splits" : "1 mi";
+  if (metres === 1000) return spoken ? "1 kilometre splits" : "1 km";
+  return metres + (spoken ? " metre splits" : " m");
+}
 export function units(p: Preferences) {
   const scale = p.distance === "mi" ? mile : 1000,
     paceScale = p.pace === "mi" ? mile : 1000;
