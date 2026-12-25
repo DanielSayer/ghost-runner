@@ -579,3 +579,21 @@ test("long recordings stay quick", () => {
   const took = performance.now() - started;
   assert.ok(took < 3000, `${took} ms`);
 });
+
+test("a legacy marked span uses the activity's session-relative clock", () => {
+  const legacy = record([[0, 0], [400, 0]]);
+  const shift = 8;
+  const activity = {
+    ...legacy,
+    start: legacy.start - shift,
+    gpsStart: legacy.start,
+    duration: legacy.duration + shift,
+    points: legacy.points.map((point) => ({ ...point, t: point.t + shift })),
+  };
+  const span = { from: 37, to: 171 };
+  const [marked] = findEfforts(legacy, span, legacy);
+  assert.ok(marked);
+  assert.deepEqual(findEfforts(legacy, span, activity), [
+    { ...marked, start: marked.start + shift, end: marked.end + shift },
+  ]);
+});

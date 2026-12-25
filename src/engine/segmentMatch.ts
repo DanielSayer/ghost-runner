@@ -1,3 +1,4 @@
+import { sameRecording } from "./recording";
 import { offset, sample, type Point, type Run } from "./race";
 
 // Absolute source GPS metres.
@@ -310,18 +311,6 @@ function wildlyMissing(fixes: Flat[], effort: Span, length: number) {
   return missing > length / 2;
 }
 
-function sameRecording(a: Run, b: Run) {
-  return (
-    a === b ||
-    (a.start === b.start &&
-      a.points.length === b.points.length &&
-      a.points.every((p, i) => {
-        const q = b.points[i];
-        return p.lat === q.lat && p.lon === q.lon && p.t === q.t;
-      }))
-  );
-}
-
 /** Every traversal of the reference span, in time order. */
 export function findEfforts(
   reference: Run,
@@ -340,7 +329,7 @@ export function findEfforts(
   const origin = sample(reference, "d", span.from);
   const fixes = flatten(activity.points, origin);
   const place = (d: number) => flatten([sample(activity, "d", d)], origin)[0];
-  const same = sameRecording(reference, activity);
+  const same = reference === activity || sameRecording(reference, activity);
 
   if (
     !same &&
