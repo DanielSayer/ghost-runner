@@ -39,7 +39,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
     (reference: Run, r: Run) => plannedSections(reference, r, distance),
     [distance],
   );
-  const rows = useCourseMeasurements(runs, measure);
+  const { value: rows, failure } = useCourseMeasurements(runs, measure);
   const stats = useMemo(() => statistics(runs), [runs]);
   const history = useMemo(
     () => (rows ? evidence(distance, rows) : undefined),
@@ -91,7 +91,9 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
       say(
         history
           ? "No complete GPS attempts yet. Try even pace."
-          : "Checking GPS coverage…",
+          : failure
+            ? "Couldn’t check GPS coverage."
+            : "Checking GPS coverage…",
       );
       return;
     }
@@ -325,7 +327,11 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
             </Button>
           );
         })}
-        <Assessment history={history} seconds={seconds} plan={plan} />
+        {failure ? (
+          <T>Couldn’t check past splits.</T>
+        ) : (
+          <Assessment history={history} seconds={seconds} plan={plan} />
+        )}
         {(undo || canRelease) && (
           <Row style={{ justifyContent: "flex-end", gap: 6 }}>
             {canRelease && (

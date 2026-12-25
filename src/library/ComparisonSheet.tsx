@@ -68,7 +68,7 @@ export function ComparisonSheet({
   const { groups } = useLibrary();
   const group = groups.find((g) => g.runs.includes(you));
   const courseName = group?.name;
-  const rows = useRecordedSections(group?.runs);
+  const { value: rows, failure } = useRecordedSections(group?.runs);
   const composite = useMemo(
     () => (rows && group ? theoreticalBest(group.runs).ghost : undefined),
     [group, rows],
@@ -165,7 +165,9 @@ export function ComparisonSheet({
             )}
             {!rows && group && (
               <T color={c.sub} size={12}>
-                Calculating theoretical best…
+                {failure
+                  ? "Couldn’t calculate theoretical best."
+                  : "Calculating theoretical best…"}
               </T>
             )}
             {composite && (

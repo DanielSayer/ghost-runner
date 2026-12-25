@@ -15,8 +15,8 @@ export function useCourseMeasurements<T>(
 ) {
   const work = useMemo(() => {
     if (!runs?.length) return;
-    const reference = courseReference(runs);
     return (function* () {
+      const reference = courseReference(runs);
       const rows: T[] = [];
       for (const run of runs) {
         rows.push(measure(reference, run));
@@ -25,5 +25,5 @@ export function useCourseMeasurements<T>(
       return rows;
     })();
   }, [runs, measure]);
-  return useWork(work).value;
+  return useWork(work);
 }

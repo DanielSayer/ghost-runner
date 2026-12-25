@@ -449,7 +449,7 @@ function Overview({ periods, data }: { periods: Periods; data?: Trends }) {
 export function CourseTrends({ runs }: { runs: Run[] }) {
   const c = useTheme();
   const periods = useMemo(() => finishTrends(runs), [runs]);
-  const attempts = useCourseMeasurements(
+  const { value: attempts, failure } = useCourseMeasurements(
     periods?.spread ? runs : undefined,
     measureAttempt,
   );
@@ -457,6 +457,7 @@ export function CourseTrends({ runs }: { runs: Run[] }) {
     () => (periods && attempts ? courseTrends(periods, attempts) : undefined),
     [periods, attempts],
   );
+  if (failure) return <T color={c.sub}>Couldn’t calculate course trends.</T>;
   if (periods?.spread && !data) return <T color={c.sub}>Aligning runs…</T>;
   return (
     <>

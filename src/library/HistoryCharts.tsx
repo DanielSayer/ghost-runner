@@ -140,7 +140,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
   const u = useUnits();
   const c = useTheme();
   const { start } = useSessionNavigation();
-  const rows = useRecordedSections(runs);
+  const { value: rows, failure } = useRecordedSections(runs);
   const result = useMemo(
     () => (rows ? theoreticalBest(runs) : undefined),
     [rows, runs],
@@ -153,7 +153,11 @@ export function BestSplits({ runs }: { runs: Run[] }) {
         {runs.length === 1 ? "Splits" : "Best splits"}
       </T>
       {!rows ? (
-        <T color={c.sub}>Calculating recorded splits…</T>
+        <T color={c.sub}>
+          {failure
+            ? "Couldn’t calculate recorded splits."
+            : "Calculating recorded splits…"}
+        </T>
       ) : (
         sections.map((section, i) => {
           const best = section.run ? section.seconds : undefined;
