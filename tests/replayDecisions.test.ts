@@ -14,9 +14,9 @@ function run(start: number) {
 const pair: Pair = [run(100), run(200)];
 const value = bookmark(pair, 10);
 
-test("launch resumes a valid bookmark or discards a stale one", () => {
+test("launch offers an unfinished replay or discards a stale one", () => {
   assert.deepEqual(launchReplay(pair, value, false), {
-    action: "resume",
+    action: "offer",
     pair,
     time: 10,
   });
@@ -25,6 +25,14 @@ test("launch resumes a valid bookmark or discards a stale one", () => {
     message: "",
   });
   assert.equal(launchReplay(pair, undefined, false).action, "ignore");
+});
+
+test("launch does not offer a replay that never started or already finished", () => {
+  for (const time of [0, 30])
+    assert.equal(
+      launchReplay(pair, bookmark(pair, time), false).action,
+      "ignore",
+    );
 });
 
 test("incoming imports and manual starts take precedence over both valid and stale bookmarks", () => {

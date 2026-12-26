@@ -2,11 +2,11 @@ import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
 import { router, useFocusEffect } from "expo-router";
 import { importComparison } from "../../library/catalog";
 import { importSummary } from "../../imports/importFiles";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { View, ScrollView, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Plus, X } from "lucide-react-native";
+import { Screen, tabEdges } from "../../ui/Screen";
+import { Play, Plus, X } from "lucide-react-native";
 import {
   Action,
   Card,
@@ -24,10 +24,13 @@ import { Latest } from "../../library/Latest";
 import {
   useImport,
   useLibrary,
+  useReplay,
   useResults,
   useSessionNavigation,
   SaveWarning,
 } from "../../library/session";
+const tabs = ["/runs", "/courses", "/segments"] as const;
+
 export default function Home() {
   const layout = useScreenLayout();
   const c = useTheme();
@@ -35,6 +38,7 @@ export default function Home() {
 
   const { width, fontScale } = useWindowDimensions();
   const { runs, groups, busy, failed, retry } = useLibrary();
+  const { resume } = useReplay();
   const { importProgress } = useImport();
   const { message, outcomes, report } = useResults();
   const { openCourse } = useSessionNavigation();
@@ -56,6 +60,17 @@ export default function Home() {
       }
     }, [outcomes]),
   );
+  // Mount the other tabs while Home is idle, so none opens on a blank frame.
+  useEffect(() => {
+    if (busy) return;
+    const warm = () => tabs.forEach((tab) => router.prefetch(tab));
+    if (typeof requestIdleCallback === "undefined") {
+      const timer = setTimeout(warm, 300);
+      return () => clearTimeout(timer);
+    }
+    const task = requestIdleCallback(warm);
+    return () => cancelIdleCallback(task);
+  }, [busy]);
   if (busy && !runs.length) return <Loading />;
   const importButton = (
     <Action
@@ -68,7 +83,7 @@ export default function Home() {
     />
   );
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+    <Screen edges={tabEdges}>
       <ScrollView
         style={{ flex: 1 }}
 
@@ -231,12 +246,19 @@ export default function Home() {
             ) : (
               <View style={{ gap: 20 }}>
                 {importButton}
+                {resume && (
+                  <Action
+                    icon={Play}
+                    label="Resume last replay"
+                    press={resume}
+                  />
+                )}
                 <Latest />
               </View>
             )}
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

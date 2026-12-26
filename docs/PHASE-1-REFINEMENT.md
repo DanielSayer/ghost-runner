@@ -36,7 +36,7 @@ Native builds use MapLibre with OpenFreeMap. Expo Go uses [react-native-maps](ht
 
 ## 4. Make repeat visits easy
 
-- First launch shows an empty library and asks the runner to import two real runs. There is no demo. Returning users resume their last valid pair paused at the saved time. If one run was deleted, return to the library.
+- First launch shows an empty library and asks the runner to import two real runs. There is no demo. Returning users start on Home, which offers an unfinished replay paused at the saved time. If one run was deleted, nothing is offered.
 - Group runs by course, show date, distance and finish time, and suggest the fastest compatible run and most recent previous run. Keep manual selection and swapping.
 - Show per-file results for mixed imports, duplicates and corrupt files. Keep valid imports. Make deletion explicit and recover gracefully from storage errors.
 

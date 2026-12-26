@@ -33,6 +33,7 @@ export function useReplaySession(
 ) {
   const [pair, select] = useState<Pair>();
   const [initialTime, setInitialTime] = useState(0);
+  const [offered, offer] = useState(false);
   const [unsaved, warn] = useState(false);
   const playback = useRef({ elapsed: 0, lastWrite: 0 });
   const lifecycle = useRef({
@@ -81,11 +82,17 @@ export function useReplaySession(
     (a: Run, b: Run) => {
       lifecycle.current.started = true;
       lifecycle.current.runs = store.snapshot().library.runs;
+      offer(false);
       setReplay([a, b]);
       router.push("/replay");
     },
     [setReplay, store],
   );
+  const resume = useCallback(() => {
+    lifecycle.current.started = true;
+    offer(false);
+    router.push("/replay");
+  }, []);
 
   useEffect(() => {
     const state = lifecycle.current;
@@ -120,9 +127,9 @@ export function useReplaySession(
         .readBookmark()
         .then((value) => {
           const decision = launchReplay(runs, value, superseded());
-          if (decision.action === "resume") {
+          if (decision.action === "offer") {
             setReplay(decision.pair, decision.time);
-            router.navigate("/replay");
+            offer(true);
           } else if (decision.action === "discard") {
             void persist();
             say(decision.message);
@@ -152,8 +159,16 @@ export function useReplaySession(
   }, [busy, failed, pair, persist, runs, say, setReplay, storage, store]);
 
   const replay = useMemo(
-    () => ({ pair, select, initialTime, unsaved, persist, progress }),
-    [pair, initialTime, unsaved, persist, progress],
+    () => ({
+      pair,
+      select,
+      initialTime,
+      unsaved,
+      persist,
+      progress,
+      resume: pair && offered ? resume : undefined,
+    }),
+    [pair, initialTime, unsaved, persist, progress, offered, resume],
   );
 
   return { replay, retry, start };
