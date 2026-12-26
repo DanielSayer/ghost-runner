@@ -218,11 +218,6 @@ export function AnalysisSheet({
                         km. Smaller splits can still show gains.
                       </T>
                     )}
-                    {run.warning && (
-                      <T color={c.warning} size={12}>
-                        {run.warning} Stretch times are interpolated estimates.
-                      </T>
-                    )}
                     <Row
                       style={{ gap: 12, marginVertical: 12, flexWrap: "wrap" }}
                     >

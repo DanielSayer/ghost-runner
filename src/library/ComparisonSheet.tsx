@@ -44,11 +44,6 @@ function Summary({ run }: { run: Run }) {
         {u.distance(run.distance)} GPS
         {!run.watchTime && ", GPS time"}
       </T>
-      {run.warning && (
-        <T color={c.warning} size={13}>
-          {run.warning}
-        </T>
-      )}
     </View>
   );
 }

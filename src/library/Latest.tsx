@@ -180,11 +180,10 @@ export function Latest() {
           />
         ) : (
           <>
-            <T color={latest.warning ? c.warning : c.sub}>
-              {latest.warning ||
-                (group.runs.length > 1
-                  ? "No comparable earlier run on this course."
-                  : "Import another run of this route to race a ghost.")}
+            <T color={c.sub}>
+              {group.runs.length > 1
+                ? "No comparable earlier run on this course."
+                : "Import another run of this route to race a ghost."}
             </T>
             <Action label="View run summary" press={summary} />
           </>

@@ -158,7 +158,6 @@ export default function ActivitySummary() {
 
           <CourseResult run={run} />
           <ActivitySegments run={run} />
-          {run.warning && <T color={c.warning}>{run.warning}</T>}
           <View style={{ gap: 10 }}>
             <T display size={20}>
               Splits

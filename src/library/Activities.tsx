@@ -7,7 +7,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import { TriangleAlert, Trash2 } from "lucide-react-native";
+import { Trash2 } from "lucide-react-native";
 import { router } from "expo-router";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 import type { Run } from "../engine/recording";
@@ -176,7 +176,6 @@ export function Activities({
                 time,
                 !r.watchTime && "GPS time",
                 pb && "Personal best",
-                r.warning,
                 "Activity summary",
               ]
                 .filter(Boolean)
@@ -242,7 +241,6 @@ export function Activities({
                           u.per}
                       {!r.watchTime && ", GPS time"}
                     </T>
-                    {r.warning && <TriangleAlert size={14} color={c.warning} />}
                   </Row>
                 </View>
                 <Row style={{ gap: 8 }}>
