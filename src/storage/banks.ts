@@ -8,6 +8,7 @@ type Store = {
 };
 const pointer = "ghost-bank-v1";
 export const keys = {
+  avatar: "ghost-avatar-v1",
   cabinet: "ghost-cabinet-v1",
   runs: "ghost-runs-v1",
   courses: "ghost-courses-v1",

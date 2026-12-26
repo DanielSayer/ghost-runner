@@ -1,3 +1,4 @@
+import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 import {
@@ -12,6 +13,7 @@ import { useTheme } from "../../ui/theme";
 
 export default function MainTabs() {
   const c = useTheme();
+  const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
   return (
@@ -27,7 +29,11 @@ export default function MainTabs() {
           backgroundColor: c.bg,
           borderTopColor: c.line,
         },
-        tabBarLabelStyle: { fontFamily: c.semi, fontSize: 12, lineHeight: 16 },
+        tabBarLabelStyle: {
+          fontFamily: c.semi,
+          fontSize: width < 345 ? 10 : width < 375 ? 11 : 12,
+          lineHeight: 16,
+        },
       }}
     >
       <Tabs.Screen

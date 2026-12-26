@@ -127,5 +127,10 @@ Profile is the fifth tab and holds Achievements and Settings so run screens can 
 - The generator in src/achievements processes current library groups in recording order using the frame scheduler. Importing older runs can move a first unlock. Deleting a run, changing a plan or removing a segment can change the collection. This keeps deduplication, restore and historical imports consistent without a second activity database.
 - Use GPS distance, elapsed time, device-local dates and Monday-based weeks. Calendar medals retain one earning run per year. Exact distance surprises use hundredths of a kilometre. Distance records use opening splits. Ascent uses explicit watch totals to avoid counting GPS noise. Travel compares starts to the earliest saved start without geocoding.
 - Ghost wins compare the previous attempt on that course. Lead changes use aligned 100 m checkpoints. Theoretical best uses eligible recorded section times from earlier attempts only. Target medals compare with the current saved plan because recordings do not contain plan history.
-- The active bank stores only pinned medal titles and optional birthday month and day under ghost-cabinet-v1. Merge retains these device preferences and excludes them from portable backup. Titles are pin identifiers, so migrate pins before renaming medals.
+- The active bank stores pinned medal titles and optional birthday month and day under ghost-cabinet-v1. Merge retains these device preferences and excludes them from portable backup. Titles are pin identifiers, so migrate pins before renaming medals.
 - A share preview renders only award artwork and public challenge copy or the selected medals and total distance, runs and medal count. The same SVG produces a 1080 px square or 1080 x 1920 story PNG. Web downloads the image and native opens the system share sheet. Neither includes GPS, filenames, activity dates or profile fields.
+
+
+## Profile
+
+The Profile tab owns the local ghost avatar. Its colour, expression and headwear are independent of medal progress so every option works with an empty library. The editor previews a draft and writes only on Save. The avatar has its own bank key, ghost-avatar-v1, so a cabinet edit cannot overwrite it. As with the local cabinet, merging a backup keeps the current avatar and portable backups omit it.

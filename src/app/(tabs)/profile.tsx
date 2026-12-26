@@ -1,3 +1,4 @@
+import { AvatarCard } from "../../profile/AvatarCard";
 import { router } from "expo-router";
 import { ChevronRight, Settings, Trophy } from "lucide-react-native";
 import { ScrollView } from "react-native";
@@ -19,6 +20,7 @@ export default function Profile() {
         <T display size={26}>
           Profile
         </T>
+        <AvatarCard />
         <Card style={{ paddingVertical: 2 }}>
           {destinations.map(([label, Icon, path], i) => (
             <Button

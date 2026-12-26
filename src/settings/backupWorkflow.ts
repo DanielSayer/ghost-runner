@@ -44,6 +44,7 @@ export function backupWorkflow(store: BackupStore) {
                 ? { ...merged, settings: incoming.settings }
                 : merged,
             ),
+            [keys.avatar]: snapshot.values[keys.avatar],
             [keys.cabinet]: snapshot.values[keys.cabinet],
           });
           return merged.runs.length;

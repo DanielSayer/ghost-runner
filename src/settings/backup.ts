@@ -139,6 +139,7 @@ export function values(b: Backup): BankValues {
     [keys.segments]: JSON.stringify(b.segments),
     [keys.targets]: JSON.stringify(b.plans),
     [keys.preferences]: JSON.stringify(b.settings),
+    [keys.avatar]: null,
     [keys.cabinet]: null,
     [keys.replay]: null,
     [keys.theme]: null,
