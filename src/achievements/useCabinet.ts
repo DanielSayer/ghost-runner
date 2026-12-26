@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLibrary } from "../library/session";
 import { keys } from "../storage/banks";
 import Storage from "../storage/storage";

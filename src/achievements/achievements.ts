@@ -1,4 +1,4 @@
-﻿import { identity, type Run } from "../engine/recording";
+import { identity, type Run } from "../engine/recording";
 import { metres } from "../engine/geometry";
 import { ledger } from "./ledger";
 import { calendar } from "./calendar";

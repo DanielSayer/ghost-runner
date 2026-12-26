@@ -1,4 +1,4 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { achievements } from "../src/achievements/achievements";
 import type { Run } from "../src/engine/recording";

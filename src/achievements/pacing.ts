@@ -1,4 +1,4 @@
-﻿import type { Run } from "../engine/recording";
+import type { Run } from "../engine/recording";
 import { sample } from "../engine/sampling";
 import { streak } from "./calendar";
 import type { Score } from "./ledger";

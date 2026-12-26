@@ -38,14 +38,14 @@ export function backupWorkflow(store: BackupStore) {
           Object.keys(merged.plans).length - Object.keys(local.plans).length,
         settings: { ...incoming.settings },
         async confirm(restoreSettings: boolean) {
-          await store.install(
-            snapshot.version,
-            values(
+          await store.install(snapshot.version, {
+            ...values(
               restoreSettings
                 ? { ...merged, settings: incoming.settings }
                 : merged,
             ),
-          );
+            [keys.cabinet]: snapshot.values[keys.cabinet],
+          });
           return merged.runs.length;
         },
       };

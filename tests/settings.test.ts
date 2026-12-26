@@ -331,6 +331,8 @@ test("backup workflow reports changes, rejects stale confirmation and preserves 
     ],
     [1, 0, 1, 1, 1],
   );
+  const cabinet = JSON.stringify({ pins: ["It Begins"], birthday: "2-29" });
+  await store.setItem(keys.cabinet, cabinet);
   await store.setItem(keys.replay, "bookmark");
   await assert.rejects(stale.confirm(true), /Preview again/);
   const fresh = await workflow.preview(incoming);
@@ -341,6 +343,8 @@ test("backup workflow reports changes, rejects stale confirmation and preserves 
   );
   store.resume();
   assert.equal(await store.getItem(keys.replay), null);
+  assert.equal(await store.getItem(keys.cabinet), cabinet);
+  assert.ok(!(await workflow.export()).includes("birthday"));
   assert.deepEqual(parseBackup(await workflow.export()).settings, defaults);
   const duplicate = await workflow.preview(incoming);
   assert.deepEqual([duplicate.newRuns, duplicate.alreadySaved], [0, 1]);

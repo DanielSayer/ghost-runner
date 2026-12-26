@@ -1,4 +1,4 @@
-﻿export const series = {
+export const series = {
   km: [
     "Lifetime distance",
     "km",

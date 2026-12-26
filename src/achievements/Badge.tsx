@@ -1,4 +1,4 @@
-﻿import Svg, { Circle, G, Path, Polygon } from "react-native-svg";
+import Svg, { Circle, G, Path, Polygon } from "react-native-svg";
 import mark from "../brand/mark.json";
 import { useTheme } from "../ui/theme";
 import type { Medal } from "./ledger";

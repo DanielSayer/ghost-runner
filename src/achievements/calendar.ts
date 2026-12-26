@@ -1,4 +1,4 @@
-﻿import type { Run } from "../engine/recording";
+import type { Run } from "../engine/recording";
 import type { Goal } from "./catalogue";
 import type { Score } from "./ledger";
 

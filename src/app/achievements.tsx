@@ -1,9 +1,18 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { FlatList, ScrollView, View, useWindowDimensions } from "react-native";
-import { Plus } from "lucide-react-native";
+import { ShareCard } from "../achievements/ShareCard";
+import { Plus, Share2 } from "lucide-react-native";
 import { Screen } from "../ui/Screen";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { Button, Card, Loading, Row, T, useTheme } from "../ui/theme";
+import {
+  IconButton,
+  Button,
+  Card,
+  Loading,
+  Row,
+  T,
+  useTheme,
+} from "../ui/theme";
 import { Badge } from "../achievements/Badge";
 import { Detail, hidden, progress } from "../achievements/Detail";
 import { useCabinet } from "../achievements/useCabinet";
@@ -18,6 +27,7 @@ export default function Achievements() {
   const { value, profile, save, error, failure } = useCabinet();
   const [selected, select] = useState<string>(),
     [filter, show] = useState("");
+  const [sharing, share] = useState<"cabinet" | Medal>();
   const [tip, setTip] = useState(false);
   const columns = fontScale > 1.25 || width < 350 ? 2 : 3;
   if (!value)
@@ -67,6 +77,15 @@ export default function Achievements() {
           <View style={{ gap: 16, marginBottom: 8 }}>
             <ScreenHeader
               title="Achievements"
+              action={
+                pins.length ? (
+                  <IconButton
+                    icon={Share2}
+                    label="Share cabinet"
+                    press={() => share("cabinet")}
+                  />
+                ) : undefined
+              }
               subtitle={earned + " of " + medals.length + " earned"}
             />
             <Card style={{ gap: 14 }}>
@@ -193,6 +212,7 @@ export default function Achievements() {
       />
       {medal && (
         <Detail
+          share={(m) => share(m)}
           medal={medal}
           family={byFamily.get(medal.family)!}
           select={open}
@@ -202,6 +222,13 @@ export default function Achievements() {
           birthday={profile?.birthday}
           change={(birthday) => save({ pins: profile?.pins ?? [], birthday })}
           editable={!!profile}
+        />
+      )}
+      {sharing && (sharing !== "cabinet" || pins.length > 0) && (
+        <ShareCard
+          medals={sharing === "cabinet" ? pins : [sharing]}
+          stats={sharing === "cabinet" ? value : undefined}
+          close={() => share(undefined)}
         />
       )}
     </Screen>

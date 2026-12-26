@@ -1,4 +1,4 @@
-﻿import type { Run } from "../engine/recording";
+import type { Run } from "../engine/recording";
 import { objectives, series, type Goal, type Category } from "./catalogue";
 
 export type Medal = {

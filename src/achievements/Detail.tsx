@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, ChevronRight, Pin, PinOff, X } from "lucide-react-native";
@@ -109,6 +109,7 @@ export function Detail({
   birthday,
   change,
   editable,
+  share,
 }: {
   medal: Medal;
   family: Medal[];
@@ -119,6 +120,7 @@ export function Detail({
   birthday?: string;
   change: (v?: string) => void;
   editable: boolean;
+  share: (m: Medal) => void;
 }) {
   const c = useTheme(),
     insets = useSafeAreaInsets(),
@@ -236,6 +238,10 @@ export function Detail({
                   }
                 />
               )}
+              <Action
+                label="Share medal"
+                press={() => dismiss(() => share(m))}
+              />
               {ghost && (
                 <Action
                   label="Replay race"

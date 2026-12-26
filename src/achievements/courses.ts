@@ -1,4 +1,4 @@
-﻿import { compare } from "../engine/alignment";
+import { compare } from "../engine/alignment";
 import { metres } from "../engine/geometry";
 import type { Run } from "../engine/recording";
 import { recordedSplits } from "../library/splitTiming";
