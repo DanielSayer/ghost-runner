@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLibrary } from "../library/session";
+import {
+  useLibrary,
+  useSessionTargets,
+  useSessionSegments,
+} from "../library/session";
 import { keys } from "../storage/banks";
 import Storage from "../storage/storage";
 import { useWork } from "../work/useWork";
@@ -12,6 +16,8 @@ const write = orderedWriter((p: Profile) =>
 );
 export function useCabinet() {
   const { groups } = useLibrary();
+  const { plans } = useSessionTargets();
+  const { results } = useSessionSegments();
   const [profile, set] = useState<Profile>();
   const [error, fail] = useState(false);
   useEffect(() => {
@@ -37,8 +43,8 @@ export function useCabinet() {
   }, []);
   const birthday = profile?.birthday;
   const work = useMemo(
-    () => achievements(groups, birthday),
-    [groups, birthday],
+    () => achievements(groups, birthday, plans, results),
+    [groups, birthday, plans, results],
   );
   const { value, failure } = useWork(work);
   function save(p: Profile) {

@@ -129,12 +129,11 @@ export const objectives = {
     Unboxing: "Run on Boxing Day.",
     "One Last Run": "Run on New Year’s Eve.",
     "Unlucky for Some": "Run on Friday the 13th.",
-    "Happy Birthday to Me":
-      "Run on your birthday. Set the day and month in your cabinet.",
+    "Happy Birthday to Me": "Run on your birthday.",
     "Christmas Spirit": ["Run on Christmas Day in three different years.", 3],
     "Festive Season": ["Log three runs from 25 to 31 December in one year.", 3],
     "New Year’s Resolution": ["Log five runs in a single January.", 5],
-    "Seven Days": ["Run on every weekday, Monday to Sunday, in any order.", 7],
+    "Seven Days": ["Run on all seven days of the week, in any order.", 7],
     "The Full Calendar": ["Collect all twelve months across any years.", 12],
     "Date Collector": ["Run on all 31 day numbers across any months.", 31],
     "Four Seasons": ["Run in each season across any years.", 4],
@@ -177,6 +176,16 @@ export const objectives = {
     Bookends: "Run on both the first and last day of a month.",
   },
   Courses: {
+    "Far From Home": "Start 100 km or more from the start of your first run.",
+    "Frequent Flyer":
+      "Start 5,000 km or more from the start of your first run.",
+    "Segment Hunter": ["Complete 25 different saved segments.", 25],
+    "King of the Hill": [
+      "Improve your best on one saved segment with at least 10 m of net climb five times.",
+      5,
+    ],
+    "Running in Circles":
+      "Complete ten consecutive laps of a saved loop in one run.",
     "Groundhog Day": ["Run the same course on five consecutive outings.", 5],
     "Full Circle":
       "Finish within 20 m of your start on a run of at least 5 km.",
@@ -220,9 +229,12 @@ export const objectives = {
     "The Holy Grail": "Beat your course’s previous theoretical best.",
   },
   Pacing: {
+    "Right on the Money":
+      "Finish within five seconds of your current saved course target.",
+    "Nailed It": "Match your current saved course target to the second.",
     "Negative Split": "Run the second half faster on a run of 5 km or more.",
     "Perfectly Balanced":
-      "Run the first two halves of a 5 km effort within one second of each other.",
+      "Run the first and second 2.5 km within one second of each other.",
     Metronome:
       "Keep five consecutive kilometre splits within five seconds of each other.",
     "Human Stopwatch":

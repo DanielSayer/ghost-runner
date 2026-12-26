@@ -1,3 +1,4 @@
+import { useCabinet } from "../achievements/useCabinet";
 import { Redirect, router } from "expo-router";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { Action, Button, Row, T, useTheme } from "../ui/theme";
 export default function Results() {
   const c = useTheme();
   const { groups } = useLibrary();
+  const { value } = useCabinet();
   const { outcomes, report } = useResults();
   // Starting a replay clears the library receipt. Keep this batch on Back.
   const [batch] = useState(outcomes);
@@ -31,6 +33,11 @@ export default function Results() {
   }, [saved]);
   if (!pages.length) return <Redirect href="/" />;
   const current = Math.min(index, pages.length - 1);
+  const earned =
+    value?.medals.filter(
+      (m) =>
+        m.run === pages[current].run || m.editions.includes(pages[current].run),
+    ) ?? [];
   const mixed = hasSkippedFiles(batch);
   const done = () => {
     if (!mixed && outcomes === batch) report([]);
@@ -73,6 +80,24 @@ export default function Results() {
           )}
           <Action label="Done" kind="plain" press={done} />
         </Row>
+        {earned.length > 0 && (
+          <Button
+            label="View achievements"
+            press={() =>
+              router.push({
+                pathname: "/achievements",
+                params: { id: identity(pages[current].run) },
+              })
+            }
+          >
+            <T color={c.you} weight="bold">
+              {earned.length === 1
+                ? earned[0].title
+                : earned.length + " medals earned"}{" "}
+              ? View
+            </T>
+          </Button>
+        )}
         {mixed && outcomes === batch && (
           <Button label="View import report" press={done}>
             <T color={c.warning} style={{ textAlign: "center" }}>

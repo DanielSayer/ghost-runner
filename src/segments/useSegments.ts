@@ -84,7 +84,15 @@ export function useSegments(runs: Run[]) {
     };
   }, [retry]);
   useEffect(() => {
-    if (!visible || error || !saved || (!needsMatch && automatic)) return;
+    const matchingMedals =
+      needsMatch && (path === "/achievements" || path === "/results");
+    if (
+      (!visible && !matchingMedals) ||
+      error ||
+      !saved ||
+      (!needsMatch && automatic)
+    )
+      return;
     const work = needsMatch ? resolveSaved(runs, required!) : discovery.work;
     return schedule(
       work,
@@ -103,7 +111,17 @@ export function useSegments(runs: Run[]) {
       },
       () => fail(true),
     );
-  }, [visible, error, saved, needsMatch, automatic, runs, required, discovery]);
+  }, [
+    visible,
+    path,
+    error,
+    saved,
+    needsMatch,
+    automatic,
+    runs,
+    required,
+    discovery,
+  ]);
   function open(s: Segment, run?: Run, replace = false) {
     setPreview(undefined);
     choose(segmentKey(s));

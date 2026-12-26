@@ -24,8 +24,13 @@ function run(
     })),
   };
 }
-function collect(runs: Run[], birthday?: string) {
-  const work = achievements([{ id: "test", runs }], birthday);
+function collect(
+  runs: Run[],
+  birthday?: string,
+  plans?: Parameters<typeof achievements>[2],
+  results?: Parameters<typeof achievements>[3],
+) {
+  const work = achievements([{ id: "test", runs }], birthday, plans, results);
   let next = work.next();
   while (!next.done) next = work.next();
   const { medals, earned } = next.value;
@@ -72,4 +77,65 @@ test("secret kilometres use displayed precision and ghosts use previous attempt"
   assert.equal(get("Copy Paste").run, c);
   assert.equal(get("Ghost Hunter").progress, 1);
   assert.equal(collect([run(1, 4046)])("Not Found").run, undefined);
+});
+
+test("course goals use current saved plans, ascent excludes missing data", () => {
+  const a = run(1),
+    b = run(2, 5000, 1495);
+  a.session = { ascent: 330 };
+  const get = collect([a, b], undefined, { test: { goal: 1495 } });
+  assert.equal(get("Right on the Money").run, a);
+  assert.equal(get("Nailed It").run, b);
+  assert.equal(get("Eiffel Tower").run, a);
+  assert.equal(get("Burj Khalifa").progress, 330);
+  assert.equal(collect([b])("Nailed It").run, undefined);
+});
+test("saved segments count once, uncertain efforts cannot establish medals", () => {
+  const runs = Array.from({ length: 6 }, (_, i) => run(i + 1, 1000, 300 - i));
+  const source = runs[0];
+  source.points[0].altitude = 1;
+  source.points.at(-1)!.altitude = 21;
+  const route = { name: "Hill", source, sourceId: "hill", from: 0, to: 1000 };
+  const efforts = runs.map((r) => ({
+    source: r,
+    from: 0,
+    to: 1000,
+    start: 0,
+    end: r.duration,
+    uncertain: false,
+  }));
+  const get = collect(runs, undefined, {}, [{ route, efforts }]);
+  assert.equal(get("Segment Hunter").progress, 1);
+  assert.equal(get("King of the Hill").run, runs[5]);
+  efforts[1].uncertain = true;
+  assert.equal(
+    collect(runs, undefined, {}, [{ route, efforts }])("King of the Hill")
+      .progress,
+    4,
+  );
+});
+test("PB, comeback and theoretical best compare only to earlier efforts", () => {
+  const a = run(1),
+    b = run(2, 5000, 1510),
+    c = run(3, 5000, 1499);
+  const get = collect([c, b, a]);
+  assert.equal(get("Unfinished Business").ghost, a);
+  assert.equal(get("The Holy Grail").run, c);
+  assert.equal(get("Every Second Counts").run, c);
+  assert.equal(get("Third Time Lucky").run, c);
+});
+test("weeks cross New Year, calendar days and repeated local dates are distinct", () => {
+  const get = collect([
+    run(29),
+    run(30),
+    run(31),
+    run(1, 5000, 1500, 0, 2026),
+    run(2, 5000, 1500, 0, 2026),
+  ]);
+  assert.ok(get("Full House").run);
+  assert.equal(get("In the Groove").progress, 1);
+  assert.equal(get("Seven Days").progress, 5);
+  const leap = collect([run(29, 5000, 1500, 1, 2024)]);
+  assert.ok(leap("Leap of Faith").run);
+  assert.equal(leap("A Year in the Making").progress, 0);
 });

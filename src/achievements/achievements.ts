@@ -1,5 +1,7 @@
 import { identity, type Run } from "../engine/recording";
 import { metres } from "../engine/geometry";
+import { segmentHistory } from "./segments";
+import type { Result } from "../segments/model";
 import { ledger } from "./ledger";
 import { calendar } from "./calendar";
 import { courseHistory } from "./courses";
@@ -16,11 +18,17 @@ const numbers: Record<number, Goal> = {
   505: "Double Take",
 };
 export type Group = { id: string; runs: Run[] };
-export function* achievements(groups: Group[], birthday?: string) {
+export function* achievements(
+  groups: Group[],
+  birthday?: string,
+  plans: Record<string, { goal: number }> = {},
+  results: Result[] = [],
+) {
   const book = ledger(),
     dates = calendar(birthday),
     courses = courseHistory(),
     pace = pacing();
+  const segments = yield* segmentHistory(results);
   const entries = groups
     .flatMap((g) => g.runs.map((run) => ({ run, id: g.id })))
     .sort(
@@ -55,7 +63,7 @@ export function* achievements(groups: Group[], birthday?: string) {
     longest = Math.max(longest, distance);
     km += distance;
     hours += run.duration / 3600;
-    const gain = run.session?.ascent ?? 0;
+    const gain = Math.max(0, run.session?.ascent ?? 0);
     ascent += gain;
     score("km", km);
     score("runs", i + 1);
@@ -82,6 +90,22 @@ export function* achievements(groups: Group[], birthday?: string) {
     if (north && south) score("Two Hemispheres");
     if (distance >= 5 && metres(start, run.points.at(-1)!) <= 20)
       score("Full Circle");
+    const home = entries[0].run.points[0];
+    const radians = Math.PI / 180;
+    const a =
+      Math.sin(((home.lat - start.lat) * radians) / 2) ** 2 +
+      Math.cos(home.lat * radians) *
+        Math.cos(start.lat * radians) *
+        Math.sin(((home.lon - start.lon) * radians) / 2) ** 2;
+    const away = 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+    if (away >= 100) score("Far From Home");
+    if (away >= 5000) score("Frequent Flyer");
+    if (plans[id]) {
+      const delta = Math.abs(Math.round(run.duration) - plans[id].goal);
+      score("Right on the Money", delta <= 5);
+      score("Nailed It", delta === 0);
+    }
+    segments(run, score);
     pace(run, week, score);
     yield;
     const ghost = courses(id, run, week, score);

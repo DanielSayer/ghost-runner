@@ -119,3 +119,13 @@ Manual regression check after changing the root layout, Expo Router or react-nat
 1. On Android, open an activity from Your runs. Return with the in-app back button, then repeat with system back.
 2. Screen-record both and step through the frames. No white or light frame should appear.
 3. Repeat with production-style JavaScript. Expo Go can reuse a cached `--no-dev` bundle, even on another port, so first confirm a temporary visible marker from the new bundle, or use a fresh build. Do not clear Expo Go data: that deletes saved runs.
+
+## Achievements and the trophy cabinet
+
+The trophy on Home opens Achievements. The import receipt links to medals earned on the selected run. A runner can browse tiers, view the original activity, replay a matched pair and pin up to three earned medals. The optional birthday is set in the birthday medal under Calendar. Secret challenges reveal their conditions once earned.
+
+- The generator in src/achievements processes current library groups in recording order using the frame scheduler. Importing older runs can move a first unlock. Deleting a run, changing a plan or removing a segment can change the collection. This keeps deduplication, restore and historical imports consistent without a second activity database.
+- Use GPS distance, elapsed time, device-local dates and Monday-based weeks. Calendar medals retain one earning run per year. Exact distance surprises use hundredths of a kilometre. Distance records use opening splits. Ascent uses explicit watch totals to avoid counting GPS noise. Travel compares starts to the earliest saved start without geocoding.
+- Ghost wins compare the previous attempt on that course. Lead changes use aligned 100 m checkpoints. Theoretical best uses eligible recorded section times from earlier attempts only. Target medals compare with the current saved plan because recordings do not contain plan history.
+- The active bank stores only pinned medal titles and optional birthday month and day under ghost-cabinet-v1. Merge retains these device preferences and excludes them from portable backup. Titles are pin identifiers, so migrate pins before renaming medals.
+- A share preview renders only award artwork and public challenge copy or the selected medals and total distance, runs and medal count. The same SVG produces a 1080 px square or 1080 ? 1920 story PNG. Web downloads the image and native opens the system share sheet. Neither includes GPS, filenames, activity dates or profile fields.

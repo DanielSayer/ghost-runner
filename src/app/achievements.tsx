@@ -1,3 +1,5 @@
+import { useLocalSearchParams } from "expo-router";
+import { identity } from "../engine/recording";
 import { useState } from "react";
 import { FlatList, ScrollView, View, useWindowDimensions } from "react-native";
 import { ShareCard } from "../achievements/ShareCard";
@@ -25,6 +27,7 @@ export default function Achievements() {
     layout = useScreenLayout(),
     { fontScale, width } = useWindowDimensions();
   const { value, profile, save, error, failure } = useCabinet();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const [selected, select] = useState<string>(),
     [filter, show] = useState("");
   const [sharing, share] = useState<"cabinet" | Medal>();
@@ -49,18 +52,27 @@ export default function Achievements() {
   const pins = (profile?.pins ?? []).flatMap((t) =>
     earnedMedals.filter((m) => m.title === t),
   );
-  const category = filter || (earned ? "Recent" : "Milestones");
+  const batch = id
+    ? earnedMedals.filter(
+        (m) =>
+          identity(m.run!) === id || m.editions.some((r) => identity(r) === id),
+      )
+    : [];
+  const category =
+    filter || (batch.length ? "This run" : earned ? "Recent" : "Milestones");
   const byFamily = new Map<string, Medal[]>();
   for (const m of medals)
     byFamily.set(m.family, [...(byFamily.get(m.family) ?? []), m]);
   const rows =
-    category === "Recent"
-      ? earnedMedals
-      : category === "Milestones"
-        ? Array.from(byFamily.values())
-            .filter((ms) => ms.length > 1)
-            .map((ms) => ms.find((m) => !m.run) ?? ms.at(-1)!)
-        : medals.filter((m) => m.category === category);
+    category === "This run"
+      ? batch
+      : category === "Recent"
+        ? earnedMedals
+        : category === "Milestones"
+          ? Array.from(byFamily.values())
+              .filter((ms) => ms.length > 1)
+              .map((ms) => ms.find((m) => !m.run) ?? ms.at(-1)!)
+          : medals.filter((m) => m.category === category);
   function open(m: Medal) {
     select(m.title);
     setTip(false);
@@ -154,7 +166,7 @@ export default function Achievements() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 6 }}
             >
-              {categories
+              {(batch.length ? ["This run", ...categories] : categories)
                 .filter((k) => earned || k !== "Recent")
                 .map((k) => (
                   <Button
