@@ -56,12 +56,10 @@ export function Timeline({
   atlas,
   clock,
   ready,
-  range,
 }: {
   atlas: Atlas;
   clock: ReturnType<typeof useTimeline>;
   ready: boolean;
-  range: string;
 }) {
   const c = useTheme(),
     u = useUnits();
@@ -85,9 +83,6 @@ export function Timeline({
     >
       <Row style={{ gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <T size={13} color={c.sub} fit>
-            {range}
-          </T>
           <T display size={21} fit>
             {date(runs[through - 1])}
           </T>

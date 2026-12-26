@@ -1,6 +1,15 @@
-import type { Box, XY, Scene } from "./atlas";
+import type { Atlas, Box, XY, Scene } from "./atlas";
 export type Size = { width: number; height: number };
 export type Viewport = { center: XY; scale: number };
+// Repainting after a list resize keeps the same camera and recordings.
+// A pan or filter change must pause playback until new coverage is ready.
+export function canContinueHistory(
+  scene: { atlas: Atlas; view: Viewport } | undefined,
+  atlas: Atlas,
+  view: Viewport,
+) {
+  return scene?.atlas === atlas && scene.view === view;
+}
 export function fitBox([l, b, r, t]: Box, { width, height }: Size): Viewport {
   // Frame the track between the top controls and the heat key. Positive
   // Mercator y points north, so lowering the centre lifts the route.

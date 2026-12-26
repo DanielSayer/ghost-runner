@@ -4,7 +4,14 @@ import { Timeline, Comparison, useTimeline } from "./Timeline";
 import { periodAtlas, timelineAtlas, type Dates } from "./periods";
 import { router, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
-import { View, FlatList, Platform, ScrollView } from "react-native";
+import {
+  View,
+  FlatList,
+  Platform,
+  ScrollView,
+  AccessibilityInfo,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isRunningInExpoGo } from "expo";
 import { useNetInfo } from "@react-native-community/netinfo";
@@ -12,8 +19,13 @@ import {
   CalendarDays,
   Plus,
   Minus,
-  Maximize2,
-  Minimize2,
+  History,
+  ChevronDown,
+  ChevronUp,
+  ChartColumn,
+  X,
+  Play,
+  Pause,
   Layers as LayerIcon,
   Route,
   ChevronRight,
@@ -50,7 +62,13 @@ import {
 } from "./atlas";
 import { useWork } from "../work/useWork";
 import Surface from "./Surface";
-import { extent, fitBox, type Size, type Viewport } from "./view";
+import {
+  canContinueHistory,
+  extent,
+  fitBox,
+  type Size,
+  type Viewport,
+} from "./view";
 import { definition } from "../segments/model";
 import { resolveSaved } from "../segments/discover";
 import { minimumSpan } from "../segments/editorSpan";
@@ -72,58 +90,31 @@ export default function Explore() {
     [runs, preview],
   );
   const { value: atlas, failure: atlasFailure } = useWork(work);
-  const [dates, setDates] = useState<Dates>();
-  const [choosing, choose] = useState(false);
-  const [full, expand] = useState(false);
   const [size, resize] = useState<Size>();
+  const current = atlas ?? preview;
+  const failed = previewFailure || atlasFailure;
   return (
-    <SafeAreaView style={{ flex: 1, paddingHorizontal: 14, gap: 10 }}>
-      <ScreenHeader
-        title="Run map"
-        action={
-          atlas?.tracks.size ? (
-            <Row style={{ gap: 6 }}>
-              <Action
-                label="Map dates"
-                text={dates?.second ? "Compare" : dates ? "Filtered" : "Dates"}
-                kind={dates ? "ghost" : "secondary"}
-                icon={CalendarDays}
-                press={() => choose(true)}
-              />
-              <IconButton
-                label={full ? "Show activity list" : "Full screen map"}
-                icon={full ? Minimize2 : Maximize2}
-                press={() => expand(!full)}
-              />
-            </Row>
-          ) : undefined
-        }
-      />
+    <SafeAreaView style={{ flex: 1, paddingHorizontal: 14 }}>
       <View style={{ flex: 1 }} onLayout={(e) => resize(e.nativeEvent.layout)}>
-        {previewFailure || atlasFailure ? (
-          <T>Couldn’t load routes.</T>
-        ) : (!atlas && !preview?.tracks.size) || !size || busy ? (
-          <Loading />
-        ) : atlas && !atlas.tracks.size ? (
-          <View style={{ gap: 16, marginVertical: 32 }}>
-            <T>Import a GPS recording to see your routes here.</T>
-            <Action label="Import runs" press={() => router.push("/import")} />
-          </View>
+        {!failed && !busy && size && current?.tracks.size ? (
+          <Explorer atlas={current} indexing={!atlas} area={size} />
         ) : (
-          <Explorer
-            atlas={atlas ?? preview!}
-            indexing={!atlas}
-            dates={dates}
-            choosing={choosing}
-            close={() => choose(false)}
-            setDates={setDates}
-            full={full}
-            expand={expand}
-            size={{
-              width: size.width,
-              height: size.height * (full ? 1 : 0.55),
-            }}
-          />
+          <>
+            <ScreenHeader title="Map" />
+            {failed ? (
+              <T>Couldn’t load routes.</T>
+            ) : busy || !atlas || !size ? (
+              <Loading />
+            ) : (
+              <View style={{ gap: 16, marginVertical: 32 }}>
+                <T>Import a GPS recording to see your routes here.</T>
+                <Action
+                  label="Import runs"
+                  press={() => router.push("/import")}
+                />
+              </View>
+            )}
+          </>
         )}
       </View>
     </SafeAreaView>
@@ -136,25 +127,31 @@ type Item = { open: () => void } & (
 );
 function Explorer({
   atlas: library,
-  dates,
-  choosing,
-  close,
-  setDates,
-  size,
+  area,
   indexing,
-  full,
-  expand,
 }: {
   atlas: Atlas;
-  dates?: Dates;
-  choosing: boolean;
-  close: () => void;
-  setDates: (d?: Dates) => void;
-  size: Size;
+  area: Size;
   indexing: boolean;
-  full: boolean;
-  expand: (v: boolean) => void;
 }) {
+  const { fontScale } = useWindowDimensions();
+  const narrow = area.width / fontScale < 335;
+  const [reader, setReader] = useState(false);
+  useEffect(() => {
+    const subscription = AccessibilityInfo.addEventListener(
+      "screenReaderChanged",
+      setReader,
+    );
+    void AccessibilityInfo.isScreenReaderEnabled().then(setReader, () => {});
+    return () => subscription.remove();
+  }, []);
+  const [dates, setDates] = useState<Dates>();
+  const [choosing, choose] = useState(false);
+  const [full, expand] = useState(false);
+  const [header, measure] = useState(44);
+  const availableHeight = area.height - header - 8;
+  const listSize = { width: area.width, height: availableHeight * 0.55 };
+  const size = full ? { ...area, height: availableHeight - 52 } : listSize;
   const c = useTheme(),
     u = useUnits(),
     focused = useIsFocused();
@@ -168,6 +165,7 @@ function Explorer({
   const [failed, fail] = useState(false);
   const unavailable = useCallback(() => fail(true), []);
   const native = Platform.OS !== "web" && !isRunningInExpoGo();
+  const zoomButtons = !native || reader;
   const streets =
     native && mapAvailable({ ...prefs, map: style }, network, failed);
   const base = basemap(streets ? style : "Route", c);
@@ -177,15 +175,16 @@ function Explorer({
   const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
-  const history = tab === "History";
+  const [returnView, remember] = useState<{ view: Viewport; mode: string }>();
+  const history = !!returnView;
   const filtered = useMemo(() => periodAtlas(library, dates), [library, dates]);
   const atlas = history ? timelineAtlas(filtered) : filtered;
   const { exploreSegments } = segments;
   useEffect(() => {
-    if (!focused || tab !== "Segments") return;
+    if (!focused || history || tab !== "Segments") return;
     exploreSegments(true);
     return () => exploreSegments(false);
-  }, [focused, tab, exploreSegments]);
+  }, [focused, history, tab, exploreSegments]);
   const [view, move] = useState<Viewport>(() =>
     fitBox(
       [...atlas.tracks].sort(([a], [b]) => b.start - a.start)[0][1].bounds,
@@ -217,21 +216,21 @@ function Explorer({
           box,
           view.scale * 3,
         );
-        return { ...scene, dates, source };
+        return { ...scene, dates, source, view, atlas };
       })(),
-    [atlas, box, view.scale, source, dates],
+    [atlas, box, view, source, dates],
   );
   const { value, previous, failure } = useWork(work);
   const clock = useTimeline(
     atlas,
-    !!value &&
-      history &&
+    history &&
       !source &&
       !near &&
       focused &&
       !choosing &&
       !layers &&
-      !full,
+      !failure &&
+      canContinueHistory(value ?? previous, atlas, view),
   );
   const [message, say] = useState("");
   function clear() {
@@ -258,7 +257,7 @@ function Explorer({
       atlas.order && !source
         ? found.filter((h) => atlas.order!.get(h.run)! <= clock.through)
         : found;
-    if (full) expand(false);
+    if (full && available.length) expand(false);
     if (!available.length) {
       select({ type: "near" });
       say(
@@ -330,6 +329,7 @@ function Explorer({
     groups,
     value,
     tab,
+    history,
     segments.results,
     box,
     u.unit,
@@ -359,8 +359,69 @@ function Explorer({
       scale: Math.min(360 / width, Math.max(0.000002, view.scale * n)),
     });
   }
+  const period = dates?.second
+    ? dates.first.label + " vs " + dates.second.label
+    : (dates?.first.label ?? "All time");
+  const ordered = useMemo(
+    () => (atlas.order ? Array.from(atlas.tracks.keys()) : []),
+    [atlas],
+  );
+  const panel = comparing ? "Totals" : "History";
+  function toggleHistory() {
+    clear();
+    if (returnView) {
+      move(returnView.view);
+      setMode(returnView.mode);
+      remember(undefined);
+    } else {
+      remember({ view, mode });
+      expand(false);
+      if (!comparing) {
+        move(fitBox(atlas.bounds, listSize));
+        setMode("Heat");
+      }
+    }
+  }
   return (
     <View style={{ flex: 1, gap: 8 }}>
+      <View onLayout={(e) => measure(e.nativeEvent.layout.height)}>
+        <ScreenHeader
+          title={history && !source ? panel : "Map"}
+          action={
+            !indexing && !source ? (
+              <Row style={{ gap: 6, maxWidth: "66%" }}>
+                {narrow ? (
+                  <IconButton
+                    label={"Map dates, " + period}
+                    icon={CalendarDays}
+                    press={() => choose(true)}
+                  />
+                ) : (
+                  <Action
+                    label={"Map dates, " + period}
+                    text={
+                      period.length <= 14
+                        ? period
+                        : comparing
+                          ? "Compare"
+                          : "Custom"
+                    }
+                    kind={dates ? "ghost" : "secondary"}
+                    icon={CalendarDays}
+                    press={() => choose(true)}
+                    style={{ flexShrink: 1 }}
+                  />
+                )}
+                <IconButton
+                  label={(history ? "Close " : "Open ") + panel}
+                  icon={history ? X : comparing ? ChartColumn : History}
+                  press={toggleHistory}
+                />
+              </Row>
+            ) : undefined
+          }
+        />
+      </View>
       <View
         style={{
           height,
@@ -435,8 +496,15 @@ function Explorer({
             />
           )}
         </View>
-        {!native && (
-          <View style={{ position: "absolute", right: 10, bottom: 12, gap: 6 }}>
+        {zoomButtons && (
+          <View
+            style={{
+              position: "absolute",
+              right: 10,
+              bottom: streets ? 30 : 12,
+              gap: 6,
+            }}
+          >
             <IconButton label="Zoom in" icon={Plus} press={() => zoom(0.5)} />
             <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
           </View>
@@ -453,8 +521,9 @@ function Explorer({
               position: "absolute",
               bottom: streets ? 30 : 10,
               left: 10,
-              maxWidth: native ? "94%" : "75%",
-              backgroundColor: c.bg,
+              maxWidth: zoomButtons ? "75%" : "94%",
+              backgroundColor: ink.bg,
+              alignContent: "center",
               borderRadius: 20,
               flexDirection: "row",
               flexWrap: "wrap",
@@ -476,10 +545,16 @@ function Explorer({
                     borderRadius: 5,
                   }}
                 />
-                <T size={12}>{label}</T>
+                <T size={12} color={ink.ink}>
+                  {label}
+                </T>
               </Row>
             ))}
-            {heated && <T size={12}>{passes ? "passes" : "runs"}</T>}
+            {heated && (
+              <T size={12} color={ink.ink}>
+                {passes ? "passes" : "runs"}
+              </T>
+            )}
           </Button>
         )}
       </View>
@@ -504,19 +579,50 @@ function Explorer({
         <DatePicker
           atlas={library}
           dates={dates}
-          close={close}
+          close={() => choose(false)}
           apply={(range) => {
             clear();
             setDates(range);
-            close();
+            choose(false);
             expand(false);
-            if (range?.second) setTab("History");
             const filtered = periodAtlas(library, range);
-            if (filtered.tracks.size) move(fitBox(filtered.bounds, size));
+            const nextView = filtered.tracks.size
+              ? fitBox(filtered.bounds, listSize)
+              : view;
+            move(nextView);
+            const priorMode = returnView?.mode ?? mode;
+            setMode(priorMode);
+            remember(
+              range?.second ? { view: nextView, mode: priorMode } : undefined,
+            );
           }}
         />
       )}
-      {!full && (
+      {full ? (
+        <Row style={{ gap: 8 }}>
+          {history && !comparing && ordered.length > 1 && (
+            <IconButton
+              label={clock.play ? "Pause history" : "Play history"}
+              icon={clock.play ? Pause : Play}
+              press={clock.toggle}
+            />
+          )}
+          <Button
+            label="Show list"
+            press={() => expand(false)}
+            style={{ flex: 1, flexDirection: "row", gap: 8 }}
+          >
+            <ChevronUp color={c.sub} size={20} />
+            <T weight="semi" fit>
+              {history
+                ? comparing
+                  ? "Totals"
+                  : date(ordered[clock.through - 1])
+                : tab}
+            </T>
+          </Button>
+        </Row>
+      ) : (
         <>
           {near || source ? (
             <Row style={{ gap: 8 }}>
@@ -534,24 +640,44 @@ function Explorer({
               <Action label="Clear" press={clear} />
             </Row>
           ) : (
-            <Segmented
-              role="tab"
-              options={["Runs", "Courses", "Segments", "History"].map(
-                (value) => ({
-                  value,
-                  text: value === "History" && comparing ? "Periods" : value,
-                }),
-              )}
-              value={tab}
-              change={(next) => {
-                say("");
-                if (next === "History" && !history && atlas.tracks.size) {
-                  move(fitBox(atlas.bounds, size));
-                  if (!comparing) setMode("Heat");
-                }
-                setTab(next);
-              }}
-            />
+            <Row style={{ gap: 6 }}>
+              <View style={{ flex: 1 }}>
+                {history ? (
+                  <T weight="semi" color={c.sub} fit>
+                    {comparing
+                      ? "Selected periods"
+                      : period.length > 14 || narrow
+                        ? period
+                        : "Playback"}
+                  </T>
+                ) : (
+                  <Segmented
+                    role="tab"
+                    options={["Runs", "Courses", "Segments"].map((name) => {
+                      const total =
+                        name === tab && value && !indexing && rows.length
+                          ? name + " · " + rows.length
+                          : name;
+                      return {
+                        value: name,
+                        label: total,
+                        text: narrow || total.length > 13 ? name : total,
+                      };
+                    })}
+                    value={tab}
+                    change={(next) => {
+                      say("");
+                      setTab(next);
+                    }}
+                  />
+                )}
+              </View>
+              <IconButton
+                label="Hide list"
+                icon={ChevronDown}
+                press={() => expand(true)}
+              />
+            </Row>
           )}
           {failure ? (
             <T color={c.warning}>Couldn’t draw routes.</T>
@@ -564,26 +690,19 @@ function Explorer({
               {runLabel(source)} · {start ? u.distance(start.d) : date(source)}
               {end ? " → " + u.distance(end.d) : ""}
             </T>
-          ) : (
-            !near &&
-            !history && (
-              <T color={c.sub}>
-                {count(rows.length, tab.slice(0, -1).toLowerCase())} in view ·
-                Tap a path to compare
-              </T>
-            )
-          )}
+          ) : !near && !history && !rows.length && tab !== "Segments" ? (
+            <T color={c.sub}>No {tab.toLowerCase()} in view.</T>
+          ) : null}
           {history && !near && !source ? (
             <ScrollView contentContainerStyle={{ paddingBottom: 10 }}>
               {comparing && dates ? (
-                <Comparison atlas={atlas} dates={dates} colors={colors} />
-              ) : (
-                <Timeline
+                <Comparison
                   atlas={atlas}
-                  ready={!!value}
-                  clock={clock}
-                  range={dates?.first.label ?? "All time"}
+                  dates={dates}
+                  colors={[c.ghost, c.you]}
                 />
+              ) : (
+                <Timeline atlas={atlas} ready={!!value} clock={clock} />
               )}
             </ScrollView>
           ) : source && end && start ? (

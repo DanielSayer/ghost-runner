@@ -1,4 +1,4 @@
-import { fitBox, extent } from "../src/explore/view";
+import { canContinueHistory, fitBox, extent } from "../src/explore/view";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { paint, indexRuns, historyLines, type Box } from "../src/explore/atlas";
@@ -103,6 +103,18 @@ test("fitting a route leaves space for the controls and key", () => {
   assert.ok((top - 1) / v.scale >= 56);
   assert.ok(-bottom / v.scale >= 78);
   assert.ok(1 / v.scale > 250, "the single-row key leaves room for the route");
+});
+
+test("resizing the map keeps playback running but a pan or new period pauses it", () => {
+  const atlas = timelineAtlas(drain(indexRuns([run(2025, 1), run(2025, 2)])));
+  const view = fitBox(atlas.bounds, { width: 360, height: 400 });
+  const scene = { atlas, view };
+  assert.ok(canContinueHistory(scene, atlas, view));
+  assert.ok(!canContinueHistory(scene, atlas, { ...view, center: [0, 1] }));
+  assert.ok(
+    !canContinueHistory(scene, periodAtlas(atlas, { first: year(2025) }), view),
+  );
+  assert.ok(!canContinueHistory(undefined, atlas, view));
 });
 
 test("timeline includes offscreen recordings in the date sequence without drawing them", () => {
