@@ -5,6 +5,7 @@ import { type Run } from "../engine/recording";
 import { clock } from "../engine/clock";
 import { sectionClocks } from "../library/theoretical";
 import { date, runLabel } from "../library/runLabel";
+import { Reveal } from "../ui/motion";
 import { T, useTheme } from "../ui/theme";
 
 const sourceLabel = (run: Run) =>
@@ -38,7 +39,7 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
         </T>
       </Pressable>
       {open && (
-        <View style={{ gap: 10 }}>
+        <Reveal style={{ gap: 10 }}>
           <T color={c.sub} size={12}>
             Shared route sections, usually 1 km, including the finish. Recorded
             pacing and elapsed pauses retained. GPS gaps or incomplete coverage
@@ -67,7 +68,7 @@ export function TheoreticalDetails({ ghost }: { ghost: Run }) {
               Includes attempts timed from GPS fixes.
             </T>
           )}
-        </View>
+        </Reveal>
       )}
     </View>
   );

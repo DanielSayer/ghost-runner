@@ -1,15 +1,18 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 import { House, Route, MapPinned, Waypoints } from "lucide-react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useTheme } from "../../ui/theme";
 
 export default function MainTabs() {
   const c = useTheme();
+  const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: reduced ? "none" : "fade",
         tabBarActiveTintColor: c.you,
         tabBarInactiveTintColor: c.sub,
         tabBarStyle: {

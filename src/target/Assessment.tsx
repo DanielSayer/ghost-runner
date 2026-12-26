@@ -1,10 +1,10 @@
 import { useUnits } from "../ui/Appearance";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { clock } from "../engine/clock";
 import { duration } from "../engine/analysis";
 import { count } from "../library/runLabel";
+import { Disclosure, Reveal } from "../ui/motion";
 import { Row, T, useTheme } from "../ui/theme";
 import { evidence, Plan } from "./plan";
 import { splitName } from "./TimeEditor";
@@ -34,7 +34,6 @@ export function Assessment({
   const hardest = extra.indexOf(Math.max(...extra));
   const faster = extra.filter((v) => v > 0).length;
   const extreme = seconds.findIndex((s, i) => s < sections[i].metres * 0.12);
-  const Chevron = open ? ChevronUp : ChevronDown;
   const focus = extra[last] > 0 ? last : hardest;
   const where =
     focus === last ? label : splitName(focus, sections[focus].metres);
@@ -65,11 +64,11 @@ export function Assessment({
               </T>
             )}
           </View>
-          <Chevron size={18} color={c.sub} />
+          <Disclosure open={open} size={18} color={c.sub} />
         </Row>
       </Pressable>
       {open && (
-        <View style={{ gap: 6, paddingBottom: 10 }}>
+        <Reveal style={{ gap: 6, paddingBottom: 10 }}>
           {faster > 0 && (
             <T>
               {faster} of {count(sections.length, "split")} would set{" "}
@@ -97,7 +96,7 @@ export function Assessment({
             GPS scaled to {u.distance(plan.distance, 3)}. Best splits can come
             from different runs.
           </T>
-        </View>
+        </Reveal>
       )}
     </View>
   );

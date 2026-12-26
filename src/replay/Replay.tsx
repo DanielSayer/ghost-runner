@@ -38,6 +38,7 @@ import { runLabel } from "../library/runLabel";
 import type { Runners } from "../maps/mapProps";
 import { usePlayback } from "./usePlayback";
 import { ReplayMap } from "../maps/ReplayMap";
+import { IconSwap } from "../ui/motion";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
 
 export function Replay({
@@ -301,13 +302,17 @@ export function Replay({
                 }}
                 press={() => act({ type: "toggle" })}
               >
-                {playing ? (
-                  <Pause fill={c.onAccent} color={c.onAccent} />
-                ) : time === stop ? (
-                  <RotateCcw color={c.onAccent} />
-                ) : (
-                  <Play fill={c.onAccent} color={c.onAccent} />
-                )}
+                <IconSwap
+                  id={playing ? "pause" : time === stop ? "replay" : "play"}
+                >
+                  {playing ? (
+                    <Pause fill={c.onAccent} color={c.onAccent} />
+                  ) : time === stop ? (
+                    <RotateCcw color={c.onAccent} />
+                  ) : (
+                    <Play fill={c.onAccent} color={c.onAccent} />
+                  )}
+                </IconSwap>
               </Button>
               <Button
                 label="Playback speed"

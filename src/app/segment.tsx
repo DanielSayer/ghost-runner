@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { useLibrary, useSessionSegments } from "../library/session";
 import {
   Action,
@@ -119,9 +119,11 @@ export default function SegmentDetail() {
     return <Loading />;
   if (!result)
     return (
-      <SafeAreaView style={layout}>
-        <ScreenHeader title="Segment unavailable" />
-      </SafeAreaView>
+      <Screen>
+        <View style={layout}>
+          <ScreenHeader title="Segment unavailable" />
+        </View>
+      </Screen>
     );
   const { route, efforts } = result;
   const subtitle = [
@@ -132,7 +134,7 @@ export default function SegmentDetail() {
     count(new Set(efforts.map((e) => e.source)).size, "run"),
   ].join(" · ");
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView
         contentContainerStyle={{ ...layout, gap: 14 }}
         keyboardShouldPersistTaps="handled"
@@ -167,7 +169,7 @@ export default function SegmentDetail() {
         </View>
         <Comparison key={current} result={result} focus={focus} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

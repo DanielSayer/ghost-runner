@@ -2,14 +2,10 @@ import { isRunningInExpoGo } from "expo";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useState } from "react";
 import { router } from "expo-router";
-import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  FolderOpen,
-} from "lucide-react-native";
+import { ExternalLink, FolderOpen } from "lucide-react-native";
 import { View, ScrollView, Linking, Platform, Pressable } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
+import { Disclosure, Reveal } from "../ui/motion";
 import { Action, Card, T, useTheme } from "../ui/theme";
 import { useImport, useLibrary } from "../library/session";
 import { ProviderImport } from "../imports/ProviderImport";
@@ -55,7 +51,7 @@ export default function ImportRuns() {
     },
   ] as const;
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView contentContainerStyle={{ ...layout, gap: 18 }}>
         <ScreenHeader title="Import runs" />
         {installed && <ProviderImport provider={provider} />}
@@ -81,7 +77,6 @@ export default function ImportRuns() {
         <Card style={{ paddingVertical: 4 }}>
           {topics.map(({ id, title, steps, url }, i) => {
             const expanded = help === id;
-            const Chevron = expanded ? ChevronUp : ChevronDown;
             return (
               <View
                 key={id}
@@ -101,10 +96,10 @@ export default function ImportRuns() {
                   <T weight="semi" size={15} style={{ flex: 1 }}>
                     {title}
                   </T>
-                  <Chevron size={20} color={c.sub} />
+                  <Disclosure open={expanded} size={20} color={c.sub} />
                 </Pressable>
                 {expanded && (
-                  <View style={{ gap: 10, paddingBottom: 12 }}>
+                  <Reveal style={{ gap: 10, paddingBottom: 12 }}>
                     {steps.map((step, index) => (
                       <View key={step} style={{ flexDirection: "row", gap: 8 }}>
                         <T
@@ -127,13 +122,13 @@ export default function ImportRuns() {
                       style={{ alignSelf: "flex-start" }}
                       press={() => void Linking.openURL(url).catch(() => {})}
                     />
-                  </View>
+                  </Reveal>
                 )}
               </View>
             );
           })}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

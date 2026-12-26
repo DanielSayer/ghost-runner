@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import {
   ActivityIndicator,
   useWindowDimensions,
@@ -10,7 +10,17 @@ import {
 } from "react-native";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react-native";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { tick } from "./haptics";
+import { useWidth } from "./useWidth";
+import { settle, standard, usePress } from "./motion";
 import { palettes, tint, type Palette } from "./palettes";
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export const Theme = createContext<Palette>(palettes[0]);
 export const useTheme = () => useContext(Theme);
 type Props = { children: ReactNode; style?: ViewStyle };
@@ -80,24 +90,29 @@ export function Button({
   disabled?: boolean;
   selected?: boolean;
 } & Props) {
+  const feedback = usePress(disabled);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={disabled}
       onPress={press}
-      style={({ pressed }) => ({
-        minHeight: 44,
-        minWidth: 44,
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: disabled ? 0.45 : pressed ? 0.65 : 1,
-        ...style,
-      })}
+      onPressIn={feedback.onPressIn}
+      onPressOut={feedback.onPressOut}
+      style={[
+        {
+          minHeight: 44,
+          minWidth: 44,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        style,
+        feedback.style,
+      ]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -223,8 +238,19 @@ export function Segmented<V extends string | number>({
   track?: string;
 }) {
   const c = useTheme();
+  const { width, onLayout } = useWidth();
+  const index = options.findIndex((o) => o.value === value);
+  const step = (width - 6) / options.length;
+  const position = useSharedValue(index);
+  useEffect(() => {
+    position.set(withTiming(index, { duration: standard, easing: settle }));
+  }, [index, position]);
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateX: position.get() * step }],
+  }));
   return (
     <View
+      onLayout={onLayout}
       accessibilityRole={role === "tab" ? "tablist" : "radiogroup"}
       style={{
         flexDirection: "row",
@@ -233,7 +259,24 @@ export function Segmented<V extends string | number>({
         padding: 3,
       }}
     >
-      {options.map((o) => {
+      {width > 0 && index >= 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              left: 3,
+              top: 3,
+              bottom: 3,
+              width: step,
+              borderRadius: 22,
+              backgroundColor: c.line,
+            },
+            slide,
+          ]}
+        />
+      )}
+      {options.map((o, i) => {
         const selected = o.value === value;
         return (
           <Pressable
@@ -243,7 +286,14 @@ export function Segmented<V extends string | number>({
             accessibilityState={
               role === "tab" ? { selected } : { checked: selected }
             }
-            onPress={() => change(o.value)}
+            onPress={() => {
+              if (!selected) tick();
+              // Start moving before the new content takes over the JS thread.
+              position.set(
+                withTiming(i, { duration: standard, easing: settle }),
+              );
+              requestAnimationFrame(() => change(o.value));
+            }}
             style={{
               flex: 1,
               minHeight: 44,
@@ -251,7 +301,8 @@ export function Segmented<V extends string | number>({
               alignItems: "center",
               justifyContent: "center",
               borderRadius: 22,
-              backgroundColor: selected ? c.line : undefined,
+              // The sliding thumb takes over once the track is measured.
+              backgroundColor: selected && !width ? c.line : undefined,
             }}
           >
             <T
@@ -294,6 +345,7 @@ export function Metric({
 
 export function Loading() {
   const c = useTheme();
+  // Short waits should not flash a spinner.
   return (
     <View
       style={{
@@ -303,7 +355,9 @@ export function Loading() {
         backgroundColor: c.bg,
       }}
     >
-      <ActivityIndicator color={c.you} />
+      <Animated.View entering={FadeIn.delay(150).duration(standard)}>
+        <ActivityIndicator color={c.you} />
+      </Animated.View>
     </View>
   );
 }

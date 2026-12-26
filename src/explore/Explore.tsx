@@ -12,7 +12,7 @@ import {
   AccessibilityInfo,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { isRunningInExpoGo } from "expo";
 import { useNetInfo } from "@react-native-community/netinfo";
 import {
@@ -94,8 +94,11 @@ export default function Explore() {
   const current = atlas ?? preview;
   const failed = previewFailure || atlasFailure;
   return (
-    <SafeAreaView style={{ flex: 1, paddingHorizontal: 14 }}>
-      <View style={{ flex: 1 }} onLayout={(e) => resize(e.nativeEvent.layout)}>
+    <Screen>
+      <View
+        style={{ flex: 1, marginHorizontal: 14 }}
+        onLayout={(e) => resize(e.nativeEvent.layout)}
+      >
         {!failed && !busy && size && current?.tracks.size ? (
           <Explorer atlas={current} indexing={!atlas} area={size} />
         ) : (
@@ -117,7 +120,7 @@ export default function Explore() {
           </>
         )}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 const heat = ["#549BFF", "#27D6BC", "#FFCA54", "#FF526D"];

@@ -1,5 +1,5 @@
 import { useUnits } from "../ui/Appearance";
-import { useMemo, useState, useId } from "react";
+import { useMemo, useRef, useId } from "react";
 import { View } from "react-native";
 import Svg, {
   Line,
@@ -13,6 +13,9 @@ import Svg, {
 } from "react-native-svg";
 import { Analysis, Split, signed } from "../engine/analysis";
 import { type Run } from "../engine/recording";
+import { tick } from "../ui/haptics";
+import { useContentWidth } from "../ui/ScreenHeader";
+import { useWidth } from "../ui/useWidth";
 import { T, Row, useTheme } from "../ui/theme";
 
 export type GapChartProps = {
@@ -33,7 +36,7 @@ export function GapChart({
 }: GapChartProps) {
   const u = useUnits();
   const c = useTheme();
-  const [width, resize] = useState(1);
+  const { width, onLayout } = useWidth(useContentWidth() - 74);
   const h = 84;
   const gradient = "gap" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const { line, y, top, bottom } = useMemo(() => {
@@ -47,8 +50,14 @@ export function GapChart({
   }, [analysis, width]);
   const x = (distance / run.distance) * width;
   const colour = gap < 0 ? c.ghost : c.you;
-  const toDistance = (px: number) =>
-    seek(run.distance * Math.max(0, Math.min(1, px / width)));
+  const split = useRef(-1);
+  const scrub = (px: number, first = false) => {
+    const d = run.distance * Math.max(0, Math.min(1, px / width));
+    const next = analysis.splits.findIndex((s) => d < s.to);
+    if (!first && next !== split.current) tick();
+    split.current = next;
+    seek(d);
+  };
   return (
     <View>
       <Row>
@@ -93,11 +102,11 @@ export function GapChart({
                 (e.nativeEvent.actionName === "increment" ? 100 : -100),
             )
           }
-          onLayout={(e) => resize(e.nativeEvent.layout.width)}
+          onLayout={onLayout}
           onStartShouldSetResponder={() => true}
           onResponderTerminationRequest={() => false}
-          onResponderGrant={(e) => toDistance(e.nativeEvent.locationX)}
-          onResponderMove={(e) => toDistance(e.nativeEvent.locationX)}
+          onResponderGrant={(e) => scrub(e.nativeEvent.locationX, true)}
+          onResponderMove={(e) => scrub(e.nativeEvent.locationX)}
         >
           <View pointerEvents="none">
             <Svg height={h} width={width}>

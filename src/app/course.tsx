@@ -6,7 +6,7 @@ import {
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { ScrollView, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { Pencil, Play } from "lucide-react-native";
 import {
   useLibrary,
@@ -20,6 +20,8 @@ import type { Run } from "../engine/recording";
 
 import { useAppearance } from "../ui/Appearance";
 import { suggestions } from "../library/catalog";
+import { confirm } from "../ui/haptics";
+import { Reveal, Swap } from "../ui/motion";
 import {
   Action,
   Card,
@@ -60,6 +62,7 @@ export default function CourseHistory() {
   async function save(value: string) {
     if (busy) return;
     if (await editCourse(group!.id, { name: value })) {
+      confirm();
       edit(false);
       setError("");
     } else
@@ -76,7 +79,7 @@ export default function CourseHistory() {
       ? "Replay latest vs PB"
       : "Replay latest vs next best";
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={() => swipe(undefined)}
@@ -99,53 +102,59 @@ export default function CourseHistory() {
           }
         />
         {editing && (
-          <Card style={{ gap: 12 }}>
-            <T weight="semi">Course name</T>
-            <TextInput
-              keyboardAppearance={c.dark ? "dark" : "light"}
-              selectionColor={c.you}
-              accessibilityLabel="Course name"
-              autoFocus
-              value={name}
-              onChangeText={setName}
-              maxLength={40}
-              returnKeyType="done"
-              onSubmitEditing={() => void save(name)}
-              style={{
-                color: c.ink,
-                fontFamily: c.body,
-                fontSize: 18,
-                borderWidth: 1,
-                borderColor: c.sub,
-                borderRadius: 14,
-                padding: 12,
-              }}
-            />
-            {!!error && <T color={c.warning}>{error}</T>}
-            <Row
-              style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-start" }}
-            >
-              <Action
-                kind="primary"
-                label="Save course name"
-                text={busy ? "Saving…" : "Save"}
-                press={() => void save(name)}
-                style={{ paddingHorizontal: 24 }}
+          <Reveal>
+            <Card style={{ gap: 12 }}>
+              <T weight="semi">Course name</T>
+              <TextInput
+                keyboardAppearance={c.dark ? "dark" : "light"}
+                selectionColor={c.you}
+                accessibilityLabel="Course name"
+                autoFocus
+                value={name}
+                onChangeText={setName}
+                maxLength={40}
+                returnKeyType="done"
+                onSubmitEditing={() => void save(name)}
+                style={{
+                  color: c.ink,
+                  fontFamily: c.body,
+                  fontSize: 18,
+                  borderWidth: 1,
+                  borderColor: c.sub,
+                  borderRadius: 14,
+                  padding: 12,
+                }}
               />
-              <Action
-                kind="plain"
-                label="Cancel rename"
-                text="Cancel"
-                press={() => edit(false)}
-              />
-              <Action
-                kind="plain"
-                label="Use default course name"
-                text="Use default"
-                press={() => void save("")}
-              />
-            </Row>
-          </Card>
+              {!!error && <T color={c.warning}>{error}</T>}
+              <Row
+                style={{
+                  gap: 8,
+                  flexWrap: "wrap",
+                  justifyContent: "flex-start",
+                }}
+              >
+                <Action
+                  kind="primary"
+                  label="Save course name"
+                  text={busy ? "Saving…" : "Save"}
+                  press={() => void save(name)}
+                  style={{ paddingHorizontal: 24 }}
+                />
+                <Action
+                  kind="plain"
+                  label="Cancel rename"
+                  text="Cancel"
+                  press={() => edit(false)}
+                />
+                <Action
+                  kind="plain"
+                  label="Use default course name"
+                  text="Use default"
+                  press={() => void save("")}
+                />
+              </Row>
+            </Card>
+          </Reveal>
         )}
         <Segmented
           role="tab"
@@ -160,71 +169,73 @@ export default function CourseHistory() {
             setTab(value);
           }}
         />
-        {tab === "target" ? (
-          <TargetPlanner key={group.id} id={group.id} runs={group.runs} />
-        ) : tab === "trends" ? (
-          <CourseTrends runs={group.runs} />
-        ) : (
-          <>
-            <Card style={{ gap: 14 }}>
-              <Row style={{ gap: 8, alignItems: "flex-end" }}>
-                {(other
-                  ? [
-                      ["Personal best", clock(stats.best)],
-                      ["Average", clock(stats.average)],
-                      ["Latest", clock(stats.latest.duration)],
-                    ]
-                  : [["First attempt", clock(stats.latest.duration)]]
-                ).map(([label, value]) => (
-                  <Metric
-                    key={label}
-                    label={label}
-                    value={value}
-                    color={label === "Personal best" ? c.you : c.ink}
-                  />
-                ))}
-              </Row>
+        <Swap id={tab} style={{ gap: 16 }}>
+          {tab === "target" ? (
+            <TargetPlanner key={group.id} id={group.id} runs={group.runs} />
+          ) : tab === "trends" ? (
+            <CourseTrends runs={group.runs} />
+          ) : (
+            <>
+              <Card style={{ gap: 14 }}>
+                <Row style={{ gap: 8, alignItems: "flex-end" }}>
+                  {(other
+                    ? [
+                        ["Personal best", clock(stats.best)],
+                        ["Average", clock(stats.average)],
+                        ["Latest", clock(stats.latest.duration)],
+                      ]
+                    : [["First attempt", clock(stats.latest.duration)]]
+                  ).map(([label, value]) => (
+                    <Metric
+                      key={label}
+                      label={label}
+                      value={value}
+                      color={label === "Personal best" ? c.you : c.ink}
+                    />
+                  ))}
+                </Row>
+                {other && (
+                  <T color={c.sub} size={13}>
+                    Latest is {stats.tied(stats.latest) ? "tied " : ""}#
+                    {stats.rank(stats.latest)} of {group.runs.length}
+                  </T>
+                )}
+              </Card>
               {other && (
-                <T color={c.sub} size={13}>
-                  Latest is {stats.tied(stats.latest) ? "tied " : ""}#
-                  {stats.rank(stats.latest)} of {group.runs.length}
-                </T>
+                <Action
+                  kind="primary"
+                  label={replayLabel}
+                  icon={Play}
+                  press={() => start(stats.latest, other)}
+                />
               )}
-            </Card>
-            {other && (
-              <Action
-                kind="primary"
-                label={replayLabel}
-                icon={Play}
-                press={() => start(stats.latest, other)}
-              />
-            )}
-            {group.runs.length > 1 ? (
-              <Progression runs={group.runs} />
-            ) : (
-              <Action
-                label="Import another attempt"
-                text="Import another run"
-                press={() => router.push("/import")}
-              />
-            )}
-            <BestSplits runs={group.runs} />
-            <View>
-              <T display size={20}>
-                Attempts
-              </T>
-              <Activities
-                runs={runs}
-                onlyCourse={group.id}
-                start={start}
-                busy={busy}
-                swiped={swiped}
-                swipe={swipe}
-              />
-            </View>
-          </>
-        )}
+              {group.runs.length > 1 ? (
+                <Progression runs={group.runs} />
+              ) : (
+                <Action
+                  label="Import another attempt"
+                  text="Import another run"
+                  press={() => router.push("/import")}
+                />
+              )}
+              <BestSplits runs={group.runs} />
+              <View>
+                <T display size={20}>
+                  Attempts
+                </T>
+                <Activities
+                  runs={runs}
+                  onlyCourse={group.id}
+                  start={start}
+                  busy={busy}
+                  swiped={swiped}
+                  swipe={swipe}
+                />
+              </View>
+            </>
+          )}
+        </Swap>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

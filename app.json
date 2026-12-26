@@ -145,6 +145,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/pageTransition",
       [
         "expo-sharing",
         {

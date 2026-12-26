@@ -180,7 +180,7 @@ export function ReplayMap({ children, ...positions }: MapProps) {
   return (
     <>
       {!positions.runners && <View style={{ height: previewHeight }} />}
-      <Modal visible onRequestClose={() => expand(false)}>
+      <Modal visible animationType="fade" onRequestClose={() => expand(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: c.panel }}>
           {body}
         </SafeAreaView>

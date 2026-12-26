@@ -3,10 +3,7 @@ import { useUnits } from "../ui/Appearance";
 import { useMemo } from "react";
 import {
   View,
-  Modal,
-  Pressable,
   FlatList,
-  StyleSheet,
   PanResponder,
   useWindowDimensions,
 } from "react-native";
@@ -34,6 +31,7 @@ import {
   Row,
   useTheme,
 } from "../ui/theme";
+import { Sheet, type Dismiss } from "../ui/Sheet";
 import { GapChart, type GapChartProps } from "./GapChart";
 import { CustomStretch } from "./CustomStretch";
 
@@ -63,7 +61,7 @@ export function AnalysisSheet({
   const u = useUnits();
   const c = useTheme(),
     insets = useSafeAreaInsets(),
-    { height, width: screenWidth, fontScale } = useWindowDimensions();
+    { width: screenWidth, fontScale } = useWindowDimensions();
   const active =
     props.clip ??
     analysis.splits.find((s) => distance < s.to) ??
@@ -73,18 +71,17 @@ export function AnalysisSheet({
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8,
         onPanResponderRelease: (_, g) => {
-          if (g.dy > 22) close();
           if (g.dy < -22) show();
         },
       }),
-    [show, close],
+    [show],
   );
-  function highlight(s: Split, title: string) {
+  function highlight(s: Split, title: string, dismiss: Dismiss) {
     const tint = s.gain > 0 ? c.you : c.warning;
     return (
       <Button
         label={title + ", replay " + u.range(s)}
-        press={() => replay(s)}
+        press={() => dismiss(() => replay(s))}
         style={{
           backgroundColor: c.bg,
           flex: screenWidth / fontScale < 340 ? undefined : 1,
@@ -132,64 +129,30 @@ export function AnalysisSheet({
         </Button>
       </View>
       {open && (
-        <Modal
-          visible={open}
-          transparent
-          animationType="slide"
-          onRequestClose={close}
+        <Sheet
+          close={close}
+          header={(dismiss) => (
+            <Row>
+              <T display size={24}>
+                Race analysis
+              </T>
+              <IconButton
+                bare
+                label="Collapse analysis"
+                icon={ChevronDown}
+                press={() => dismiss()}
+              />
+            </Row>
+          )}
         >
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "flex-end",
-              alignItems: "center",
-            }}
-          >
-            <Pressable
-              accessibilityLabel="Dismiss analysis"
-              style={{
-                ...StyleSheet.absoluteFill,
-                backgroundColor: c.bg,
-                opacity: 0.55,
-              }}
-              onPress={close}
-            />
+          {(dismiss) => (
             <View
               style={{
-                width: "100%",
-                maxWidth: 540,
-                maxHeight: height - insets.top - 8,
-                borderTopLeftRadius: 28,
-                borderTopRightRadius: 28,
-                backgroundColor: c.panel,
+                flexShrink: 1,
                 paddingHorizontal: 16,
                 paddingBottom: insets.bottom + 4,
               }}
             >
-              <View {...pan.panHandlers} style={{ paddingTop: 10 }}>
-                <View
-                  style={{
-                    width: 36,
-                    height: 4,
-                    alignSelf: "center",
-                    borderRadius: 4,
-                    backgroundColor: c.sub,
-                    opacity: 0.5,
-                    marginBottom: 6,
-                  }}
-                />
-                <Row>
-                  <T display size={24}>
-                    Race analysis
-                  </T>
-                  <IconButton
-                    bare
-                    label="Collapse analysis"
-                    icon={ChevronDown}
-                    press={close}
-                  />
-                </Row>
-              </View>
               <FlatList
                 keyboardShouldPersistTaps="handled"
                 data={analysis.splits}
@@ -227,6 +190,7 @@ export function AnalysisSheet({
                           "Costliest " +
                             Math.min(length, Math.round(run.distance)) +
                             " m",
+                          dismiss,
                         )
                       ) : (
                         <T color={c.sub}>
@@ -266,7 +230,7 @@ export function AnalysisSheet({
                         icon={Play}
                         label={"Replay selected stretch " + u.range(active)}
                         text="Replay stretch"
-                        press={() => replay(active)}
+                        press={() => dismiss(() => replay(active))}
                         style={{ marginTop: 8 }}
                       />
                     </View>
@@ -361,8 +325,8 @@ export function AnalysisSheet({
                 }
               />
             </View>
-          </View>
-        </Modal>
+          )}
+        </Sheet>
       )}
     </>
   );

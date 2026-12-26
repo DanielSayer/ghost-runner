@@ -1,20 +1,15 @@
 import { useUnits, useAppearance } from "../ui/Appearance";
 
 import { useMemo, useState } from "react";
-import {
-  Modal,
-  View,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-} from "react-native";
+import { View, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play, X } from "lucide-react-native";
 import type { Run } from "../engine/recording";
 import { clock } from "../engine/clock";
 import { mismatch, suggestions } from "./catalog";
 import { Action, IconButton, Row, T, useTheme } from "../ui/theme";
+import { Sheet } from "../ui/Sheet";
+import { tick } from "../ui/haptics";
 import { Mark } from "../brand/Logo";
 import { useLibrary } from "./session";
 
@@ -68,7 +63,6 @@ export function ComparisonSheet({
     () => (rows && group ? theoreticalBest(group.runs).ghost : undefined),
     [group, rows],
   );
-  const { height } = useWindowDimensions();
   const { fastest, previous } = suggestions(you, runs);
   const { prefs } = useAppearance();
   const [ghost, choose] = useState(
@@ -81,40 +75,30 @@ export function ComparisonSheet({
   const options = others
     .filter((r) => !mismatch(you, r))
     .sort((a, b) => Number(b === fastest) - Number(a === fastest));
+  function pick(run: Run) {
+    if (run !== ghost) tick();
+    choose(run);
+  }
   return (
-    <Modal transparent animationType="slide" onRequestClose={close}>
-      <View
-        style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-          style={{
-            ...StyleSheet.absoluteFill,
-            backgroundColor: c.bg,
-            opacity: 0.72,
-          }}
-          onPress={close}
-        />
+    <Sheet
+      close={close}
+      header={(dismiss) => (
+        <Row style={{ marginBottom: 12 }}>
+          <T display size={24} style={{ flexShrink: 1 }}>
+            Compare run
+          </T>
+          <IconButton bare label="Close" icon={X} press={() => dismiss()} />
+        </Row>
+      )}
+    >
+      {(dismiss) => (
         <View
           style={{
-            width: "100%",
-            maxWidth: 540,
-            maxHeight: height - insets.top - 20,
+            flexShrink: 1,
             paddingHorizontal: 20,
-            paddingTop: 14,
             paddingBottom: insets.bottom + 12,
-            backgroundColor: c.panel,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
           }}
         >
-          <Row style={{ marginBottom: 12 }}>
-            <T display size={24} style={{ flexShrink: 1 }}>
-              Compare run
-            </T>
-            <IconButton bare label="Close" icon={X} press={close} />
-          </Row>
           <ScrollView
             style={{ flexShrink: 1 }}
             contentContainerStyle={{ paddingBottom: 12 }}
@@ -175,7 +159,7 @@ export function ComparisonSheet({
                   clock(composite.duration) +
                   ", not a recorded run"
                 }
-                onPress={() => choose(composite)}
+                onPress={() => pick(composite)}
                 style={{
                   padding: 14,
                   marginBottom: 8,
@@ -221,7 +205,7 @@ export function ComparisonSheet({
                   ]
                     .filter(Boolean)
                     .join(", ")}
-                  onPress={() => choose(r)}
+                  onPress={() => pick(r)}
                   style={{
                     borderRadius: 16,
                     padding: 14,
@@ -268,11 +252,11 @@ export function ComparisonSheet({
               kind="primary"
               label="Start replay"
               icon={Play}
-              press={() => start(ghost)}
+              press={() => dismiss(() => start(ghost))}
             />
           )}
         </View>
-      </View>
-    </Modal>
+      )}
+    </Sheet>
   );
 }

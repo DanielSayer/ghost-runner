@@ -1,7 +1,7 @@
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useEffect } from "react";
 import { Redirect } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { ScrollView, View } from "react-native";
 import { Loading } from "../ui/theme";
 import { Replay } from "../replay/Replay";
@@ -20,7 +20,7 @@ export default function Race() {
   );
   if (!pair) return busy ? <Loading /> : <Redirect href="/" />;
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView contentContainerStyle={layout}>
         <View style={{ marginBottom: 14 }}>
           <ScreenHeader
@@ -40,6 +40,6 @@ export default function Race() {
           swap={() => select([pair[1], pair[0]])}
         />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

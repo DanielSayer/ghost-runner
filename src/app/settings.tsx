@@ -30,7 +30,7 @@ import { DataSettings } from "../settings/DataSettings";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
 
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import Svg, { Path, Circle } from "react-native-svg";
 import { useAppearance } from "../ui/Appearance";
 import { palettes, type Palette } from "../ui/palettes";
@@ -277,7 +277,7 @@ export default function Settings() {
     "Import guides and feedback",
   ];
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView contentContainerStyle={{ ...layout, gap: 20 }}>
         <ScreenHeader title={title ?? "Settings"} />
         {!!error && <T color={c.warning}>{error}</T>}
@@ -394,6 +394,6 @@ export default function Settings() {
         {title === "Data" && <DataSettings />}
         {title === "Help" && <Help />}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

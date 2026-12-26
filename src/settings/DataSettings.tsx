@@ -258,7 +258,7 @@ export function DataSettings() {
           press={() => show(undefined)}
         />
         {working && (
-          <Modal visible>
+          <Modal visible animationType="fade">
             <Loading />
           </Modal>
         )}

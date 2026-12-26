@@ -1,8 +1,8 @@
 import { Redirect, router } from "expo-router";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { importSummary } from "../imports/importFiles";
 import { RunResult } from "../imports/RunResult";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../imports/results";
 import { identity } from "../engine/recording";
 import { useLibrary, useResults } from "../library/session";
+import { confirm } from "../ui/haptics";
 import { Action, Button, Row, T, useTheme } from "../ui/theme";
 
 export default function Results() {
@@ -24,6 +25,10 @@ export default function Results() {
   const list = useRef<FlatList<ImportResult>>(null);
   const [{ width, height }, measure] = useState({ width: 0, height: 0 });
   const [index, select] = useState(0);
+  const saved = pages.length > 0;
+  useEffect(() => {
+    if (saved) confirm();
+  }, [saved]);
   if (!pages.length) return <Redirect href="/" />;
   const current = Math.min(index, pages.length - 1);
   const mixed = hasSkippedFiles(batch);
@@ -45,7 +50,7 @@ export default function Results() {
     );
   }
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <View
         style={{ flex: 1, width: "100%", maxWidth: 500, alignSelf: "center" }}
       >
@@ -121,6 +126,6 @@ export default function Results() {
           )}
         </View>
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }

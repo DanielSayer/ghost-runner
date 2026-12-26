@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { useMemo } from "react";
 import { View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { SessionProvider } from "../library/session";
 import { Loading, useTheme } from "../ui/theme";
@@ -19,6 +20,7 @@ export default function Layout() {
 }
 function Navigation() {
   const c = useTheme();
+  const reduced = useReducedMotion();
   const base = c.dark ? DarkTheme : DefaultTheme;
   const navigationTheme = useMemo(
     () => ({
@@ -54,7 +56,13 @@ function Navigation() {
             backgroundColor: navigationTheme.colors.background,
           }}
         >
-          <Stack screenOptions={{ headerShown: false }} />
+          {/* Android's timing and curve live in plugins/pageTransition. */}
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: reduced ? "fade" : "ios_from_right",
+            }}
+          />
         </View>
       </ThemeProvider>
     </SessionProvider>

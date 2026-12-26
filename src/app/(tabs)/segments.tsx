@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen, tabEdges } from "../../ui/Screen";
 import { Plus } from "lucide-react-native";
 import { router } from "expo-router";
 import { useLibrary, useSessionSegments } from "../../library/session";
@@ -44,7 +44,7 @@ export default function Segments() {
   const mine = new Set(saved?.map(segmentKey));
   const discovered = results?.filter((r) => !mine.has(segmentKey(r.route)));
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+    <Screen edges={tabEdges}>
       <ScrollView contentContainerStyle={{ ...layout, gap: 12 }}>
         <Row style={{ gap: 8, marginBottom: 8 }}>
           <T display size={26} style={{ flex: 1 }}>
@@ -122,6 +122,6 @@ export default function Segments() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

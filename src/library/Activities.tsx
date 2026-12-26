@@ -10,9 +10,10 @@ import {
 import { Trash2 } from "lucide-react-native";
 import { router } from "expo-router";
 import { Action, Card, T, Row, Button, useTheme } from "../ui/theme";
+import { useWidth } from "../ui/useWidth";
 import type { Run } from "../engine/recording";
 import { clock } from "../engine/clock";
-import { useScreenLayout } from "../ui/ScreenHeader";
+import { useContentWidth, useScreenLayout } from "../ui/ScreenHeader";
 import { identity } from "../engine/recording";
 import { useLibrary } from "./session";
 import { statistics } from "./history";
@@ -36,15 +37,12 @@ function SwipeRow({
 }) {
   const c = useTheme();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [width, measure] = useState(0);
+  const { width, onLayout } = useWidth(useContentWidth());
   useEffect(() => {
     if (!open) scroll.current?.scrollTo({ x: 0, animated: true });
   }, [open]);
   return (
-    <View
-      style={{ minHeight: 80 }}
-      onLayout={(event) => measure(event.nativeEvent.layout.width)}
-    >
+    <View style={{ minHeight: 80 }} onLayout={onLayout}>
       {width > 0 && (
         <ScrollView
           horizontal

@@ -16,6 +16,12 @@ export function useScreenLayout(): ViewStyle {
   };
 }
 
+/** The width inside useScreenLayout's padding. */
+export function useContentWidth() {
+  const { width } = useWindowDimensions();
+  return Math.min(width, 540) - (width < 360 ? 24 : 32);
+}
+
 // A deletion can invalidate both a summary and its underlying course.
 // Pop each only when focused, preserving the originating tab and filters.
 export function ReturnToLibrary() {

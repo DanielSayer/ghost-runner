@@ -9,13 +9,15 @@ import { bestSections, theoreticalBest, sectionClocks } from "./theoretical";
 import { useRecordedSections } from "./useRecordedSections";
 import { useSessionNavigation } from "./session";
 import { date } from "./runLabel";
+import { useContentWidth } from "../ui/ScreenHeader";
+import { useWidth } from "../ui/useWidth";
 import { Row, Action, Card, T, useTheme } from "../ui/theme";
 
 export function Progression({ runs }: { runs: Run[] }) {
   const c = useTheme();
   const data = useMemo(() => statistics(runs), [runs]);
   const [selected, select] = useState(runs.length - 1);
-  const [width, measure] = useState(300);
+  const { width, onLayout } = useWidth(useContentWidth() - 32);
   const index = Math.min(selected, runs.length - 1),
     run = data.chronological[index];
   const low = data.best,
@@ -60,7 +62,7 @@ export function Progression({ runs }: { runs: Run[] }) {
             ),
           )
         }
-        onLayout={(e) => measure(e.nativeEvent.layout.width)}
+        onLayout={onLayout}
         onStartShouldSetResponder={() => true}
         onResponderRelease={(e) => {
           const at = e.nativeEvent.locationX;

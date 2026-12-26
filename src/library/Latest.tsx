@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Play, ChevronRight } from "lucide-react-native";
+import { Reveal } from "../ui/motion";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { RouteThumb } from "../maps/RouteThumb";
 import type { Run } from "../engine/recording";
@@ -195,27 +196,28 @@ export function Latest() {
         </T>
       )}
       {items.slice(0, 3).map((item) => (
-        <Button
-          key={item.title}
-          disabled={busy}
-          label={item.title + ", " + item.detail}
-          press={item.press}
-          style={{
-            backgroundColor: c.panel,
-            padding: 16,
-            borderRadius: c.radius,
-            flexDirection: "row",
-            gap: 8,
-          }}
-        >
-          <View style={{ flex: 1, gap: 4 }}>
-            <T weight="bold" size={16}>
-              {item.title}
-            </T>
-            <T color={c.sub}>{item.detail}</T>
-          </View>
-          <ChevronRight size={18} color={c.sub} />
-        </Button>
+        <Reveal key={item.title}>
+          <Button
+            disabled={busy}
+            label={item.title + ", " + item.detail}
+            press={item.press}
+            style={{
+              backgroundColor: c.panel,
+              padding: 16,
+              borderRadius: c.radius,
+              flexDirection: "row",
+              gap: 8,
+            }}
+          >
+            <View style={{ flex: 1, gap: 4 }}>
+              <T weight="bold" size={16}>
+                {item.title}
+              </T>
+              <T color={c.sub}>{item.detail}</T>
+            </View>
+            <ChevronRight size={18} color={c.sub} />
+          </Button>
+        </Reveal>
       ))}
     </View>
   );

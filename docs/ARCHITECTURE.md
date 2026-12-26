@@ -10,7 +10,7 @@
 - `work/` runs long generators within a per-frame budget. Use `useWork` for slow derivations in screens.
 - `summary/` presents a single activity. `replay/` controls playback and analysis for a pair.
 - `maps/` renders tracks on native and web. Both implementations share `mapProps.ts` and can observe the playback clock without controlling it.
-- `ui/` holds shared visual primitives and the theme.
+- `ui/` holds shared visual primitives, motion, haptics and the theme.
 
 ## Recording and storage boundaries
 
@@ -52,7 +52,7 @@ Call `finish(elapsed)` only on an explicit finish signal. It returns null unless
 
 - src/library/catalog.ts groups runs that are pairwise compatible under the alignment.ts checks. Groups and runs appear newest first. All runs tied for the shortest displayed finish receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.
 - Suggestions span all compatible runs: the fastest other run and the latest run strictly earlier than the selected one. Manual choice and swapping remain.
-- A separate AsyncStorage key, ghost-replay-v1, bookmarks the last pair with a fingerprint of each timed trace and the elapsed time. On launch the pair is validated against the library and restored paused. Replay decisions validate the bookmark separately from library loading and saving. Incoming imports and manually started replays take precedence over launch restoration. A stale bookmark (missing or changed run) returns to the library.
+- A separate AsyncStorage key, ghost-replay-v1, bookmarks the last pair with a fingerprint of each timed trace and the elapsed time. The app opens on Home. The pair is validated against the library and, if it was left partway through, Home offers to resume it paused. Launching straight into the replay was removed because it felt like opening the wrong screen. Replay decisions validate the bookmark separately from library loading and saving. Incoming imports and manually started replays take precedence over launch restoration. A stale bookmark (missing or changed run) is discarded.
 - The ghost-runs-v1 runs key and its format stay unchanged. Failed library reads block writes until a successful retry. Bookmark writes run in order, once per second during playback and on pause or exit to the library. Abrupt termination can lose progress since the last write.
 - Imports report an outcome per file, including duplicates and corrupt files, and keep valid files from a mixed batch. Deletion is an explicit confirmed action.
 
@@ -85,6 +85,29 @@ src/ui/theme.tsx provides typography, buttons, cards, segmented controls, text, 
 The ghost mark lives in src/brand/mark.json. The app header, race films and app icons all draw that path. After changing it or the first palette, run npx tsx scripts/brandIcons.ts and make a new native build. Icons do not update over Metro.
 
 Home, Runs, Courses, Segments and the Settings screen opened by the header cog share AppearanceProvider, which loads the selected theme from preferences before mounting navigation, with ghost-theme-v1 as a legacy fallback. A single theme controls the app and videos. Old settings and backups retain the palette their colour mode displayed, avoiding a surprise appearance change. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
+
+### Motion
+
+Motion explains where something came from or confirms a touch. It should never make someone wait. Use the durations and curve in src/ui/motion.tsx rather than new values.
+
+- Pages slide in from the right and the page beneath moves a quarter as far and dims. Android's default zoom takes 200 ms, which made going back feel abrupt. iOS keeps its native slide and swipe. Tabs are peers, so they cross-fade.
+- src/ui/Sheet.tsx owns every bottom sheet. The backdrop fades separately from the panel and the header can be dragged down. Close through `dismiss`, passing any navigation as its callback. Unmounting the sheet directly skips the exit.
+- `Button` handles press feedback for all text and icon buttons. `Segmented` slides its thumb. Use `Reveal` for content the runner opens, `Swap` for alternate views and `Disclosure` for chevrons. Closing is immediate.
+- Animate only transforms and opacity. Keep motion off the map, charts and list rows during playback and scrolling.
+- Haptics are limited to `tick` for a changed option or a scrub crossing a split, and `confirm` for a completed import, rename or deletion. Android's view constants follow the system touch feedback setting.
+- Reduced motion replaces page slides with a fade and removes tab fades, sheet slides and press scaling. Reanimated skips the other effects.
+
+Android's page timing lives in plugins/pageTransition, which copies resources that override react-native-screens' `ios_from_right` files by name. Changing them needs a native build. After upgrading react-native-screens, check that those names still exist. If they change, the slide silently returns to the library's 200 ms version.
+
+The back gesture on Android plays the slide after release. Following the finger needs predictive back, which Expo Router only offers through its alpha `ExperimentalStack`, without transition options. Revisit when that is stable.
+
+### First frame
+
+A screen should paint in its final position. Tabs stay mounted, so mistakes here show only the first time each one opens.
+
+- Wrap screens in src/ui/Screen.tsx. The native SafeAreaView applies padding a frame after mounting, which drew headers under the status bar before they jumped down.
+- Use src/ui/useWidth.ts with an expected width when content depends on its measurement. Waiting for onLayout alone left run rows blank and charts misdrawn at first.
+- Home prefetches the other tabs once idle. Mounting one on its first tap showed a blank screen.
 
 ### Native back transitions
 

@@ -10,7 +10,7 @@ import {
 import { useMemo, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, type TextStyle, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../ui/Screen";
 import { identity } from "../engine/recording";
 import { clock } from "../engine/clock";
 import { date, runLabel } from "../library/runLabel";
@@ -124,7 +124,7 @@ export default function ActivitySummary() {
   if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <Screen>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View style={{ ...layout, paddingBottom: 12 }}>
           <ScreenHeader
@@ -201,6 +201,6 @@ export default function ActivitySummary() {
         </View>
       </ScrollView>
       {managing && <ManageRun run={run} close={() => manage(false)} />}
-    </SafeAreaView>
+    </Screen>
   );
 }

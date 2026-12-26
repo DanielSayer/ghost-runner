@@ -2,7 +2,7 @@ import { useUnits } from "../../ui/Appearance";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { TextInput, View, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen, tabEdges } from "../../ui/Screen";
 import {
   CalendarDays,
   Map,
@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react-native";
 import { SettingsButton } from "../../ui/ScreenHeader";
+import { Reveal } from "../../ui/motion";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
 import type { Run } from "../../engine/recording";
 import { Activities } from "../../library/Activities";
@@ -56,7 +57,7 @@ export default function Runs() {
   if (busy && !runs.length) return <Loading />;
   const filtered = !!(query || distance || type || day !== undefined);
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+    <Screen edges={tabEdges}>
       <Activities
         runs={runs}
         history={visible}
@@ -125,7 +126,7 @@ export default function Runs() {
                     />
                   </Row>
                   {filters && (
-                    <>
+                    <Reveal style={{ gap: 10 }}>
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
@@ -158,10 +159,12 @@ export default function Runs() {
                           ))}
                         </ScrollView>
                       )}
-                    </>
+                    </Reveal>
                   )}
                   {calendar && (
-                    <Calendar rows={matches} day={day} select={setDay} />
+                    <Reveal>
+                      <Calendar rows={matches} day={day} select={setDay} />
+                    </Reveal>
                   )}
                   {filtered && (
                     <Row>
@@ -195,6 +198,6 @@ export default function Runs() {
           </View>
         }
       />
-    </SafeAreaView>
+    </Screen>
   );
 }

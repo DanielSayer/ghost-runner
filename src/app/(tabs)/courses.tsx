@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen, tabEdges } from "../../ui/Screen";
 import { router } from "expo-router";
 import { Star, ChevronRight } from "lucide-react-native";
 import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
@@ -40,7 +40,7 @@ export default function Courses() {
   );
   if (busy && !groups.length) return <Loading />;
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+    <Screen edges={tabEdges}>
       <FlatList
         data={rows}
         contentContainerStyle={{ ...layout, gap: 12 }}
@@ -172,6 +172,6 @@ export default function Courses() {
           );
         }}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
