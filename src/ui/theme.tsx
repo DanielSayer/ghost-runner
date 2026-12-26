@@ -212,12 +212,11 @@ export function Card({ children, style }: Props) {
   const c = useTheme();
   return (
     <View
-      style={{
-        backgroundColor: c.panel,
-        borderRadius: c.radius,
-        padding: 16,
-        ...style,
-      }}
+      // FlatList can wrap an empty component's style in an array.
+      style={[
+        { backgroundColor: c.panel, borderRadius: c.radius, padding: 16 },
+        style,
+      ]}
     >
       {children}
     </View>
