@@ -1,0 +1,298 @@
+﻿export const series = {
+  km: [
+    "Lifetime distance",
+    "km",
+    [10, 50, 100, 250, 500, 1000, 2500, 4000, 5000, 10000, 20000, 40075],
+    [
+      "Finding Your Feet",
+      "Fifty Strong",
+      "The Centurion",
+      "A Quarter Grand",
+      "Serious Mileage",
+      "Four Figures",
+      "The Long Haul",
+      "Across Australia",
+      "Five Thousand Strong",
+      "Pole Position",
+      "Halfway Around the World",
+      "A Small World",
+    ],
+  ],
+  runs: [
+    "Total runs",
+    "runs",
+    [1, 10, 50, 100, 250, 500, 1000],
+    [
+      "It Begins",
+      "Getting Into It",
+      "A Familiar Face",
+      "Triple Digits",
+      "Part of the Furniture",
+      "A Way of Life",
+      "A Thousand Starts",
+    ],
+  ],
+  long: [
+    "Longest run",
+    "km",
+    [1, 3, 5, 10, 15, 21.0975, 30, 42.195, 50, 100, 160.9344],
+    [
+      "Off the Couch",
+      "Three’s Company",
+      "High Five",
+      "Double Digits",
+      "Going the Distance",
+      "Half Crazy",
+      "The Wall",
+      "The Full Monty",
+      "Beyond Reason",
+      "A Hundred Reasons Why",
+      "A Hundred Miles",
+    ],
+  ],
+  hours: [
+    "Time on feet",
+    "hours",
+    [1, 8, 24, 40, 100, 168, 720],
+    [
+      "An Hour of Power",
+      "A Working Day",
+      "Around the Clocktower",
+      "Full-Time Job",
+      "The Hundred Hour Club",
+      "Seven Days’ Worth",
+      "A Month on My Feet",
+    ],
+  ],
+  duration: [
+    "Longest time",
+    "hours",
+    [1, 3],
+    ["Time Flies", "In It for the Long Run"],
+  ],
+  climb: [
+    "Lifetime ascent",
+    "m",
+    [330, 828, 2228, 3776, 5895, 8849, 17698, 100000],
+    [
+      "Eiffel Tower",
+      "Burj Khalifa",
+      "Australia’s Roof",
+      "Mount Fuji",
+      "Kilimanjaro",
+      "Everest",
+      "Double Everest",
+      "Edge of Space",
+    ],
+  ],
+  hill: [
+    "Biggest climb",
+    "m",
+    [100, 500, 1000],
+    ["Uphill Battle", "Mountain Goat", "Sky High"],
+  ],
+  courses: [
+    "Exploration",
+    "courses",
+    [5, 25, 100],
+    ["The Explorer", "Off the Beaten Track", "Cartographer"],
+  ],
+  visits: [
+    "Home course",
+    "visits",
+    [10, 50, 100],
+    ["Home Turf", "Haunted Grounds", "Local Legend"],
+  ],
+  wins: [
+    "Ghost wins",
+    "wins",
+    [1, 10, 100],
+    ["Ghostbuster", "Ghost Hunter", "Exorcist"],
+  ],
+  weeks: [
+    "Weekly streak",
+    "weeks",
+    [4, 12, 52],
+    ["In the Groove", "Creature of Habit", "Through Thick and Thin"],
+  ],
+} as const;
+export const objectives = {
+  Calendar: {
+    "New Year, New Me": "Run on New Year’s Day.",
+    "Running on Love": "Run on Valentine’s Day.",
+    "Leap of Faith": "Run on 29 February.",
+    "No Joke": "Run on April Fools’ Day.",
+    "May the Fourth": "Run on 4 May.",
+    "Spooky Season": "Run on Halloween.",
+    "The Nightmare Before Christmas": "Run on Christmas Eve.",
+    "Sleigh Bells": "Run on Christmas Day.",
+    Unboxing: "Run on Boxing Day.",
+    "One Last Run": "Run on New Year’s Eve.",
+    "Unlucky for Some": "Run on Friday the 13th.",
+    "Happy Birthday to Me":
+      "Run on your birthday. Set the day and month in your cabinet.",
+    "Christmas Spirit": ["Run on Christmas Day in three different years.", 3],
+    "Festive Season": ["Log three runs from 25 to 31 December in one year.", 3],
+    "New Year’s Resolution": ["Log five runs in a single January.", 5],
+    "Seven Days": ["Run on every weekday, Monday to Sunday, in any order.", 7],
+    "The Full Calendar": ["Collect all twelve months across any years.", 12],
+    "Date Collector": ["Run on all 31 day numbers across any months.", 31],
+    "Four Seasons": ["Run in each season across any years.", 4],
+    "A Year in the Making": [
+      "Collect every calendar date except 29 February.",
+      365,
+    ],
+    Completionist: ["Collect all 366 calendar dates.", 366],
+  },
+  "Time of day": {
+    "Early Bird": "Start before 6 am.",
+    "Rise and Grind": "Start before 5 am.",
+    "Lunch Break": "Start between noon and 1 pm.",
+    "After Hours": "Start at or after 8 pm.",
+    "Night Owl": "Start at or after 10 pm.",
+    "The Witching Hour": "Start between midnight and 1 am.",
+    Cinderella: "Run across midnight.",
+    "Around the Clock": ["Start runs in 12 different hours of the day.", 12],
+    Clockwork: [
+      "Start on five different days in the same five-minute clock slot.",
+      5,
+    ],
+    "The Double Shift": "Start a morning and an evening run on the same day.",
+    "While You Were Sleeping": [
+      "Accumulate eight hours of running between midnight and 6 am.",
+      8,
+    ],
+  },
+  Consistency: {
+    "A Hat-Trick": ["Run on three consecutive days.", 3],
+    "Weekend Warrior": ["Run on four consecutive weekends.", 4],
+    "Saturday Ritual": ["Run on ten consecutive Saturdays.", 10],
+    "Monthly Subscription": ["Run in twelve consecutive months.", 12],
+    "The Comeback": "Return after 30 days away.",
+    "Old Friend": "Return to a course after at least 365 days.",
+    "Still Going": "Log runs at least five years apart.",
+    "Full House": ["Run on five days in a Monday–Sunday week.", 5],
+    "The Long Weekend": "Run on Friday, Saturday and Sunday of one week.",
+    "Business as Usual": ["Run on the same weekday ten times.", 10],
+    Bookends: "Run on both the first and last day of a month.",
+  },
+  Courses: {
+    "Groundhog Day": ["Run the same course on five consecutive outings.", 5],
+    "Full Circle":
+      "Finish within 20 m of your start on a run of at least 5 km.",
+    "Two Hemispheres": "Start runs north and south of the equator.",
+    "Change of Scenery": [
+      "Run five distinct courses in five consecutive outings.",
+      5,
+    ],
+    "Old Habits": ["Run the same course three times in a week.", 3],
+    "Long Time No See": "Return to a course after six months away.",
+    "The Wrong Way": "Complete a familiar course in reverse.",
+    "Better Every Time": [
+      "Break a course record on three consecutive visits.",
+      3,
+    ],
+    "Third Time Lucky": "Set a course record on your third attempt.",
+    "Ageing Like Wine":
+      "Break a course record that stood for at least 365 days.",
+    "Every Second Counts": "Improve a course record by one second.",
+    "Almost Famous":
+      "Finish within five seconds of your course best without beating it.",
+  },
+  Ghosts: {
+    "First Encounter": "Complete a course you’ve run before.",
+    "Unfinished Business": "Beat a previous course best after losing to it.",
+    Photofinish: "Beat your previous attempt by less than a second.",
+    Heartbreak: "Lose to your previous attempt by less than a second.",
+    "Back From the Dead":
+      "Trail your previous attempt by 30 seconds and still win.",
+    "Last Laugh": "Trail with 100 m to go and beat your previous attempt.",
+    Untouchable:
+      "Lead your previous attempt at every 100 m checkpoint and win.",
+    "Cat and Mouse":
+      "Swap leads five times at 100 m checkpoints against your last attempt.",
+    "Déjà Vu": "Finish within one second of your last attempt.",
+    "Skeletons in the Closet":
+      "Beat a time on this course from at least 365 days ago.",
+    "Ghost of Christmas Past":
+      "Beat a course time from a previous calendar year.",
+    "Close Call": "Beat your previous attempt by five seconds or less.",
+    "The Holy Grail": "Beat your course’s previous theoretical best.",
+  },
+  Pacing: {
+    "Negative Split": "Run the second half faster on a run of 5 km or more.",
+    "Perfectly Balanced":
+      "Run the first two halves of a 5 km effort within one second of each other.",
+    Metronome:
+      "Keep five consecutive kilometre splits within five seconds of each other.",
+    "Human Stopwatch":
+      "Match three consecutive kilometre splits to the second.",
+    "Building Momentum":
+      "Run five consecutive kilometres, each faster than the last.",
+    "Saved the Best for Last":
+      "Make the fifth kilometre the fastest of your first five.",
+    "Empty the Tank":
+      "Run the last full kilometre at least 30 seconds faster than the first.",
+    "Out of the Gates":
+      "Make your first kilometre the fastest of your first ten.",
+    "The Long Game": "Run a faster second half over at least a half marathon.",
+    "Consistently Inconsistent":
+      "Alternate faster and slower splits for ten kilometres.",
+  },
+  Speed: {
+    "Breaking Thirty": "Run the first 5 km in under 30 minutes.",
+    "The Twenty-Five Club": "Run the first 5 km in under 25 minutes.",
+    "Breaking Twenty": "Run the first 5 km in under 20 minutes.",
+    "Speed Demon": "Run the first 5 km in under 18 minutes.",
+    "Beat the Hour": "Run the first 10 km in under an hour.",
+    "Nifty Fifty": "Run the first 10 km in under 50 minutes.",
+    "Forty Below": "Run the first 10 km in under 40 minutes.",
+    "Double Trouble": "Run a half marathon in under two hours.",
+    "The Four Hour Club": "Run a marathon in under four hours.",
+    "A Minute Better": "Take at least a minute off your best opening 5 km.",
+    "Record Breaker": "Improve three opening distance records in one run.",
+    "A Good Month": [
+      "Improve an opening distance record in four straight weeks.",
+      4,
+    ],
+  },
+  Secrets: {
+    "Nice.": "Finish on 6.90 km.",
+    "Not Found": "Finish on 4.04 km.",
+    "The Meaning of Life": "Finish on 4.20 km.",
+    "Lucky Sevens": "Finish on 7.77 km.",
+    "Easy as Pi": "Finish on 3.14 km.",
+    "The Number of the Beast": "Finish on 6.66 km.",
+    "Double Take": "Finish on 5.05 km.",
+    "Make a Wish": "Start at 11:11 am.",
+    "So Close": "Finish between 4.95 and 4.99 km.",
+    "A Little Extra": "Finish between 5.01 and 5.05 km.",
+    "The Answer Was Always There": "Log your 42nd run.",
+    "Copy Paste":
+      "Record the same displayed kilometre distance three runs in a row.",
+    "A Glitch in the Matrix":
+      "Match an earlier time on the same course to the second.",
+    "What Are the Odds?": "Match a finishing time on two different courses.",
+    "Collector’s Item": "Unlock three other medals on one run.",
+    "How Did We Get Here?": "Unlock five other medals on one run.",
+    "One More": "Start another run within ten minutes of finishing.",
+    "Just One More": "Extend your longest run by at least 1 km.",
+    "The Bare Minimum": "Finish between 1.00 and 1.05 km.",
+    "Round Number Enthusiast": "Finish ten runs on whole kilometres.",
+    Palindrome:
+      "Finish on a distance that reads the same backwards, like 5.25 km.",
+    "Seeing Double": "Match consecutive kilometre splits to the second.",
+    "Lucky Number Seven": "Run at least 7 km seven times.",
+    "Fashionably Late": "Start in the last five minutes of an hour.",
+    "On the Dot": "Start in the first minute of an hour.",
+    "The Encore": "Run twice on the same day.",
+    "Early Retirement": "Finish before 6 am.",
+    "The Scenic Route": "Run twice as far as your previous average.",
+    "First of Many": "Run on the first day of a month.",
+    "Leaving It Late": "Run on the last day of a month.",
+  },
+} as const;
+type Groups = typeof objectives;
+export type Goal =
+  { [K in keyof Groups]: keyof Groups[K] }[keyof Groups] | keyof typeof series;
+export type Category = keyof Groups | "Milestones";
