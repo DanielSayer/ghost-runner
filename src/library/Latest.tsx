@@ -172,7 +172,7 @@ export function Latest() {
         </Row>
         {previous ? (
           <Action
-            kind="primary"
+            kind="ghost"
             icon={Play}
             disabled={busy}
             label="Replay vs previous"
@@ -186,7 +186,7 @@ export function Latest() {
                   ? "No comparable earlier run on this course."
                   : "Import another run of this route to race a ghost.")}
             </T>
-            <Action kind="primary" label="View run summary" press={summary} />
+            <Action label="View run summary" press={summary} />
           </>
         )}
       </Card>

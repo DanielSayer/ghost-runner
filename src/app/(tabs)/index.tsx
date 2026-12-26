@@ -57,6 +57,16 @@ export default function Home() {
     }, [outcomes]),
   );
   if (busy && !runs.length) return <Loading />;
+  const importButton = (
+    <Action
+      kind="primary"
+      label="Import runs"
+      icon={Plus}
+      disabled={busy}
+      loading={busy}
+      press={() => router.push("/import")}
+    />
+  );
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
       <ScrollView
@@ -67,16 +77,6 @@ export default function Home() {
       >
         <Row style={{ minHeight: 44, marginBottom: 14, gap: 8 }}>
           <Lockup />
-          {!!runs.length && (
-            <Action
-              kind="plain"
-              label="Import runs"
-              text="Import"
-              icon={Plus}
-              loading={busy}
-              press={() => router.push("/import")}
-            />
-          )}
           <SettingsButton />
         </Row>
         <SaveWarning />
@@ -218,14 +218,7 @@ export default function Home() {
                   Bring two runs of the same route from your watch app to see
                   where you gained time. Start with just your phone.
                 </T>
-                <Action
-                  kind="primary"
-                  label="Import runs"
-                  icon={Plus}
-                  loading={busy}
-                  press={() => router.push("/import")}
-                  style={{ marginTop: 10 }}
-                />
+                {importButton}
                 <Action
                   kind="plain"
                   label="How do I get runs off my watch?"
@@ -236,7 +229,10 @@ export default function Home() {
                 </T>
               </View>
             ) : (
-              <Latest />
+              <View style={{ gap: 20 }}>
+                {importButton}
+                <Latest />
+              </View>
             )}
           </>
         )}

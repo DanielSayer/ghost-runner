@@ -12,7 +12,7 @@ Live checks covered discovery, public client registration and redirect to COROS 
 
 ## Phone journey
 
-Open Import or “How do I get runs off my watch?” in Ghost Runner. In COROS on the phone: sync the watch, open Activities, select the run, tap the top-right three dots, Export Data, then .FIT. FIT is the activity recording, rather than a screenshot. Save it using the phone's share/file apps, return to Ghost Runner, Choose files and select it in Files/Downloads. Import another recorded run of the same route, then choose a comparison and replay.
+Use **Import runs** on Home, above the latest run so the action stays visible as the library grows. Open Import or “How do I get runs off my watch?” in Ghost Runner. In COROS on the phone: sync the watch, open Activities, select the run, tap the top-right three dots, Export Data, then .FIT. FIT is the activity recording, rather than a screenshot. Save it using the phone's share/file apps, return to Ghost Runner, Choose files and select it in Files/Downloads. Import another recorded run of the same route, then choose a comparison and replay.
 
 In a newly built development or release app, Share / Open in Ghost Runner is also configured. Availability depends on the exporting app's file MIME type and OS. Expo Go uses the file picker; it cannot register Ghost Runner's native document types, Android intent filters or iOS share extension. An older installed binary needs rebuilding with EAS to include these native changes. A JavaScript update alone is insufficient.
 
