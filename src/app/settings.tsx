@@ -343,7 +343,7 @@ export default function Settings() {
                   </T>
                   <MapChoices value={p.map} change={(map) => update({ map })} />
                   <T color={c.sub} size={13}>
-                    Automatic matches your theme.
+                    Auto matches your theme.
                   </T>
                 </Card>
               ))}

@@ -5,7 +5,6 @@ import {
   GeoJSONSource,
   Layer,
   type CameraRef,
-  type StyleSpecification,
   type LineLayerSpecification,
   Marker,
 } from "@maplibre/maplibre-react-native";
@@ -136,7 +135,7 @@ export default function NativeAtlas({
   // a pending response after an opt-out, a style change or a retry.
   const [download, setDownload] = useState<{
     url: string;
-    style: StyleSpecification;
+    style: string;
   }>();
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -145,8 +144,11 @@ export default function NativeAtlas({
     fetch(streetUrl, { signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw Error("Street style unavailable");
-        const style = await response.json();
-        if (style.version !== 8 || !Array.isArray(style.layers))
+        // MapLibre accepts JSON text. Keep it encoded so each playback
+        // tick doesn't have to stringify the entire street style again.
+        const style = await response.text();
+        const { version, layers } = JSON.parse(style);
+        if (version !== 8 || !Array.isArray(layers))
           throw Error("Invalid street style");
         if (!request.signal.aborted) setDownload({ url: streetUrl, style });
       })

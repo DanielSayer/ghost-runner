@@ -170,10 +170,10 @@ export function Geographic({
         style={{ flex: 1 }}
         onLayout={(e) => resize(e.nativeEvent.layout)}
       >
-        {view && (
+        {view && url && (
           <Map
             style={{ flex: 1 }}
-            mapStyle={url!}
+            mapStyle={url}
             androidView="texture"
             touchRotate={false}
             touchPitch={false}
@@ -238,7 +238,9 @@ export function Geographic({
                     paddingVertical: 3,
                   }}
                 >
-                  <T size={10}>{label}</T>
+                  <T size={10} color={c.ink}>
+                    {label}
+                  </T>
                 </View>
               </Marker>
             ))}

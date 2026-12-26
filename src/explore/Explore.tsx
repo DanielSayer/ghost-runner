@@ -696,11 +696,7 @@ function Explorer({
           {history && !near && !source ? (
             <ScrollView contentContainerStyle={{ paddingBottom: 10 }}>
               {comparing && dates ? (
-                <Comparison
-                  atlas={atlas}
-                  dates={dates}
-                  colors={[c.ghost, c.you]}
-                />
+                <Comparison atlas={atlas} dates={dates} palette={ink} />
               ) : (
                 <Timeline atlas={atlas} ready={!!value} clock={clock} />
               )}

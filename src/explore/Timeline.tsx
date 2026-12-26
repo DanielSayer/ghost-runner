@@ -3,6 +3,7 @@ import { AppState, View } from "react-native";
 import Slider from "@react-native-community/slider";
 import { Play, Pause } from "lucide-react-native";
 import { Button, Row, T, useTheme } from "../ui/theme";
+import type { Palette } from "../ui/palettes";
 import { useUnits } from "../ui/Appearance";
 import { date, count } from "../library/runLabel";
 import type { Atlas } from "./atlas";
@@ -140,11 +141,11 @@ export function Timeline({
 export function Comparison({
   atlas,
   dates,
-  colors,
+  palette,
 }: {
   atlas: Atlas;
   dates: Dates;
-  colors: string[];
+  palette: Palette;
 }) {
   const u = useUnits(),
     c = useTheme();
@@ -171,9 +172,20 @@ export function Comparison({
     >
       {totals.map(({ runs, d }, i) => (
         <Row key={i} style={{ gap: 12 }}>
-          <T weight="bold" color={colors[i]}>
-            {i ? "B" : "A"}
-          </T>
+          <View
+            style={{
+              backgroundColor: palette.bg,
+              borderRadius: 14,
+              width: 28,
+              minHeight: 28,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T weight="bold" color={i ? palette.you : palette.ghost}>
+              {i ? "B" : "A"}
+            </T>
+          </View>
           <View style={{ flex: 1, gap: 3 }}>
             <T fit weight="semi">
               {i ? dates.second?.label : dates.first.label}

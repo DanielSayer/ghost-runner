@@ -5,7 +5,7 @@ import { frame } from "./camera";
 
 export type MapStyle = Preferences["map"];
 export const mapLabels = {
-  Streets: "Automatic",
+  Streets: "Streets · Auto",
   Light: "Light",
   Dark: "Dark",
   Colour: "Colour",
