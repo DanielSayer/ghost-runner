@@ -5,7 +5,7 @@ export function fitBox([l, b, r, t]: Box, { width, height }: Size): Viewport {
   // Frame the track between the top controls and the heat key. Positive
   // Mercator y points north, so lowering the centre lifts the route.
   const top = Math.min(56, height * 0.2),
-    bottom = Math.min(120, height * 0.43);
+    bottom = Math.min(78, height * 0.30);
   const scale = Math.max(
     0.000005,
     ((r - l) * 1.2) / width,

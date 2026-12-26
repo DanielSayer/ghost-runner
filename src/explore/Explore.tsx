@@ -1,3 +1,4 @@
+import { Layers } from "./Layers";
 import { DatePicker } from "./DatePicker";
 import { Timeline, Comparison, useTimeline } from "./Timeline";
 import { periodAtlas, timelineAtlas, type Dates } from "./periods";
@@ -13,7 +14,8 @@ import {
   Minus,
   Maximize2,
   Minimize2,
-  Scan,
+  Layers as LayerIcon,
+  Route,
   ChevronRight,
 } from "lucide-react-native";
 import {
@@ -171,6 +173,7 @@ function Explorer({
   const base = basemap(streets ? style : "Route", c);
   const offline =
     network.isConnected === false || network.isInternetReachable === false;
+  const [layers, showLayers] = useState(false);
   const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
@@ -221,7 +224,14 @@ function Explorer({
   const { value, previous, failure } = useWork(work);
   const clock = useTimeline(
     atlas,
-    !!value && history && !source && !near && focused && !choosing && !full,
+    !!value &&
+      history &&
+      !source &&
+      !near &&
+      focused &&
+      !choosing &&
+      !layers &&
+      !full,
   );
   const [message, say] = useState("");
   function clear() {
@@ -380,129 +390,116 @@ function Explorer({
             tap={tap}
           />
         )}
-        <View style={{ position: "absolute", top: 10, left: 10, right: 10 }}>
-          <Row style={{ gap: 6 }}>
-            {!source && !comparing && (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            top: 10,
+            left: 10,
+            right: 10,
+            flexDirection: "row",
+            gap: 8,
+          }}
+        >
+          {!source && (
+            <Action
+              icon={LayerIcon}
+              label="Layers"
+              press={() => showLayers(true)}
+            />
+          )}
+          {native &&
+            prefs.online === "On" &&
+            style !== "Route" &&
+            (offline || failed) && (
               <Action
-                label={mode === "Heat" ? "Show routes" : "Show heatmap"}
-                text={mode === "Heat" ? "Routes" : "Heatmap"}
-                press={() => setMode(mode === "Heat" ? "Routes" : "Heat")}
-              />
-            )}
-            {native && prefs.online === "On" && (
-              <Action
-                label={
-                  failed
-                    ? "Retry streets"
-                    : offline
-                      ? "Offline"
-                      : streets
-                        ? "Hide streets"
-                        : "Streets"
-                }
+                label={offline ? "Offline" : "Retry streets"}
                 disabled={offline}
-                press={() => {
-                  fail(false);
-                  setOverride(
-                    streets
-                      ? "Route"
-                      : prefs.map === "Route"
-                        ? "Streets"
-                        : prefs.map,
-                  );
-                }}
+                press={() => fail(false)}
+                style={{ flexShrink: 1 }}
               />
             )}
-            <View style={{ flex: 1 }} />
-            {!indexing && atlas.tracks.size > 0 && (
-              <IconButton
-                label="Fit all runs"
-                icon={Scan}
-                press={() => move(fitBox(atlas.bounds, size))}
-              />
-            )}
-          </Row>
+          <View style={{ flex: 1 }} pointerEvents="none" />
+          {!indexing && atlas.tracks.size > 0 && (
+            <IconButton
+              label={source ? "Fit selected run" : "Fit runs"}
+              icon={Route}
+              press={() =>
+                move(
+                  fitBox(
+                    source ? atlas.tracks.get(source)!.bounds : atlas.bounds,
+                    size,
+                  ),
+                )
+              }
+            />
+          )}
         </View>
-        <View style={{ position: "absolute", right: 10, bottom: 44, gap: 6 }}>
-          <IconButton label="Zoom in" icon={Plus} press={() => zoom(0.5)} />
-          <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
-        </View>
-        {comparing && (
-          <Row
+        {!native && (
+          <View style={{ position: "absolute", right: 10, bottom: 12, gap: 6 }}>
+            <IconButton label="Zoom in" icon={Plus} press={() => zoom(0.5)} />
+            <IconButton label="Zoom out" icon={Minus} press={() => zoom(2)} />
+          </View>
+        )}
+        {(heated || comparing) && (
+          <Button
+            label={
+              comparing
+                ? "Comparison key, open layers"
+                : "Heatmap key, open layers"
+            }
+            press={() => showLayers(true)}
             style={{
               position: "absolute",
-              bottom: 32,
+              bottom: streets ? 30 : 10,
               left: 10,
+              maxWidth: native ? "94%" : "75%",
               backgroundColor: c.bg,
-              padding: 12,
-              borderRadius: 16,
-              gap: 12,
+              borderRadius: 20,
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
             }}
           >
-            {["A only", "B only", "Both"].map((label, i) => (
+            {(comparing
+              ? ["A only", "B only", "Both"]
+              : ["1", "2–4", "5–9", "10+"]
+            ).map((label, i) => (
               <Row key={label} style={{ gap: 4 }}>
                 <View
                   style={{
                     backgroundColor: colors[i],
                     width: 10,
                     height: 10,
-                    borderRadius: 6,
+                    borderRadius: 5,
                   }}
                 />
                 <T size={12}>{label}</T>
               </Row>
             ))}
-          </Row>
-        )}
-        {heated && (
-          <View
-            style={{
-              position: "absolute",
-              bottom: 30,
-              left: 10,
-              right: 68,
-              maxWidth: 245,
-              backgroundColor: c.bg,
-              borderRadius: 20,
-              padding: 3,
-            }}
-          >
-            <Segmented
-              role="radio"
-              options={[
-                { value: "runs", text: "Unique runs" },
-                { value: "passes", text: "All passes" },
-              ]}
-              value={frequency}
-              change={setFrequency}
-              track={c.bg}
-            />
-            <Row
-              style={{
-                justifyContent: "space-evenly",
-                backgroundColor: c.bg,
-                padding: 8,
-                borderRadius: 12,
-              }}
-            >
-              {colors.map((color, i) => (
-                <Row key={color} style={{ gap: 4 }}>
-                  <View
-                    style={{
-                      backgroundColor: color,
-                      width: 10,
-                      height: 10,
-                      borderRadius: 5,
-                    }}
-                  />
-                  <T size={12}>{["1", "2–4", "5–9", "10+"][i]}</T>
-                </Row>
-              ))}
-              <T size={12}>{passes ? "passes" : "runs"}</T>
-            </Row>
-          </View>
+            {heated && <T size={12}>{passes ? "passes" : "runs"}</T>}
+          </Button>
         )}
       </View>
+      {layers && (
+        <Layers
+          close={() => showLayers(false)}
+          mode={comparing ? undefined : mode}
+          setMode={setMode}
+          frequency={frequency}
+          setFrequency={setFrequency}
+          style={style}
+          changeStyle={(next) => {
+            setOverride(next);
+            fail(false);
+          }}
+          native={native}
+          offline={offline}
+          failed={failed}
+        />
+      )}
       {choosing && (
         <DatePicker
           atlas={library}

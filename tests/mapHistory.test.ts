@@ -101,7 +101,8 @@ test("fitting a route leaves space for the controls and key", () => {
   const v = fitBox([0, 0, 1, 1], size);
   const [, bottom, , top] = extent(v, size);
   assert.ok((top - 1) / v.scale >= 56);
-  assert.ok(-bottom / v.scale >= 120);
+  assert.ok(-bottom / v.scale >= 78);
+  assert.ok(1 / v.scale > 250, "the single-row key leaves room for the route");
 });
 
 test("timeline includes offscreen recordings in the date sequence without drawing them", () => {
