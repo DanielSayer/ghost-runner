@@ -16,7 +16,7 @@ import {
   units,
   type Preferences,
 } from "../settings/preferences";
-import { savedPalette, palettes, type Palette } from "./palettes";
+import { savedPalette, type Palette } from "./palettes";
 import { Action, T, Loading, Theme } from "./theme";
 const save = orderedWriter((p: Preferences) =>
   Storage.setItem(keys.preferences, JSON.stringify(p)),
@@ -74,7 +74,7 @@ function useSettings() {
     update,
     error,
     refresh,
-    select: (p: Palette) => update({ theme: p.name, mode: "Theme" }),
+    select: (p: Palette) => update({ theme: p.name }),
   };
 }
 const Preference = createContext<ReturnType<typeof useSettings> | null>(null);
@@ -83,11 +83,7 @@ export const useUnits = () => units(useAppearance().prefs);
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const value = useSettings();
 
-  const { mode, theme } = value.prefs;
-  const chosen = savedPalette(theme);
-  const dark = mode === "Theme" ? chosen.dark : mode === "Dark";
-  const palette =
-    chosen.dark === dark ? chosen : palettes.find((p) => p.dark === dark)!;
+  const palette = savedPalette(value.prefs.theme);
   if (!value.ready)
     return value.error ? (
       <View

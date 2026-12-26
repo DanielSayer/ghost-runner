@@ -312,11 +312,6 @@ export default function Settings() {
         )}
         {title === "Appearance" && (
           <>
-            <Choice field="mode" title="Colour mode" />
-            <T color={c.sub}>
-              Light uses Daybreak. Dark uses your dark theme or Pacer. Picking a
-              theme sets its own mode for the app and new videos.
-            </T>
             <Themes />
             <Choice field="map" title="Map style" />
             <T color={c.sub}>

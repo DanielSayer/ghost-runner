@@ -84,7 +84,7 @@ src/ui/theme.tsx provides typography, buttons, cards, segmented controls, text, 
 
 The ghost mark lives in src/brand/mark.json. The app header, race films and app icons all draw that path. After changing it or the first palette, run npx tsx scripts/brandIcons.ts and make a new native build. Icons do not update over Metro.
 
-Home, Runs, Courses, Segments and the Settings screen opened by the header cog share AppearanceProvider, which restores the selected palette from ghost-theme-v1 before mounting navigation. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
+Home, Runs, Courses, Segments and the Settings screen opened by the header cog share AppearanceProvider, which loads the selected theme from preferences before mounting navigation, with ghost-theme-v1 as a legacy fallback. A single theme controls the app and videos. Old settings and backups retain the palette their colour mode displayed, avoiding a surprise appearance change. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
 
 ### Native back transitions
 

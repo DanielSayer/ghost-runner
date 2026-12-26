@@ -195,6 +195,29 @@ test("inconsistent point distances and invalid coordinates are refused", () => {
     );
   }
 });
+test("retired colour modes keep the visible theme across settings and backups", () => {
+  for (const [theme, mode, expected] of [
+    ["Echo", "Theme", "Echo"],
+    ["Echo", "Light", "Daybreak"],
+    ["Daybreak", "Dark", "Pacer"],
+    ["Contour", "Dark", "Contour"],
+  ]) {
+    const settings = { ...sample.settings, theme, mode };
+    const migrated = { ...sample.settings, theme: expected };
+    assert.deepEqual(savedPreferences(JSON.stringify(settings)), migrated);
+    assert.deepEqual(
+      parseBackup(JSON.stringify({ ...sample, settings })).settings,
+      migrated,
+    );
+  }
+  for (const invalid of [
+    { mode: "invalid" },
+    { mode: "Light", theme: "unknown" },
+  ]) {
+    const settings = { ...sample.settings, ...invalid };
+    assert.throws(() => parseBackup(JSON.stringify({ ...sample, settings })));
+  }
+});
 test("saved settings migrate conservatively and offline maps never mount", () => {
   const p = savedPreferences(
     '{"unknown":1,"distance":"mi","online":true,"hide":false,"share":"Full"}',

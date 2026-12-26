@@ -3,7 +3,6 @@ import { splitLengths } from "../engine/stretch";
 export const mile = 1609.344;
 export const choices = {
   theme: palettes.map((p) => p.name),
-  mode: ["Theme", "Light", "Dark"],
   map: ["Streets", "Route"],
   distance: ["km", "mi"],
   pace: ["km", "mi"],
@@ -22,7 +21,20 @@ export type Preferences = {
 export const defaults = Object.fromEntries(
   Object.entries(choices).map(([k, v]) => [k, v[0]]),
 ) as Preferences;
-export function preferences(value: unknown): Preferences {
+// Preserve the palette actually displayed before colour mode was retired.
+// Leave unrecognised data intact for strict backup validation below.
+function migrateTheme(value: unknown) {
+  if (!value || typeof value !== "object" || !("mode" in value)) return value;
+  const { mode, ...saved } = value;
+  if (mode !== "Theme" && mode !== "Light" && mode !== "Dark") return value;
+  if (!("theme" in saved)) return saved;
+  const chosen = palettes.find((p) => p.name === saved.theme);
+  if (!chosen || mode === "Theme" || chosen.dark === (mode === "Dark"))
+    return saved;
+  return { ...saved, theme: mode === "Light" ? "Daybreak" : "Pacer" };
+}
+export function preferences(input: unknown): Preferences {
+  const value = migrateTheme(input);
   if (
     !value ||
     typeof value !== "object" ||
@@ -66,13 +78,14 @@ export function streets(p: Preferences) {
 // A saved preference may predate a newly added control. Only recognised
 // options reach the UI. Missing privacy controls use conservative values.
 export function savedPreferences(raw: string): Preferences {
-  const saved = JSON.parse(raw);
+  const saved = migrateTheme(JSON.parse(raw));
   if (!saved || typeof saved !== "object" || Array.isArray(saved))
     throw Error("Invalid settings");
+  const fields = saved as Record<string, unknown>;
   const result = { ...defaults, online: "Off" as Preferences["online"] };
   for (const [key, options] of Object.entries(choices)) {
-    if ((options as readonly unknown[]).includes(saved[key]))
-      Object.assign(result, { [key]: saved[key] });
+    if ((options as readonly unknown[]).includes(fields[key]))
+      Object.assign(result, { [key]: fields[key] });
   }
   return result;
 }
