@@ -5,14 +5,13 @@ import {
   GeoJSONSource,
   Layer,
   type CameraRef,
+  type StyleSpecification,
   type LineLayerSpecification,
   Marker,
 } from "@maplibre/maplibre-react-native";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../ui/theme";
-import { basemap } from "../maps/basemap";
-import { useAppearance } from "../ui/Appearance";
 import { MapCredits } from "../maps/MapCredits";
 import { geographic, project, type Scene, type XY } from "./atlas";
 import type { Props, Viewport } from "./view";
@@ -119,7 +118,7 @@ export default function NativeAtlas({
   colors,
   markers,
   direction,
-  streets,
+  streetUrl,
   failed,
   move,
   tap,
@@ -133,23 +132,49 @@ export default function NativeAtlas({
       ref.current?.jumpTo(camera(view));
     }
   }, [view]);
-  const { prefs } = useAppearance();
+  // Keep drawing the local tracks while the style downloads. Never reuse
+  // a pending response after an opt-out, a style change or a retry.
+  const [download, setDownload] = useState<{
+    url: string;
+    style: StyleSpecification;
+  }>();
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!streetUrl) return;
+    const request = new AbortController();
+    fetch(streetUrl, { signal: request.signal })
+      .then(async (response) => {
+        if (!response.ok) throw Error("Street style unavailable");
+        const style = await response.json();
+        if (style.version !== 8 || !Array.isArray(style.layers))
+          throw Error("Invalid street style");
+        if (!request.signal.aborted) setDownload({ url: streetUrl, style });
+      })
+      .catch(() => {
+        if (!request.signal.aborted) failed();
+      });
+    return () => request.abort();
+  }, [streetUrl, failed]);
+  useEffect(() => {
+    if (!streetUrl || loaded) return;
+    const timer = setTimeout(failed, 15000);
+    return () => clearTimeout(timer);
+  }, [streetUrl, loaded, failed]);
+  const style = download?.url === streetUrl ? download?.style : undefined;
   const base = useMemo(
     () =>
-      streets
-        ? basemap(prefs.map, c).url!
-        : {
-            version: 8 as const,
-            sources: {},
-            layers: [
-              {
-                id: "ground",
-                type: "background" as const,
-                paint: { "background-color": c.panel },
-              },
-            ],
+      style ?? {
+        version: 8 as const,
+        sources: {},
+        layers: [
+          {
+            id: "ground",
+            type: "background" as const,
+            paint: { "background-color": c.panel },
           },
-    [streets, c, prefs.map],
+        ],
+      },
+    [style, c.panel],
   );
   return (
     <>
@@ -160,7 +185,8 @@ export default function NativeAtlas({
         touchPitch={false}
         logo={false}
         attribution={false}
-        onDidFailLoadingMap={failed}
+        onDidFinishLoadingMap={style ? () => setLoaded(true) : undefined}
+        onDidFailLoadingMap={style ? failed : undefined}
         onPress={(e) => tap(project(...e.nativeEvent.lngLat))}
         onRegionDidChange={(e) => {
           const { center, zoom } = e.nativeEvent;
@@ -238,7 +264,7 @@ export default function NativeAtlas({
           </Marker>
         ))}
       </Map>
-      {streets && (
+      {style && (
         <View style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}>
           <MapCredits />
         </View>

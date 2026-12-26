@@ -2,7 +2,7 @@ import { DatePicker } from "./DatePicker";
 import { Timeline, Comparison, useTimeline } from "./Timeline";
 import { periodAtlas, timelineAtlas, type Dates } from "./periods";
 import { router, useIsFocused } from "expo-router";
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { View, FlatList, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isRunningInExpoGo } from "expo";
@@ -28,7 +28,7 @@ import {
 } from "../ui/theme";
 import { ScreenHeader } from "../ui/ScreenHeader";
 import { useAppearance, useUnits } from "../ui/Appearance";
-import { basemap } from "../maps/basemap";
+import { basemap, type MapStyle } from "../maps/basemap";
 import { mapAvailable } from "../settings/preferences";
 import {
   useLibrary,
@@ -161,12 +161,16 @@ function Explorer({
   const segments = useSessionSegments();
   const { prefs } = useAppearance(),
     network = useNetInfo();
-  const [online, toggle] = useState(false),
-    [failed, fail] = useState(false);
+  const [override, setOverride] = useState<MapStyle>();
+  const style = override ?? prefs.map;
+  const [failed, fail] = useState(false);
+  const unavailable = useCallback(() => fail(true), []);
+  const native = Platform.OS !== "web" && !isRunningInExpoGo();
   const streets =
-    Platform.OS !== "web" &&
-    !isRunningInExpoGo() &&
-    mapAvailable(prefs, network, failed);
+    native && mapAvailable({ ...prefs, map: style }, network, failed);
+  const base = basemap(streets ? style : "Route", c);
+  const offline =
+    network.isConnected === false || network.isInternetReachable === false;
   const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
@@ -331,7 +335,7 @@ function Explorer({
   const comparing = !!dates?.second && !source;
   const heated = !comparing && !source && mode === "Heat";
   const passes = heated && frequency === "passes";
-  const ink = streets && online ? basemap(prefs.map, c).palette : c;
+  const ink = base.palette;
   const colors = comparing
     ? [ink.ghost, ink.you, ink.dark ? "#FFC35A" : "#B46400", ink.sub]
     : heated
@@ -369,8 +373,9 @@ function Explorer({
             }
             direction={!start ? source : undefined}
             colors={colors}
-            streets={streets && online}
-            failed={() => fail(true)}
+            key={base.url ?? "local"}
+            streetUrl={base.url}
+            failed={unavailable}
             move={move}
             tap={tap}
           />
@@ -384,10 +389,28 @@ function Explorer({
                 press={() => setMode(mode === "Heat" ? "Routes" : "Heat")}
               />
             )}
-            {streets && (
+            {native && prefs.online === "On" && (
               <Action
-                label={online ? "Hide streets" : "Streets"}
-                press={() => toggle(!online)}
+                label={
+                  failed
+                    ? "Retry streets"
+                    : offline
+                      ? "Offline"
+                      : streets
+                        ? "Hide streets"
+                        : "Streets"
+                }
+                disabled={offline}
+                press={() => {
+                  fail(false);
+                  setOverride(
+                    streets
+                      ? "Route"
+                      : prefs.map === "Route"
+                        ? "Streets"
+                        : prefs.map,
+                  );
+                }}
               />
             )}
             <View style={{ flex: 1 }} />

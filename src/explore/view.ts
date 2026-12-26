@@ -33,7 +33,7 @@ export type Props = {
   direction?: import("../engine/recording").Run;
   colors: string[];
   markers: XY[];
-  streets: boolean;
+  streetUrl?: string;
   failed: () => void;
   move: (v: Viewport) => void;
   tap: (p: XY) => void;
