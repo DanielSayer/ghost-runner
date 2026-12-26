@@ -47,10 +47,18 @@ export function ledger() {
       const label =
         n.toLocaleString("en-AU", { maximumFractionDigits: 4 }) + " " + unit;
       const descriptions: Record<keyof typeof series, string> = {
-        km: "Run " + label + " in total.",
+        km:
+          "Run " +
+          label +
+          " in total" +
+          (n === 40075
+            ? ", the distance around Earth at the equator."
+            : n === 4000
+              ? ", roughly the width of Australia."
+              : "."),
         runs: n === 1 ? "Log your first run." : "Log " + label + ".",
         long: "Cover " + label + " in one run.",
-        hours: "Accumulate " + label + " of running.",
+        hours: "Accumulate " + (n === 1 ? "one hour" : label) + " of running.",
         duration: "Run for at least " + (n === 1 ? "one hour" : label) + ".",
         climb: "Accumulate " + label + " of ascent.",
         hill: "Climb " + label + " in one run.",

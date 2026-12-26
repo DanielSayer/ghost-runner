@@ -43,6 +43,16 @@ const quotes: Record<string, string> = {
   "Seven Days": "Turns out every day is a run day.",
   "It Begins": "Every ghost has an origin story.",
   Ghostbuster: "Who you gonna call?",
+  "The Holy Grail": "You just beat the best bits of yourself.",
+  "A Small World": "Back where you started, give or take a few streets.",
+  "The Comeback": "The hardest part was lacing up again.",
+  "The Full Calendar": "A run for every page of the calendar.",
+  "Last Laugh": "That was a good time to find another gear.",
+  "The Meaning of Life": "We checked. It really is 42.",
+  "The Wall": "You went looking for the wall and found a door.",
+  "A Glitch in the Matrix": "Same course. Same second. Different day.",
+  "Human Stopwatch": "Three splits. One time.",
+  "Leap of Faith": "See you in four years.",
   Photofinish: "Good thing somebody brought a stopwatch.",
 };
 function Birthday({
@@ -63,13 +73,14 @@ function Birthday({
     day <= new Date(2000, month, 0).getDate();
   return (
     <View style={{ gap: 8 }}>
-      <Row style={{ gap: 8 }}>
+      <Row style={{ gap: 8, flexWrap: "wrap" }}>
         <TextInput
           accessibilityLabel="Birthday, day slash month"
           placeholder="DD/MM"
           placeholderTextColor={c.sub}
           style={{
             flex: 1,
+            minWidth: 0,
             color: c.ink,
             backgroundColor: c.bg,
             borderRadius: 14,

@@ -221,7 +221,12 @@ export function ShareCard({
                   </G>
                   {stats &&
                     wrap(item.title, 15).map((line, j) =>
-                      label(line, x, centre + diameter / 2 + 48 + j * 40, 34),
+                      label(
+                        line,
+                        x,
+                        centre + diameter / 2 + 48 + j * 40,
+                        Math.min(34, Math.floor(460 / line.length)),
+                      ),
                     )}
                 </G>
               );
@@ -232,14 +237,14 @@ export function ShareCard({
                   m.title,
                   540,
                   centre + diameter / 2 + 104,
-                  Math.min(77, Math.floor(1580 / m.title.length)),
+                  Math.min(77, Math.floor(1480 / m.title.length)),
                 )}
                 {wrap(m.description, 42).map((line, j) =>
                   label(
                     line,
                     540,
                     centre + diameter / 2 + 188 + j * 53,
-                    41,
+                    Math.min(41, Math.floor(1610 / line.length)),
                     c.sub,
                   ),
                 )}

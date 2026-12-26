@@ -1,6 +1,7 @@
 import Svg, { Circle, G, Path, Polygon } from "react-native-svg";
 import mark from "../brand/mark.json";
 import { useTheme } from "../ui/theme";
+import { series } from "./catalogue";
 import type { Medal } from "./ledger";
 
 const gems = [
@@ -14,6 +15,14 @@ const gems = [
   ["#FFF1D3", "#FFAF75", "#FF6955", "#822632"],
 ];
 const symbols = {
+  tree: "M24 4L10 22H16L6 36H42L32 22H38ZM24 36V44",
+  gift: "M6 19H42V41H6ZM4 12H44V19H4ZM24 12V41M24 12C4 12 15 -5 24 12C33 -5 44 12 24 12",
+  moon: "M36 34A19 19 0 0 1 15 7A19 19 0 1 0 39 34ZM34 7V17M29 12H39",
+  sun: "M24 14A10 10 0 1 0 24.01 14M24 4V8M24 40V44M4 24H8M40 24H44M10 10L13 13M35 35L38 38M10 38L13 35M35 13L38 10",
+  target: "M24 5A19 19 0 1 0 24.01 5M24 14A10 10 0 1 0 24.01 14M24 23V25",
+  globe: "M24 5A19 19 0 1 0 24.01 5M24 5Q6 24 24 43Q42 24 24 5M5 24H43",
+  trophy:
+    "M13 7H35V18Q35 32 24 32Q13 32 13 18ZM13 11H5Q5 26 14 24M35 11H43Q43 26 34 24M24 32V41M15 42H33",
   road: "M8 42L18 6M40 42L30 6M24 8V14M24 22V28M24 36V42",
   mountain: "M3 39L18 10L27 27L33 17L45 39ZM13 20L18 24L23 20",
   time: "M24 6A18 18 0 1 0 24.1 6M24 13V25L32 30",
@@ -26,6 +35,44 @@ const symbols = {
   heart: "M24 41L7 24C-3 9 15 0 24 14C33 0 51 9 41 24Z",
 };
 function emblem(m: Medal) {
+  if (m.family === "Total runs") return symbols.trophy;
+  if (
+    [
+      "Sleigh Bells",
+      "Christmas Spirit",
+      "Festive Season",
+      "The Nightmare Before Christmas",
+    ].includes(m.title)
+  )
+    return symbols.tree;
+  if (["Happy Birthday to Me", "Unboxing"].includes(m.title))
+    return symbols.gift;
+  if (
+    [
+      "Night Owl",
+      "After Hours",
+      "The Witching Hour",
+      "Cinderella",
+      "While You Were Sleeping",
+    ].includes(m.title)
+  )
+    return symbols.moon;
+  if (["Rise and Grind", "Early Bird", "Lunch Break"].includes(m.title))
+    return symbols.sun;
+  if (
+    [
+      "Far From Home",
+      "Frequent Flyer",
+      "Two Hemispheres",
+      "A Small World",
+      "Halfway Around the World",
+    ].includes(m.title)
+  )
+    return symbols.globe;
+  if (
+    ["Right on the Money", "Nailed It", "Perfectly Balanced"].includes(m.title)
+  )
+    return symbols.target;
   if (m.category === "Ghosts" || m.family === "Ghost wins") return;
   if (m.category === "Secrets") return m.run ? symbols.star : symbols.secret;
   if (m.category === "Calendar") return symbols.calendar;
@@ -47,36 +94,24 @@ const polygon = (r: number) =>
     .flat()
     .join(" ");
 export function rarity(m: Medal) {
-  const rank =
-    m.category === "Milestones"
-      ? Math.floor(
-          (4 * m.tier) /
-            Math.max(
-              1,
-              (
-                {
-                  "Lifetime distance": 11,
-                  "Total runs": 6,
-                  "Longest run": 10,
-                  "Time on feet": 6,
-                  "Lifetime ascent": 7,
-                } as Record<string, number>
-              )[m.family] ?? 3,
-            ),
-        )
-      : [
-            "Completionist",
-            "The Holy Grail",
-            "Leap of Faith",
-            "A Year in the Making",
-            "Speed Demon",
-          ].includes(m.title)
-        ? 4
-        : m.category === "Secrets" || m.category === "Ghosts"
-          ? 2
-          : m.category === "Speed" || m.target >= 10
-            ? 3
-            : 1;
+  const tiers = Object.values(series).find(
+    ([family]) => family === m.family,
+  )?.[2].length;
+  const rank = tiers
+    ? Math.floor((4 * m.tier) / (tiers - 1))
+    : [
+          "Completionist",
+          "The Holy Grail",
+          "Leap of Faith",
+          "A Year in the Making",
+          "Speed Demon",
+        ].includes(m.title)
+      ? 4
+      : m.category === "Secrets" || m.category === "Ghosts"
+        ? 2
+        : m.category === "Speed" || m.target >= 10
+          ? 3
+          : 1;
   return ["Common", "Uncommon", "Rare", "Epic", "Legendary"][rank];
 }
 export function Jewel({ medal: m }: { medal: Medal }) {
