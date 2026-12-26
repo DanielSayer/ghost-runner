@@ -1,13 +1,7 @@
-import { useRef, useState } from "react";
-import { Platform, ScrollView, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, G, Path, Rect, Text } from "react-native-svg";
-import { Share2, X } from "lucide-react-native";
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
-import { toByteArray } from "base64-js";
-import { Sheet } from "../ui/Sheet";
-import { Action, IconButton, Row, Segmented, T, useTheme } from "../ui/theme";
+import { Platform } from "react-native";
+import { Circle, G, Path, Rect, Text } from "react-native-svg";
+import { useTheme } from "../ui/theme";
+import { ImageShare } from "../share/ImageShare";
 import mark from "../brand/mark.json";
 import { Jewel, rarity } from "./Badge";
 import type { Medal } from "./ledger";
@@ -21,41 +15,6 @@ function wrap(text: string, limit: number) {
   }
   return lines;
 }
-function raster(svg: Svg, height: number) {
-  return new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => reject(Error()), 10000);
-    svg.toDataURL(
-      (data) => {
-        clearTimeout(timer);
-        if (data) resolve(data.replace(/\s/g, ""));
-        else reject(Error());
-      },
-      { width: 1080, height },
-    );
-  });
-}
-async function send(svg: Svg, height: number) {
-  const data = await raster(svg, height);
-  if (Platform.OS === "web") {
-    const link = document.createElement("a");
-    link.href = "data:image/png;base64," + data;
-    link.download = "ghost-runner.png";
-    link.click();
-    return;
-  }
-  if (!(await Sharing.isAvailableAsync())) throw Error();
-  const file = new File(Paths.cache, "ghost-medal-" + Date.now() + ".png");
-  try {
-    file.create();
-    file.write(toByteArray(data));
-    await Sharing.shareAsync(file.uri, {
-      mimeType: "image/png",
-      UTI: "public.png",
-    });
-  } finally {
-    if (file.exists) file.delete();
-  }
-}
 export function ShareCard({
   medals,
   stats,
@@ -65,109 +24,57 @@ export function ShareCard({
   stats?: { earned: number; runs: number; km: number };
   close: () => void;
 }) {
-  const [height, set] = useState(1080),
-    [busy, working] = useState(false),
-    [error, fail] = useState(false);
-  const svg = useRef<Svg>(null),
-    c = useTheme(),
-    screen = useWindowDimensions(),
-    insets = useSafeAreaInsets();
-  const size = Math.floor(
-    Math.min(
-      screen.width - 56,
-      420,
-      ((screen.height - insets.bottom - 268) * 1080) / height,
-    ),
-  );
-  const w = Math.max(160, size),
-    mid = height / 2,
-    story = height > 1080;
-  const m = medals[0],
-    single = !stats;
-  const centre = mid - (story ? 110 : 68);
-  const diameter = single
-    ? story
-      ? 600
-      : 446
-    : medals.length === 3
-      ? 292
-      : medals.length === 2
-        ? 382
-        : 420;
-  function label(
-    text: string,
-    x: number,
-    y: number,
-    fontSize: number,
-    fill = c.ink,
-  ) {
-    return (
-      <Text
-        key={text + y + x}
-        x={x}
-        y={y}
-        fontFamily={Platform.OS === "web" ? "Arial" : c.bold}
-        fontWeight={Platform.OS === "web" ? "bold" : "normal"}
-        fontSize={fontSize}
-        textAnchor="middle"
-        fill={fill}
-      >
-        {text}
-      </Text>
-    );
-  }
-  async function share() {
-    if (!svg.current || busy) return;
-    working(true);
-    fail(false);
-    try {
-      await send(svg.current, height);
-    } catch {
-      fail(true);
-    } finally {
-      working(false);
-    }
-  }
+  const c = useTheme();
   return (
-    <Sheet
+    <ImageShare
+      title={stats ? "Share cabinet" : "Share medal"}
+      caption={
+        stats
+          ? "Includes the medals shown and lifetime totals."
+          : "Only the medal and its challenge are included."
+      }
       close={close}
-      locked={busy}
-      header={(dismiss) => (
-        <Row>
-          <T display size={20}>
-            {single ? "Share medal" : "Share cabinet"}
-          </T>
-          <IconButton label="Close" bare icon={X} press={() => dismiss()} />
-        </Row>
-      )}
     >
-      {() => (
-        <ScrollView
-          contentContainerStyle={{
-            gap: 14,
-            paddingHorizontal: 20,
-            paddingBottom: insets.bottom + 18,
-          }}
-        >
-          <Segmented
-            role="radio"
-            options={[
-              { value: 1080, text: "Post · 1:1" },
-              { value: 1920, text: "Story · 9:16" },
-            ]}
-            value={height}
-            change={(n) => {
-              if (!busy) set(n);
-            }}
-          />
-          <Svg
-            ref={svg}
-            width={w}
-            height={(w * height) / 1080}
-            viewBox={"0 0 1080 " + height}
-            style={{ alignSelf: "center" }}
-          >
-            <Rect width={1080} height={height} fill={c.bg} />
+      {(height) => {
+        const mid = height / 2,
+          story = height > 1080;
+        const m = medals[0],
+          single = !stats;
+        const centre = mid - (story ? 110 : 68);
+        const diameter = single
+          ? story
+            ? 600
+            : 446
+          : medals.length === 3
+            ? 292
+            : medals.length === 2
+              ? 382
+              : 420;
+        function label(
+          text: string,
+          x: number,
+          y: number,
+          fontSize: number,
+          fill = c.ink,
+        ) {
+          return (
+            <Text
+              key={text + y + x}
+              x={x}
+              y={y}
+              fontFamily={Platform.OS === "web" ? "Arial" : c.bold}
+              fontWeight={Platform.OS === "web" ? "bold" : "normal"}
+              fontSize={fontSize}
+              textAnchor="middle"
+              fill={fill}
+            >
+              {text}
+            </Text>
+          );
+        }
+        return (
+          <G>
+            {" "}
             {Array.from({ length: 19 }, (_, i) => (
               <Circle
                 key={i}
@@ -274,27 +181,9 @@ export function ShareCard({
                 ))}
               </G>
             )}
-          </Svg>
-          <T color={c.sub} style={{ textAlign: "center" }}>
-            {stats
-              ? "Includes the medals shown and lifetime totals."
-              : "Only the medal and its challenge are included."}
-          </T>
-          {error && (
-            <T color={c.warning}>
-              Couldn’t share the image. Try again or take a screenshot.
-            </T>
-          )}
-          <Action
-            icon={Share2}
-            kind="primary"
-            loading={busy}
-            disabled={busy}
-            label={Platform.OS === "web" ? "Download PNG" : "Share image"}
-            press={share}
-          />
-        </ScrollView>
-      )}
-    </Sheet>
+          </G>
+        );
+      }}
+    </ImageShare>
   );
 }

@@ -30,7 +30,47 @@ async function main() {
       page.getByRole("button", { name, exact: true }).first().click();
     await page.goto(process.argv[2] ?? "http://localhost:8081/");
     const tab = (name: string) => page.getByRole("tab", { name }).click();
+    async function closeSheet() {
+      await tap("Close");
+      await page
+        .getByLabel("Close", { exact: true })
+        .waitFor({ state: "detached" });
+    }
+    async function checkPng(height: number) {
+      const download = page.waitForEvent("download");
+      await tap("Download PNG");
+      const stream = await (await download).createReadStream();
+      const chunks: Buffer[] = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      const png = Buffer.concat(chunks);
+      assert.equal(png.toString("ascii", 1, 4), "PNG");
+      assert.equal(png.readUInt32BE(16), 1080);
+      assert.equal(png.readUInt32BE(20), height);
+    }
     await tab("Profile");
+    await tap("Edit avatar");
+    await tap("Lilac");
+    await tap("Shades");
+    await page.getByRole("radio", { name: "Cap" }).click();
+    await page.getByRole("radio", { name: "Cap", checked: true }).waitFor();
+    await tap("Save avatar");
+    await page.getByLabel("Save avatar").waitFor({ state: "detached" });
+    await page.reload();
+    await tap("Edit avatar");
+    await page.getByText("Lilac", { exact: true }).waitFor();
+    await page.getByText("Shades", { exact: true }).waitFor();
+    await page.getByRole("radio", { name: "Cap", checked: true }).waitFor();
+    await tap("Cancel");
+    await page
+      .getByLabel("Cancel", { exact: true })
+      .waitFor({ state: "detached" });
+    await tap("Share avatar");
+    await checkPng(1080);
+    await page.getByRole("radio", { name: /Story/ }).click();
+    await page.getByRole("radio", { name: /Story/, checked: true }).waitFor();
+    await checkPng(1920);
+    await closeSheet();
+
     await tap("Settings");
     await page.getByText("Appearance", { exact: true }).waitFor();
     await tap("Back");
@@ -51,18 +91,10 @@ async function main() {
     await tap("Recent");
     await tap("Ghostbuster, earned");
     await tap("Pin to cabinet");
-    await tap("Close");
+    await closeSheet();
     await tap("Share cabinet");
-    const download = page.waitForEvent("download");
-    await tap("Download PNG");
-    const stream = await (await download).createReadStream();
-    const chunks: Buffer[] = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    const png = Buffer.concat(chunks);
-    assert.equal(png.toString("ascii", 1, 4), "PNG");
-    assert.equal(png.readUInt32BE(16), 1080);
-    assert.equal(png.readUInt32BE(20), 1080);
-    await tap("Close");
+    await checkPng(1080);
+    await closeSheet();
     await tap("Ghostbuster");
     await tap("Replay race");
     await page.waitForURL("**/replay");

@@ -134,3 +134,5 @@ Profile is the fifth tab and holds Achievements and Settings so run screens can 
 ## Profile
 
 The Profile tab owns the local ghost avatar. Its colour, expression and headwear are independent of medal progress so every option works with an empty library. The editor previews a draft and writes only on Save. The avatar has its own bank key, ghost-avatar-v1, so a cabinet edit cannot overwrite it. As with the local cabinet, merging a backup keeps the current avatar and portable backups omit it.
+
+Profile and Achievements share the PNG preview and export sheet in src/share/ImageShare.tsx. Avatar images contain only the chosen ghost, themed artwork and Ghost Runner name, without medal or activity data.

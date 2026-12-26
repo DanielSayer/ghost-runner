@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import { Check, Pencil, X } from "lucide-react-native";
-import Svg, { G } from "react-native-svg";
+import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
+import { Check, Pencil, Share2, X } from "lucide-react-native";
+import Svg, { G, Text } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Action,
@@ -18,7 +18,8 @@ import { useContentWidth } from "../ui/ScreenHeader";
 import { keys } from "../storage/banks";
 import Storage from "../storage/storage";
 import { colours, faces, hats, decodeAvatar, type Avatar } from "./avatar";
-import { AvatarPreview, Ghost } from "./Ghost";
+import { ImageShare } from "../share/ImageShare";
+import { AvatarPreview, Ghost, Portrait } from "./Ghost";
 
 function Editor({
   initial,
@@ -90,7 +91,7 @@ function Editor({
                   key={colour}
                   label={colour}
                   selected={colour === draft.colour}
-                  press={() => edit({ ...draft, colour })}
+                  press={() => edit((current) => ({ ...current, colour }))}
                 >
                   <View
                     style={{
@@ -125,7 +126,7 @@ function Editor({
                   key={face}
                   label={face}
                   selected={face === draft.face}
-                  press={() => edit({ ...draft, face })}
+                  press={() => edit((current) => ({ ...current, face }))}
                   style={{
                     flex: 1,
                     backgroundColor: c.bg,
@@ -136,9 +137,7 @@ function Editor({
                   }}
                 >
                   <Svg width={48} height={48} viewBox="0 0 50 50">
-                    <G>
-                      <Ghost avatar={{ ...draft, hat: "None", face }} />
-                    </G>
+                    <Ghost avatar={{ ...draft, hat: "None", face }} />
                   </Svg>
                 </Button>
               ))}
@@ -152,7 +151,7 @@ function Editor({
               role="radio"
               options={hats.map((value) => ({ value, text: value }))}
               value={draft.hat}
-              change={(hat) => edit({ ...draft, hat })}
+              change={(hat) => edit((current) => ({ ...current, hat }))}
             />
           </View>
           {error && (
@@ -172,6 +171,8 @@ function Editor({
 }
 export function AvatarCard() {
   const [avatar, set] = useState<Avatar>();
+  const c = useTheme();
+  const [sharing, share] = useState(false);
   const [editing, edit] = useState(false);
   const [error, fail] = useState(false),
     [retry, load] = useState(0);
@@ -209,12 +210,57 @@ export function AvatarCard() {
       <View style={{ height: size, alignItems: "center" }}>
         {avatar && <AvatarPreview avatar={avatar} size={size} />}
       </View>
-      <Action
-        label="Edit avatar"
-        icon={Pencil}
-        disabled={!avatar}
-        press={() => edit(true)}
-      />
+      <Row style={{ gap: 10 }}>
+        <Action
+          style={{ flex: 1 }}
+          label="Edit avatar"
+          text="Edit"
+          icon={Pencil}
+          disabled={!avatar}
+          press={() => edit(true)}
+        />
+        <Action
+          style={{ flex: 1 }}
+          kind="primary"
+          label="Share avatar"
+          text="Share"
+          icon={Share2}
+          disabled={!avatar}
+          press={() => share(true)}
+        />
+      </Row>
+      {sharing && avatar && (
+        <ImageShare
+          title="Share avatar"
+          caption="Only your avatar and the Ghost Runner name are included."
+          close={() => share(false)}
+        >
+          {(height) => {
+            const size = height === 1080 ? 934 : 1060;
+            const top = (height - size) / 2 - 46;
+            return (
+              <G>
+                <G
+                  transform={`translate(${(1080 - size) / 2} ${top}) scale(${size / 100})`}
+                >
+                  <Portrait avatar={avatar} />
+                </G>
+                <Text
+                  x={540}
+                  y={top + size + 43}
+                  fill={c.ink}
+                  fontSize={54}
+                  fontFamily={Platform.OS === "web" ? "Arial" : c.bold}
+                  fontWeight={Platform.OS === "web" ? "bold" : "normal"}
+                  textAnchor="middle"
+                >
+                  Ghost Runner
+                </Text>
+              </G>
+            );
+          }}
+        </ImageShare>
+      )}
       {editing && avatar && (
         <Editor initial={avatar} close={() => edit(false)} saved={set} />
       )}

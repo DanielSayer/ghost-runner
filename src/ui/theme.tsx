@@ -281,6 +281,7 @@ export function Segmented<V extends string | number>({
           <Pressable
             key={o.value}
             accessibilityRole={role}
+            aria-checked={role === "radio" ? selected : undefined}
             accessibilityLabel={o.label ?? o.text}
             accessibilityState={
               role === "tab" ? { selected } : { checked: selected }
