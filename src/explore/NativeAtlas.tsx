@@ -11,7 +11,9 @@ import {
 import { memo, useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 import { useTheme } from "../ui/theme";
-import { mapStyleUrl } from "../maps/basemap";
+import { basemap } from "../maps/basemap";
+import { useAppearance } from "../ui/Appearance";
+import { MapCredits } from "../maps/MapCredits";
 import { geographic, project, type Scene, type XY } from "./atlas";
 import type { Props, Viewport } from "./view";
 function camera(v: Viewport) {
@@ -131,10 +133,11 @@ export default function NativeAtlas({
       ref.current?.jumpTo(camera(view));
     }
   }, [view]);
+  const { prefs } = useAppearance();
   const base = useMemo(
     () =>
       streets
-        ? mapStyleUrl(c.dark)
+        ? basemap(prefs.map, c).url!
         : {
             version: 8 as const,
             sources: {},
@@ -146,92 +149,100 @@ export default function NativeAtlas({
               },
             ],
           },
-    [streets, c],
+    [streets, c, prefs.map],
   );
   return (
-    <Map
-      style={{ flex: 1 }}
-      mapStyle={base}
-      touchRotate={false}
-      touchPitch={false}
-      attribution={streets}
-      onDidFailLoadingMap={failed}
-      onPress={(e) => tap(project(...e.nativeEvent.lngLat))}
-      onRegionDidChange={(e) => {
-        const { center, zoom } = e.nativeEvent;
-        const next = {
-          center: project(...center),
-          scale: 360 / (512 * 2 ** zoom),
-        };
-        if (
-          Math.abs(next.scale - last.current.scale) < next.scale * 0.001 &&
-          Math.hypot(
-            next.center[0] - last.current.center[0],
-            next.center[1] - last.current.center[1],
-          ) <
-            next.scale * 0.5
-        )
-          return;
-        last.current = next;
-        move(next);
-      }}
-    >
-      <Camera ref={ref} initialViewState={camera(view)} />
-      {scene?.history && through !== undefined ? (
-        <HistoryPaths
-          history={scene.history}
-          through={through}
-          passes={passes}
-          colors={colors}
-        />
-      ) : (
-        (passes ? scene?.passLines : scene?.lines)?.map((lines, i) => (
-          <Paths key={i} lines={lines} color={colors[i]} />
-        ))
-      )}
-      {direction && (
-        <Direction run={direction}>
-          {(point) => (
-            <Marker lngLat={geographic(point)}>
-              <View
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: c.you + "55",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+    <>
+      <Map
+        style={{ flex: 1 }}
+        mapStyle={base}
+        touchRotate={false}
+        touchPitch={false}
+        logo={false}
+        attribution={false}
+        onDidFailLoadingMap={failed}
+        onPress={(e) => tap(project(...e.nativeEvent.lngLat))}
+        onRegionDidChange={(e) => {
+          const { center, zoom } = e.nativeEvent;
+          const next = {
+            center: project(...center),
+            scale: 360 / (512 * 2 ** zoom),
+          };
+          if (
+            Math.abs(next.scale - last.current.scale) < next.scale * 0.001 &&
+            Math.hypot(
+              next.center[0] - last.current.center[0],
+              next.center[1] - last.current.center[1],
+            ) <
+              next.scale * 0.5
+          )
+            return;
+          last.current = next;
+          move(next);
+        }}
+      >
+        <Camera ref={ref} initialViewState={camera(view)} />
+        {scene?.history && through !== undefined ? (
+          <HistoryPaths
+            history={scene.history}
+            through={through}
+            passes={passes}
+            colors={colors}
+          />
+        ) : (
+          (passes ? scene?.passLines : scene?.lines)?.map((lines, i) => (
+            <Paths key={i} lines={lines} color={colors[i]} />
+          ))
+        )}
+        {direction && (
+          <Direction run={direction}>
+            {(point) => (
+              <Marker lngLat={geographic(point)}>
                 <View
                   style={{
-                    width: 15,
-                    height: 15,
-                    borderRadius: 8,
-                    borderWidth: 3,
-                    borderColor: c.ink,
-                    backgroundColor: c.bg,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: c.you + "55",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
-                />
-              </View>
-            </Marker>
-          )}
-        </Direction>
+                >
+                  <View
+                    style={{
+                      width: 15,
+                      height: 15,
+                      borderRadius: 8,
+                      borderWidth: 3,
+                      borderColor: c.ink,
+                      backgroundColor: c.bg,
+                    }}
+                  />
+                </View>
+              </Marker>
+            )}
+          </Direction>
+        )}
+        {markers.map((m, i) => (
+          <Marker key={i} lngLat={geographic(m)}>
+            <View
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: c.ghost,
+                borderWidth: 2,
+                borderColor: c.bg,
+              }}
+            />
+          </Marker>
+        ))}
+      </Map>
+      {streets && (
+        <View style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}>
+          <MapCredits />
+        </View>
       )}
-      {markers.map((m, i) => (
-        <Marker key={i} lngLat={geographic(m)}>
-          <View
-            style={{
-              width: 16,
-              height: 16,
-              borderRadius: 8,
-              backgroundColor: c.ghost,
-              borderWidth: 2,
-              borderColor: c.bg,
-            }}
-          />
-        </Marker>
-      ))}
-    </Map>
+    </>
   );
 }

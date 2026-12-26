@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraView, lngLat, mapStyleUrl } from "../src/maps/basemap";
+import { cameraView, lngLat, basemap } from "../src/maps/basemap";
+import { palettes } from "../src/ui/palettes";
 import { frame, pins } from "../src/maps/camera";
 import { track } from "../src/engine/recording";
 
@@ -55,10 +56,26 @@ test("MapLibre follows the selected span with longitude first and room for marke
   assert.ok(pixels <= 260.001 && pixels > 0);
   assert.ok(Number.isFinite(cameraView([p, p], 360, 210).zoom));
 });
-test("both map styles use public OpenFreeMap endpoints without credentials", () => {
-  assert.equal(mapStyleUrl(true), "https://tiles.openfreemap.org/styles/dark");
-  assert.equal(
-    mapStyleUrl(false),
-    "https://tiles.openfreemap.org/styles/positron",
-  );
+test("street styles use OpenFreeMap and match route contrast to the background", () => {
+  const root = "https://tiles.openfreemap.org/styles/";
+  for (const theme of palettes) {
+    assert.deepEqual(basemap("Route", theme), {
+      url: undefined,
+      palette: theme,
+    });
+    assert.deepEqual(basemap("Streets", theme), {
+      url: root + (theme.dark ? "dark" : "positron"),
+      palette: theme,
+    });
+    for (const [choice, name] of [
+      ["Light", "positron"],
+      ["Dark", "dark"],
+      ["Colour", "liberty"],
+    ] as const) {
+      const { url, palette } = basemap(choice, theme);
+      assert.equal(url, root + name);
+      assert.equal(palette.dark, choice === "Dark");
+      if (theme.dark === palette.dark) assert.equal(palette, theme);
+    }
+  }
 });

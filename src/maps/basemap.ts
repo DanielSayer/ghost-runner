@@ -1,8 +1,30 @@
+import type { Preferences } from "../settings/preferences";
+import { palettes, type Palette } from "../ui/palettes";
 import type { Fix } from "../engine/recording";
 import { frame } from "./camera";
 
-export function mapStyleUrl(dark: boolean) {
-  return "https://tiles.openfreemap.org/styles/" + (dark ? "dark" : "positron");
+export type MapStyle = Preferences["map"];
+export const mapLabels = {
+  Streets: "Automatic",
+  Light: "Light",
+  Dark: "Dark",
+  Colour: "Colour",
+  Route: "Routes only",
+} satisfies Record<MapStyle, string>;
+
+export function basemap(style: MapStyle, theme: Palette) {
+  const dark =
+    style === "Streets" || style === "Route" ? theme.dark : style === "Dark";
+  const name = style === "Colour" ? "liberty" : dark ? "dark" : "positron";
+  return {
+    url:
+      style === "Route"
+        ? undefined
+        : "https://tiles.openfreemap.org/styles/" + name,
+    // Keep identity colours legible when street and app brightness differ.
+    palette:
+      theme.dark === dark ? theme : palettes.find((p) => p.dark === dark)!,
+  };
 }
 
 export const lngLat = ({ lon, lat }: Fix): [number, number] => [lon, lat];

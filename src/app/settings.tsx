@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Link2,
   Palette as Brush,
+  Map as MapIcon,
   Ruler,
   Play,
   Shield,
@@ -23,6 +24,8 @@ import {
 } from "lucide-react-native";
 import { Action, Card, Segmented, Row, T, useTheme } from "../ui/theme";
 import { choices, splitLabel, type Preferences } from "../settings/preferences";
+import { MapChoices } from "../maps/MapChoices";
+import { mapLabels } from "../maps/basemap";
 import { DataSettings } from "../settings/DataSettings";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
@@ -146,6 +149,7 @@ function Themes() {
 const pages = [
   ["Connections", Link2],
   ["Appearance", Brush],
+  ["Maps", MapIcon],
   ["Units", Ruler],
   ["Replay", Play],
   ["Privacy", Shield],
@@ -259,12 +263,13 @@ function Help() {
 export default function Settings() {
   const layout = useScreenLayout(),
     c = useTheme();
-  const { prefs: p, error } = useAppearance();
+  const { prefs: p, error, update } = useAppearance();
   const { page } = useLocalSearchParams<{ page?: string }>();
   const title = pages.find(([name]) => page === name)?.[0];
   const details = [
     "COROS",
-    c.name + " · " + p.map,
+    c.name,
+    p.online === "Off" ? "Offline" : mapLabels[p.map],
     p.distance + " · min/" + p.pace + " · " + p.elevation,
     p.speed + "× · " + p.ghost + " ghost",
     "Sharing and online maps",
@@ -310,13 +315,38 @@ export default function Settings() {
             ))}
           </Card>
         )}
-        {title === "Appearance" && (
+        {title === "Appearance" && <Themes />}
+        {title === "Maps" && (
           <>
-            <Themes />
-            <Choice field="map" title="Map style" />
+            <Choice field="online" title="Online maps" />
             <T color={c.sub}>
-              Route works offline. Streets needs online maps enabled in Privacy.
+              Street maps share the viewed area with the map provider.
             </T>
+            {p.online === "On" &&
+              (Platform.OS === "web" || isRunningInExpoGo() ? (
+                <>
+                  <Segmented
+                    role="radio"
+                    value={p.map === "Route" ? "Route" : "Streets"}
+                    change={(map: "Streets" | "Route") => update({ map })}
+                    options={[
+                      { value: "Streets", text: "Streets" },
+                      { value: "Route", text: "Routes only" },
+                    ]}
+                  />
+                  <T color={c.sub}>Street styles require an installed build.</T>
+                </>
+              ) : (
+                <Card>
+                  <T display size={18}>
+                    Map style
+                  </T>
+                  <MapChoices value={p.map} change={(map) => update({ map })} />
+                  <T color={c.sub} size={13}>
+                    Automatic matches your theme.
+                  </T>
+                </Card>
+              ))}
           </>
         )}
         {title === "Units" && (

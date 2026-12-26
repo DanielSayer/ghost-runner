@@ -1,6 +1,7 @@
-import { useUnits } from "../ui/Appearance";
+import { MapCredits } from "./MapCredits";
+import { useAppearance, useUnits } from "../ui/Appearance";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, View, Text } from "react-native";
+import { View } from "react-native";
 import {
   Camera,
   type CameraRef,
@@ -12,7 +13,7 @@ import {
 import type { Fix } from "../engine/recording";
 import { T, useTheme } from "../ui/theme";
 import { pins } from "./camera";
-import { cameraView, lngLat, mapStyleUrl } from "./basemap";
+import { basemap, cameraView, lngLat } from "./basemap";
 import type { GeographicProps } from "./Geographic.native";
 import type { Runners } from "./mapProps";
 import { useRunners } from "./useRunners";
@@ -109,44 +110,6 @@ function MovingPins({ playback }: { playback: Runners }) {
   );
 }
 
-function Credits() {
-  const c = useTheme();
-  return (
-    <Text
-      style={{
-        textAlign: "center",
-        fontSize: 10,
-        color: c.sub,
-        backgroundColor: c.panel,
-        paddingVertical: 3,
-      }}
-    >
-      <Text
-        accessibilityRole="link"
-        onPress={() => Linking.openURL("https://openfreemap.org/")}
-      >
-        OpenFreeMap
-      </Text>
-      {" \u00b7 "}
-      <Text
-        accessibilityRole="link"
-        onPress={() => Linking.openURL("https://openmaptiles.org/")}
-      >
-        &copy; OpenMapTiles
-      </Text>
-      {" \u00b7 "}
-      <Text
-        accessibilityRole="link"
-        onPress={() =>
-          Linking.openURL("https://www.openstreetmap.org/copyright")
-        }
-      >
-        &copy; OpenStreetMap contributors
-      </Text>
-    </Text>
-  );
-}
-
 export function Geographic({
   run,
   section,
@@ -160,7 +123,8 @@ export function Geographic({
   interactive,
 }: GeographicProps) {
   const u = useUnits();
-  const c = useTheme();
+  const { prefs } = useAppearance();
+  const { url, palette: c } = basemap(prefs.map, useTheme());
   const camera = useRef<CameraRef>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const [loaded, load] = useState(false);
@@ -209,7 +173,7 @@ export function Geographic({
         {view && (
           <Map
             style={{ flex: 1 }}
-            mapStyle={mapStyleUrl(c.dark)}
+            mapStyle={url!}
             androidView="texture"
             touchRotate={false}
             touchPitch={false}
@@ -282,7 +246,7 @@ export function Geographic({
           </Map>
         )}
       </View>
-      <Credits />
+      <MapCredits />
     </View>
   );
 }

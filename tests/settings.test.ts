@@ -218,6 +218,22 @@ test("retired colour modes keep the visible theme across settings and backups", 
     assert.throws(() => parseBackup(JSON.stringify({ ...sample, settings })));
   }
 });
+test("street styles round-trip without bypassing online privacy choices", () => {
+  for (const map of ["Streets", "Dark", "Colour", "Light", "Route"] as const) {
+    const settings = { ...defaults, map };
+    assert.deepEqual(
+      parseBackup(JSON.stringify({ ...sample, settings })).settings,
+      settings,
+    );
+    assert.equal(
+      streets(savedPreferences(JSON.stringify(settings))),
+      map !== "Route",
+    );
+    assert.equal(streets({ ...settings, online: "Off" }), false);
+  }
+  const settings = { ...defaults, map: "https://other.example/" };
+  assert.throws(() => parseBackup(JSON.stringify({ ...sample, settings })));
+});
 test("saved settings migrate conservatively and offline maps never mount", () => {
   const p = savedPreferences(
     '{"unknown":1,"distance":"mi","online":true,"hide":false,"share":"Full"}',

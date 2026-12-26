@@ -3,7 +3,7 @@ import { splitLengths } from "../engine/stretch";
 export const mile = 1609.344;
 export const choices = {
   theme: palettes.map((p) => p.name),
-  map: ["Streets", "Route"],
+  map: ["Streets", "Light", "Dark", "Colour", "Route"],
   distance: ["km", "mi"],
   pace: ["km", "mi"],
   elevation: ["m", "ft"],
@@ -72,7 +72,7 @@ export function units(p: Preferences) {
   };
 }
 export function streets(p: Preferences) {
-  return p.online === "On" && p.map === "Streets";
+  return p.online === "On" && p.map !== "Route";
 }
 
 // A saved preference may predate a newly added control. Only recognised

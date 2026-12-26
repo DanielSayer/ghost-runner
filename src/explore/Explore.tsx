@@ -28,6 +28,7 @@ import {
 } from "../ui/theme";
 import { ScreenHeader } from "../ui/ScreenHeader";
 import { useAppearance, useUnits } from "../ui/Appearance";
+import { basemap } from "../maps/basemap";
 import { mapAvailable } from "../settings/preferences";
 import {
   useLibrary,
@@ -330,13 +331,14 @@ function Explorer({
   const comparing = !!dates?.second && !source;
   const heated = !comparing && !source && mode === "Heat";
   const passes = heated && frequency === "passes";
+  const ink = streets && online ? basemap(prefs.map, c).palette : c;
   const colors = comparing
-    ? [c.ghost, c.you, c.dark ? "#FFC35A" : "#B46400", c.sub]
+    ? [ink.ghost, ink.you, ink.dark ? "#FFC35A" : "#B46400", ink.sub]
     : heated
-      ? c.dark
+      ? ink.dark
         ? heat
         : lightHeat
-      : [c.you, c.you, c.you, c.you];
+      : [ink.you, ink.you, ink.you, ink.you];
   function zoom(n: number) {
     move({
       ...view,
