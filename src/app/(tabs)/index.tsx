@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { Screen, tabEdges } from "../../ui/Screen";
-import { Plus, X } from "lucide-react-native";
+import { Plus, Trophy, X } from "lucide-react-native";
 import {
   Action,
   Card,
@@ -89,7 +89,14 @@ export default function Home() {
       >
         <Row style={{ minHeight: 44, marginBottom: 14, gap: 8 }}>
           <Lockup />
-          <SettingsButton />
+          <Row style={{ gap: 8 }}>
+            <IconButton
+              label="Achievements"
+              icon={Trophy}
+              press={() => router.push("/achievements")}
+            />
+            <SettingsButton />
+          </Row>
         </Row>
         {failed ? (
           <View style={{ gap: 16 }}>
