@@ -4,7 +4,7 @@ import { segmentHistory } from "./segments";
 import type { Result } from "../segments/model";
 import { ledger } from "./ledger";
 import { calendar } from "./calendar";
-import { courseHistory } from "./courses";
+import { courseHistory, race } from "./courses";
 import { pacing } from "./pacing";
 import type { Goal } from "./catalogue";
 
@@ -37,7 +37,7 @@ export function* achievements(
 ) {
   const book = ledger(),
     dates = calendar(birthday),
-    courses = courseHistory(),
+    courses = courseHistory(groups),
     pace = pacing();
   const segments = yield* segmentHistory(results);
   const entries = groups
@@ -114,7 +114,11 @@ export function* achievements(
     pace(run, week, score);
     yield;
     const ghost = courses(id, run, week, score);
-    if (ghost && ghost.duration > run.duration) score("wins", ++wins, ghost);
+    if (ghost) {
+      yield;
+      race(run, ghost, score);
+      if (ghost.duration > run.duration) score("wins", ++wins, ghost);
+    }
     const count = book.earned - before;
     if (count >= 3) score("Collector’s Item");
     if (count >= 5) score("How Did We Get Here?");

@@ -94,7 +94,7 @@ export default function Results() {
               {earned.length === 1
                 ? earned[0].title
                 : earned.length + " medals earned"}{" "}
-              ? View
+              · View
             </T>
           </Button>
         )}

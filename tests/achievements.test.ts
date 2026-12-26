@@ -139,3 +139,16 @@ test("weeks cross New Year, calendar days and repeated local dates are distinct"
   assert.ok(leap("Leap of Faith").run);
   assert.equal(leap("A Year in the Making").progress, 0);
 });
+
+test("adding a third attempt rebuilds historical bests without changing earlier wins", () => {
+  const first = run(1),
+    second = run(2, 5000, 1480),
+    third = run(3, 5000, 1460);
+  const before = collect([first, second]);
+  assert.equal(before("Ghostbuster").run, second);
+  assert.equal(before("The Holy Grail").run, undefined);
+  const after = collect([first, second, third]);
+  assert.equal(after("Ghostbuster").run, second);
+  assert.equal(after("The Holy Grail").run, third);
+  assert.equal(after("Untouchable").run, second);
+});

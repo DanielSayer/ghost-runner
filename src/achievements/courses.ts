@@ -4,13 +4,15 @@ import type { Run } from "../engine/recording";
 import { recordedSplits } from "../library/splitTiming";
 import type { Score } from "./ledger";
 
-function race(run: Run, ghost: Run, score: Score) {
-  const gap = ghost.duration - run.duration;
-  score("First Encounter", true, ghost);
-  score("Photofinish", gap > 0 && gap < 1, ghost);
-  score("Heartbreak", gap < 0 && gap > -1, ghost);
-  score("Déjà Vu", Math.abs(gap) <= 1, ghost);
-  score("Close Call", gap > 0 && gap <= 5, ghost);
+// Only retain the checkpoint summary for adjacent attempts. Re-importing
+// one activity should not require projecting every unchanged pair again.
+type Checkpoints = { changes: number; min: number; last: number };
+const checkpointCache = new WeakMap<Run, WeakMap<Run, Checkpoints>>();
+function checkpoints(run: Run, ghost: Run) {
+  let row = checkpointCache.get(run);
+  if (!row) checkpointCache.set(run, (row = new WeakMap()));
+  const cached = row.get(ghost);
+  if (cached) return cached;
   const alignment = compare(run, ghost);
   if (!alignment.matches) return;
   let changes = 0,
@@ -22,16 +24,30 @@ function race(run: Run, ghost: Run, score: Score) {
     if (lead * delta < 0) changes++;
     if (delta) lead = delta;
   }
+  const result = {
+    changes,
+    min,
+    last: run.distance > 100 ? alignment.gap(run.distance - 100) : 0,
+  };
+  row.set(ghost, result);
+  return result;
+}
+export function race(run: Run, ghost: Run, score: Score) {
+  const gap = ghost.duration - run.duration;
+  score("First Encounter", true, ghost);
+  score("Photofinish", gap > 0 && gap < 1, ghost);
+  score("Heartbreak", gap < 0 && gap > -1, ghost);
+  score("Déjà Vu", Math.abs(gap) <= 1, ghost);
+  score("Close Call", gap > 0 && gap <= 5, ghost);
+  const summary = checkpoints(run, ghost);
+  if (!summary) return;
+  const { changes, min, last } = summary;
   score("Cat and Mouse", changes >= 5, ghost);
   score("Untouchable", gap > 0 && min > 0 && min !== Infinity, ghost);
   score("Back From the Dead", gap > 0 && min <= -30, ghost);
-  score(
-    "Last Laugh",
-    gap > 0 && run.distance > 100 && alignment.gap(run.distance - 100) < 0,
-    ghost,
-  );
+  score("Last Laugh", gap > 0 && last < 0, ghost);
 }
-function course() {
+function course(total: number) {
   const times = new Set<number>(),
     attempts: Run[] = [],
     sections: number[] = [];
@@ -46,7 +62,6 @@ function course() {
     const last = attempts.at(-1),
       time = Math.round(run.duration);
     if (last) {
-      race(run, last, score);
       const age = (run.start - last.start) / 86400;
       if (age >= 365) score("Old Friend");
       const anniversary = new Date(last.start * 1000);
@@ -91,16 +106,18 @@ function course() {
     weekly = week === lastWeek ? weekly + 1 : 1;
     lastWeek = week;
     score("Old Habits", weekly);
-    recordedSplits(attempts[0], run).forEach((s, i) => {
-      sections[i] = Math.min(
-        sections[i] ?? Infinity,
-        s.gap ? Infinity : s.elapsed,
-      );
-    });
+    if (total >= 3 && attempts.length < total)
+      recordedSplits(attempts[0], run).forEach((s, i) => {
+        sections[i] = Math.min(
+          sections[i] ?? Infinity,
+          s.gap ? Infinity : s.elapsed,
+        );
+      });
     return last;
   };
 }
-export function courseHistory() {
+export function courseHistory(groups: { id: string; runs: Run[] }[]) {
+  const sizes = new Map(groups.map((g) => [g.id, g.runs.length]));
   const histories = new Map<string, ReturnType<typeof course>>(),
     times = new Map<number, string>();
   const recent: string[] = [],
@@ -121,7 +138,7 @@ export function courseHistory() {
       score("Ghost of Christmas Past", true, older);
     if ((slowest.get(id)?.duration ?? 0) < run.duration) slowest.set(id, run);
     if (!histories.has(id)) {
-      histories.set(id, course());
+      histories.set(id, course(sizes.get(id)!));
       if (!reversed) {
         for (const other of firsts) {
           if (

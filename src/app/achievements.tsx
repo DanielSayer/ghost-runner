@@ -34,15 +34,14 @@ export default function Achievements() {
   const [tip, setTip] = useState(false);
   const columns = fontScale > 1.25 || width < 350 ? 2 : 3;
   if (!value)
-    return failure ? (
+    return (
       <Screen>
         <View style={layout}>
           <ScreenHeader title="Achievements" />
-          <T>Couldn’t calculate medals. Reopen to retry.</T>
+          {failure && <T>Couldn’t calculate medals. Reopen to retry.</T>}
         </View>
+        {!failure && <Loading />}
       </Screen>
-    ) : (
-      <Loading />
     );
   const { medals, earned } = value;
   const medal = medals.find((m) => m.title === selected);
