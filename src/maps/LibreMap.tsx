@@ -167,7 +167,7 @@ export function Geographic({
         pointerEvents={
           segmentPreview || (!runners && !interactive) ? "none" : "auto"
         }
-        style={{ flex: 1 }}
+        style={{ flex: 1, overflow: "hidden" }}
         onLayout={(e) => resize(e.nativeEvent.layout)}
       >
         {view && url && (

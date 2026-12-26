@@ -1,9 +1,17 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { cameraView, lngLat, basemap } from "../src/maps/basemap";
 import { palettes } from "../src/ui/palettes";
 import { frame, pins } from "../src/maps/camera";
 import { track } from "../src/engine/recording";
+
+test("MapLibre clips native markers at the viewport above the credits", () => {
+  const source = readFileSync("src/maps/LibreMap.tsx", "utf8");
+  const viewport = source.split(/<Map\b/)[0];
+  const wrapper = viewport.slice(viewport.lastIndexOf("<View"));
+  assert.match(wrapper, /overflow:\s*["']hidden["']/);
+});
 
 test("follow mode keeps both runners inside the padded viewport", () => {
   const runners = [
