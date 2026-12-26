@@ -1,14 +1,12 @@
-import { orderedWriter } from "../storage/orderedWriter";
 import { keys, type banks } from "../storage/banks";
 import { Run } from "../engine/recording";
 import { decodeRuns } from "./decodeRuns";
-import type { bookmark } from "./replayBookmark";
 import { CourseRecord, decodeCourses, reconcile } from "./history";
 
 export function libraryStorage(
   storage: Pick<
     ReturnType<typeof banks>,
-    "getItem" | "setItem" | "removeItem" | "saveLibrary"
+    "getItem" | "setItem" | "saveLibrary"
   >,
 ) {
   let persistedCourses: string | undefined;
@@ -50,15 +48,5 @@ export function libraryStorage(
       return { runs, ...history };
     },
     saveCourses,
-    async readBookmark(): Promise<unknown> {
-      const raw = await storage.getItem(keys.replay);
-      return raw === null ? undefined : JSON.parse(raw);
-    },
-    saveBookmark: orderedWriter(
-      (value: ReturnType<typeof bookmark> | undefined) =>
-        value
-          ? storage.setItem(keys.replay, JSON.stringify(value))
-          : storage.removeItem(keys.replay),
-    ),
   };
 }

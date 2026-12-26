@@ -36,11 +36,11 @@ Native builds use MapLibre with OpenFreeMap. Expo Go uses [react-native-maps](ht
 
 ## 4. Make repeat visits easy
 
-- First launch shows an empty library and asks the runner to import two real runs. There is no demo. Returning users start on Home, which offers an unfinished replay paused at the saved time. If one run was deleted, nothing is offered.
+- First launch shows an empty library and asks the runner to import two real runs. There is no demo. Returning users start on Home. Replays are not resumed between launches.
 - Group runs by course, show date, distance and finish time, and suggest the fastest compatible run and most recent previous run. Keep manual selection and swapping.
 - Show per-file results for mixed imports, duplicates and corrupt files. Keep valid imports. Make deletion explicit and recover gracefully from storage errors.
 
-**Check** import two files, close the app, reopen, resume, delete one and choose a replacement. Repeat with duplicate and malformed files. Verify on Android directly, not only in a web browser.
+**Check** import two files, close the app, reopen on Home, delete one and choose a replacement. Repeat with duplicate and malformed files. Verify on Android directly, not only in a web browser.
 
 **Verified in Expo Go on the Pixel 9 Pro emulator.** Two real FIT recordings grouped together. Swapping and relaunching preserved the paused position. With isolated storage, deleting a run returned to the library after relaunch. A single batch restored the missing run, detected the duplicate and rejected a malformed GPX. The replacement comparison opened successfully. Storage failures and legacy metadata refresh have automated coverage.
 

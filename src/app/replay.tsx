@@ -1,23 +1,16 @@
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { useEffect } from "react";
 import { Redirect } from "expo-router";
 import { Screen } from "../ui/Screen";
 import { ScrollView, View } from "react-native";
 import { Loading } from "../ui/theme";
 import { Replay } from "../replay/Replay";
-import { SaveWarning, useLibrary, useReplay } from "../library/session";
+import { useLibrary, useReplay } from "../library/session";
 
 export default function Race() {
   const layout = useScreenLayout();
   const { busy, groups } = useLibrary();
-  const { pair, select, initialTime, progress, persist } = useReplay();
+  const { pair, select, initialTime, progress } = useReplay();
 
-  useEffect(
-    () => () => {
-      if (pair) persist(pair);
-    },
-    [pair, persist],
-  );
   if (!pair) return busy ? <Loading /> : <Redirect href="/" />;
   return (
     <Screen>
@@ -30,7 +23,6 @@ export default function Race() {
               groups.find((g) => g.runs.includes(pair[0]))?.name
             }
           />
-          <SaveWarning />
         </View>
         <Replay
           initialTime={initialTime}

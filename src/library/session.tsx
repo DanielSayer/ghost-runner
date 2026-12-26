@@ -19,7 +19,6 @@ import { hasSkippedFiles, type Outcome } from "../imports/results";
 import Storage from "../storage/storage";
 import { libraryStorage } from "./storage";
 import { createLibraryStore, type ImportReader } from "./libraryStore";
-import { Button, T, useTheme } from "../ui/theme";
 
 import { displayCourseName } from "./courseName";
 import { useReplaySession } from "./useReplaySession";
@@ -119,12 +118,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   } = snapshot;
   const [courseId, setCourseId] = useState<string>();
   const [showTarget, setShowTarget] = useState(false);
-  const { replay, retry, start } = useReplaySession(
-    store,
-    snapshot,
-    storage,
-    say,
-  );
+  const { replay, start } = useReplaySession(store, snapshot, say);
   const { scale } = useUnits();
   const groups = useMemo(
     () =>
@@ -178,11 +172,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       groups,
       busy,
       failed,
-      retry,
+      retry: store.load,
       editRun,
       editCourse: store.editCourse,
     }),
-    [runs, groups, busy, failed, retry, editRun, store],
+    [runs, groups, busy, failed, editRun, store],
   );
   const importing = useMemo(
     () => ({ importRuns, importProgress, showProgress }),
@@ -229,14 +223,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       </Navigation.Provider>
     </Library.Provider>
   );
-}
-
-export function SaveWarning() {
-  const { unsaved, persist, pair } = useReplay();
-  const c = useTheme();
-  return unsaved ? (
-    <Button label="Retry saving progress" press={() => persist(pair)}>
-      <T color={c.warning}>Replay progress was not saved. Tap to retry.</T>
-    </Button>
-  ) : null;
 }

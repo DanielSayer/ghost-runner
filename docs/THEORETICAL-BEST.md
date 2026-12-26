@@ -8,7 +8,7 @@ Winners use unrounded elapsed time, including recorded pauses and short session 
 
 Every contributing fix and geographic mapping knot is retimed onto the shared route. Stationary fixes and within-section changes of speed are retained rather than replacing each section with average pace. Flat projections retain both crossing edges, separated by a sub-microsecond for interpolation. Alignment follows accepted progress through turns within its existing global window, avoiding the wrong leg under uneven GPS distance drift. Sensors and watch totals are not invented for the synthetic trace. Smaller analysis stretches may show gains even though the composite is fastest over its original sections.
 
-Only a versioned recipe and replay clock are bookmarked. Restoration rebuilds from saved sources and resumes paused. The recipe covers identities, distances and timing; a changed, deleted or added source invalidates progress instead of silently substituting a different ghost at the old clock. Renames and ordering changes preserve it. Course names retain their existing independent persistence. Derived traces are rejected by activity storage and decoding.
+An open replay is identified by a versioned recipe and its clock, for the session only. When saved runs change, it is rebuilt from the saved sources and stays paused. The recipe covers identities, distances and timing; a changed, deleted or added source invalidates progress instead of silently substituting a different ghost at the old clock. Renames and ordering changes preserve it. Course names retain their existing independent persistence. Derived traces are rejected by activity storage and decoding.
 
 ## Validation
 

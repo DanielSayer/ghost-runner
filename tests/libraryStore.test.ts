@@ -27,9 +27,6 @@ function fixture(saved = [run]) {
       if (value === null) values.delete(key);
       else values.set(key, value);
     },
-    async removeItem(key) {
-      values.delete(key);
-    },
     async saveLibrary(runs, courses) {
       if (rejectStage) throw Error("full");
       values.set(coursesKey, courses);

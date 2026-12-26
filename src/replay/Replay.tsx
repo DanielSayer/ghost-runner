@@ -52,7 +52,7 @@ export function Replay({
   ghost: Run;
   swap: () => void;
   initialTime: number;
-  progress: (time: number, paused: boolean) => void;
+  progress: (time: number) => void;
 }) {
   const you = useMemo(
     () => (ghost.target ? onPlanDistance(attempt, ghost.distance) : attempt),
@@ -84,8 +84,8 @@ export function Replay({
   const [open, expand] = useState(false);
   const [length, setLength] = useState<number>(prefs.split);
   useEffect(() => {
-    progress(time, !playing);
-  }, [progress, time, playing, you, ghost]);
+    progress(time);
+  }, [progress, time, you, ghost]);
   const analysis = useMemo(
     () => granular(you, race.gap, length, race.analysisKnots(), !!ghost.target),
     [you, race, length, ghost.target],

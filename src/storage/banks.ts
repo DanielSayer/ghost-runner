@@ -13,6 +13,7 @@ export const keys = {
   segments: "ghost-segments-v1",
   targets: "ghost-targets-v1",
   preferences: "ghost-preferences-v1",
+  /** Retired launch bookmark. Listed so changing banks still clears it. */
   replay: "ghost-replay-v1",
   theme: "ghost-theme-v1",
 } as const;

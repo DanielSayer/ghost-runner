@@ -52,8 +52,8 @@ Call `finish(elapsed)` only on an explicit finish signal. It returns null unless
 
 - src/library/catalog.ts groups runs that are pairwise compatible under the alignment.ts checks. Groups and runs appear newest first. All runs tied for the shortest displayed finish receive a personal best label. The library caches pair verdicts in memory and skips alignment when coverage rules already exclude a match.
 - Suggestions span all compatible runs: the fastest other run and the latest run strictly earlier than the selected one. Manual choice and swapping remain.
-- A separate AsyncStorage key, ghost-replay-v1, bookmarks the last pair with a fingerprint of each timed trace and the elapsed time. The app opens on Home. The pair is validated against the library and, if it was left partway through, Home offers to resume it paused. Launching straight into the replay was removed because it felt like opening the wrong screen. Replay decisions validate the bookmark separately from library loading and saving. Incoming imports and manually started replays take precedence over launch restoration. A stale bookmark (missing or changed run) is discarded.
-- The ghost-runs-v1 runs key and its format stay unchanged. Failed library reads block writes until a successful retry. Bookmark writes run in order, once per second during playback and on pause or exit to the library. Abrupt termination can lose progress since the last write.
+- The app always opens on Home. It once restored the last replay on launch, which felt like opening the wrong screen, so replay position now lasts only for the session. While a replay is open, replayBookmark.ts identifies its pair by timed trace so a rename or refresh keeps its place and a deletion closes it.
+- The ghost-runs-v1 runs key and its format stay unchanged. Failed library reads block writes until a successful retry.
 - Imports report an outcome per file, including duplicates and corrupt files, and keep valid files from a mixed batch. Deletion is an explicit confirmed action.
 
 ## Course history

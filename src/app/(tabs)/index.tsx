@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { Screen, tabEdges } from "../../ui/Screen";
-import { Play, Plus, X } from "lucide-react-native";
+import { Plus, X } from "lucide-react-native";
 import {
   Action,
   Card,
@@ -24,10 +24,8 @@ import { Latest } from "../../library/Latest";
 import {
   useImport,
   useLibrary,
-  useReplay,
   useResults,
   useSessionNavigation,
-  SaveWarning,
 } from "../../library/session";
 const tabs = ["/runs", "/courses", "/segments"] as const;
 
@@ -38,7 +36,6 @@ export default function Home() {
 
   const { width, fontScale } = useWindowDimensions();
   const { runs, groups, busy, failed, retry } = useLibrary();
-  const { resume } = useReplay();
   const { importProgress } = useImport();
   const { message, outcomes, report } = useResults();
   const { openCourse } = useSessionNavigation();
@@ -94,7 +91,6 @@ export default function Home() {
           <Lockup />
           <SettingsButton />
         </Row>
-        <SaveWarning />
         {failed ? (
           <View style={{ gap: 16 }}>
             <T>
@@ -246,13 +242,6 @@ export default function Home() {
             ) : (
               <View style={{ gap: 20 }}>
                 {importButton}
-                {resume && (
-                  <Action
-                    icon={Play}
-                    label="Resume last replay"
-                    press={resume}
-                  />
-                )}
                 <Latest />
               </View>
             )}
