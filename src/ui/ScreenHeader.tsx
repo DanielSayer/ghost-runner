@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronLeft, Settings } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { useCallback, type ReactNode } from "react";
 import { View, useWindowDimensions, type ViewStyle } from "react-native";
 import { IconButton, Row, T, useTheme } from "./theme";
@@ -32,15 +32,6 @@ export function ReturnToLibrary() {
     }, []),
   );
   return null;
-}
-export function SettingsButton() {
-  return (
-    <IconButton
-      label="Settings"
-      icon={Settings}
-      press={() => router.push("/settings")}
-    />
-  );
 }
 export function ScreenHeader({
   title,

@@ -85,7 +85,7 @@ src/ui/theme.tsx provides typography, buttons, cards, segmented controls, text, 
 
 The ghost mark lives in src/brand/mark.json. The app header, race films and app icons all draw that path. After changing it or the first palette, run npx tsx scripts/brandIcons.ts and make a new native build. Icons do not update over Metro.
 
-Home, Runs, Courses, Segments and the Settings screen opened by the header cog share AppearanceProvider, which loads the selected theme from preferences before mounting navigation, with ghost-theme-v1 as a legacy fallback. A single theme controls the app and videos. Old settings and backups retain the palette their colour mode displayed, avoiding a surprise appearance change. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
+Home, Runs, Courses, Segments, Profile and Settings share AppearanceProvider, which loads the selected theme from preferences before mounting navigation, with ghost-theme-v1 as a legacy fallback. A single theme controls the app and videos. Old settings and backups retain the palette their colour mode displayed, avoiding a surprise appearance change. Define palettes in src/ui/palettes.ts. Pacer is the fallback, and savedPalette maps the names of retired themes to a current one with the same light or dark character. The film preview and MP4 encoder use the same palette through src/share/filmTheme.ts. Restart Metro after changing the offline renderer.
 
 ### Motion
 
@@ -122,7 +122,7 @@ Manual regression check after changing the root layout, Expo Router or react-nat
 
 ## Achievements and the trophy cabinet
 
-The trophy on Home opens Achievements. The import receipt links to medals earned on the selected run. A runner can browse tiers, view the original activity, replay a matched pair and pin up to three earned medals. The optional birthday is set in the birthday medal under Calendar. Secret challenges reveal their conditions once earned.
+Profile is the fifth tab and holds Achievements and Settings so run screens can keep their headers for run actions. The import receipt links to medals earned on the selected run. A runner can browse tiers, view the original activity, replay a matched pair and pin up to three earned medals. The optional birthday is set in the birthday medal under Calendar. Secret challenges reveal their conditions once earned.
 
 - The generator in src/achievements processes current library groups in recording order using the frame scheduler. Importing older runs can move a first unlock. Deleting a run, changing a plan or removing a segment can change the collection. This keeps deduplication, restore and historical imports consistent without a second activity database.
 - Use GPS distance, elapsed time, device-local dates and Monday-based weeks. Calendar medals retain one earning run per year. Exact distance surprises use hundredths of a kilometre. Distance records use opening splits. Ascent uses explicit watch totals to avoid counting GPS noise. Travel compares starts to the earliest saved start without geocoding.

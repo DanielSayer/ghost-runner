@@ -3,7 +3,7 @@ import { FlatList, View } from "react-native";
 import { Screen, tabEdges } from "../../ui/Screen";
 import { router } from "expo-router";
 import { Star, ChevronRight } from "lucide-react-native";
-import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
+import { useScreenLayout } from "../../ui/ScreenHeader";
 import {
   Action,
   Button,
@@ -47,12 +47,7 @@ export default function Courses() {
         keyExtractor={(g) => g.id}
         ListHeaderComponent={
           <View style={{ gap: 6 }}>
-            <Row>
-              <T display size={26}>
-                Courses
-              </T>
-              <SettingsButton />
-            </Row>
+            <T display size={26}>Courses</T>
             {error && (
               <T color={c.warning}>Couldn’t save favourite. Try again.</T>
             )}

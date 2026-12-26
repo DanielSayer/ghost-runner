@@ -1,4 +1,4 @@
-import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
+import { useScreenLayout } from "../../ui/ScreenHeader";
 import { router, useFocusEffect } from "expo-router";
 import { importComparison } from "../../library/catalog";
 import { importSummary } from "../../imports/importFiles";
@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { Screen, tabEdges } from "../../ui/Screen";
-import { Plus, Trophy, X } from "lucide-react-native";
+import { Plus, X } from "lucide-react-native";
 import {
   Action,
   Card,
@@ -27,7 +27,7 @@ import {
   useResults,
   useSessionNavigation,
 } from "../../library/session";
-const tabs = ["/runs", "/courses", "/segments"] as const;
+const tabs = ["/runs", "/courses", "/segments", "/profile"] as const;
 
 export default function Home() {
   const layout = useScreenLayout();
@@ -89,14 +89,6 @@ export default function Home() {
       >
         <Row style={{ minHeight: 44, marginBottom: 14, gap: 8 }}>
           <Lockup />
-          <Row style={{ gap: 8 }}>
-            <IconButton
-              label="Achievements"
-              icon={Trophy}
-              press={() => router.push("/achievements")}
-            />
-            <SettingsButton />
-          </Row>
         </Row>
         {failed ? (
           <View style={{ gap: 16 }}>

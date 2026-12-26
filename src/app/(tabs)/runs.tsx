@@ -9,7 +9,6 @@ import {
   Plus,
   SlidersHorizontal,
 } from "lucide-react-native";
-import { SettingsButton } from "../../ui/ScreenHeader";
 import { Reveal } from "../../ui/motion";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
 import type { Run } from "../../engine/recording";
@@ -84,7 +83,6 @@ export default function Runs() {
                 loading={busy}
                 press={() => router.push("/import")}
               />
-              <SettingsButton />
             </Row>
             {failed ? (
               <>

@@ -29,9 +29,15 @@ async function main() {
     const tap = (name: string) =>
       page.getByRole("button", { name, exact: true }).first().click();
     await page.goto(process.argv[2] ?? "http://localhost:8081/");
+    const tab = (name: string) => page.getByRole("tab", { name }).click();
+    await tab("Profile");
+    await tap("Settings");
+    await page.getByText("Appearance", { exact: true }).waitFor();
+    await tap("Back");
     await tap("Achievements");
     await page.getByText("Import a run to earn your first medal.").waitFor();
     await tap("Back");
+    await tab("Home");
     // The preloaded Courses empty card used to crash Home on web.
     await page
       .getByText("Import a run to see its course.", { exact: false })

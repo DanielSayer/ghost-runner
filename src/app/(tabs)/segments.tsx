@@ -5,7 +5,7 @@ import { Plus } from "lucide-react-native";
 import { router } from "expo-router";
 import { useLibrary, useSessionSegments } from "../../library/session";
 import { Action, Card, Row, T, useTheme } from "../../ui/theme";
-import { SettingsButton, useScreenLayout } from "../../ui/ScreenHeader";
+import { useScreenLayout } from "../../ui/ScreenHeader";
 import { segmentKey, Segment } from "../../segments/model";
 import { SegmentRow } from "../../segments/SegmentRow";
 
@@ -59,7 +59,6 @@ export default function Segments() {
               press={() => segments.create()}
             />
           )}
-          <SettingsButton />
         </Row>
         {failed || error ? (
           <Card style={{ gap: 12 }}>
