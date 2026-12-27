@@ -117,6 +117,12 @@ export function Performance({ data }: { data: Annual }) {
   );
 }
 
+function splitTime(seconds: number) {
+  if (seconds < 3600) return clock(seconds);
+  return (
+    Math.floor(seconds / 3600) + ":" + clock(seconds % 3600).padStart(5, "0")
+  );
+}
 export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
   const c = useTheme(),
     [choice, set] = useState(2);
@@ -160,7 +166,7 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
           {pair.map((i) => {
             const active = i === selected,
               time = trends[i].best,
-              value = time === undefined ? "—" : clock(time);
+              value = time === undefined ? "—" : splitTime(time);
             return (
               <Button
                 key={i}
@@ -177,7 +183,7 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
                   alignItems: "flex-start",
                   gap: 3,
                   paddingHorizontal: 12,
-                  paddingVertical: 10,
+                  paddingVertical: 7,
                   borderLeftWidth: i % 2,
                   borderLeftColor: c.line,
                   borderTopWidth: 2,
@@ -203,11 +209,12 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
         <>
           <Plot
             key={selected}
+            compact
             line
             faster
             values={trend.fastest.slice(first, last + 1)}
             labels={months.slice(first, last + 1)}
-            format={clock}
+            format={splitTime}
             other={trend.progression.slice(first, last + 1)}
             legend="Lifetime PB"
           />
@@ -221,8 +228,7 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
         </>
       ) : (
         <T color={c.sub}>
-          {months[first]} opening split · Trend available with another month of
-          runs.
+          {months[first]} opening split · Add another month to see a trend.
         </T>
       )}
     </Card>

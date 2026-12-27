@@ -14,6 +14,7 @@ export function Plot({
   format,
   line = false,
   faster = false,
+  compact = false,
   scoreboard,
 }: {
   values: Value[];
@@ -23,6 +24,7 @@ export function Plot({
   format: (n: number) => string;
   line?: boolean;
   faster?: boolean;
+  compact?: boolean;
   scoreboard?: { index: number; select: (index: number) => void };
 }) {
   const c = useTheme(),
@@ -39,18 +41,18 @@ export function Plot({
       n - 1,
     );
   const touch = useRef({ x: 0, y: 0 });
-  const all = [...values, ...(other ?? [])].filter(
+  const all = [...values, ...(compact ? [] : (other ?? []))].filter(
     (v): v is number => v !== undefined,
   );
   const low = faster ? Math.max(0, Math.floor(Math.min(...all) * 0.97)) : 0;
   const high = Math.max(low + 1, ...all) * (faster ? 1.03 : 1);
-  const left = scoreboard ? 0 : 60,
+  const left = scoreboard ? 0 : compact ? 6 : 60,
     span = Math.max(1, width - left - 6),
     step = span / (line ? Math.max(1, n - 1) : n);
   const x = (i: number) => left + (line && n > 1 ? i : i + 0.5) * step,
     y = (v: number) =>
       faster
-        ? 15 + ((v - low) / (high - low)) * 100
+        ? (compact ? 6 : 15) + ((v - low) / (high - low)) * (compact ? 66 : 100)
         : 115 - ((v - low) / (high - low)) * 100;
   const select = (pos: number) =>
     set(Math.min(n - 1, Math.max(0, Math.round((pos - x(0)) / step))));
@@ -127,7 +129,7 @@ export function Plot({
           )}
         </Row>
       )}
-      {faster && (
+      {faster && !compact && (
         <T size={12} color={c.sub}>
           Faster ↑
         </T>
@@ -160,8 +162,13 @@ export function Plot({
             select(e.locationX);
         }}
       >
-        <Svg pointerEvents="none" width={width} height={142}>
-          {(scoreboard ? [high] : [low, (high + low) / 2, high]).map((v) => (
+        <Svg pointerEvents="none" width={width} height={compact ? 94 : 142}>
+          {(compact
+            ? []
+            : scoreboard
+              ? [high]
+              : [low, (high + low) / 2, high]
+          ).map((v) => (
             <Line
               key={v}
               x1={left}
@@ -172,6 +179,7 @@ export function Plot({
             />
           ))}
           {!scoreboard &&
+            !compact &&
             [low, high].map((v) => (
               <Text
                 key={v}
@@ -184,7 +192,7 @@ export function Plot({
                 {format(v)}
               </Text>
             ))}
-          {!scoreboard && (
+          {!scoreboard && !compact && (
             <Line
               x1={x(index)}
               x2={x(index)}
@@ -225,13 +233,21 @@ export function Plot({
                     />
                   ),
                 )
-              : series(other, c.ghost, true))}
+              : !compact && series(other, c.ghost, true))}
           {[...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => (
             <Text
               key={i}
-              x={n < 4 ? x(i) : i === 0 ? left : i === n - 1 ? width : x(i)}
+              x={
+                n < 4 && !compact
+                  ? x(i)
+                  : i === 0
+                    ? left
+                    : i === n - 1
+                      ? width
+                      : x(i)
+              }
               textAnchor={
-                n < 4
+                n < 4 && !compact
                   ? "middle"
                   : i === 0
                     ? "start"
@@ -239,7 +255,7 @@ export function Plot({
                       ? "end"
                       : "middle"
               }
-              y={136}
+              y={compact ? 90 : 136}
               fontSize={11}
               fill={c.sub}
             >
