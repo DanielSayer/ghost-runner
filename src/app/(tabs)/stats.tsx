@@ -6,6 +6,7 @@ import { Screen, tabEdges } from "../../ui/Screen";
 import { useScreenLayout } from "../../ui/ScreenHeader";
 import {
   Action,
+  Segmented,
   Button,
   Card,
   Loading,
@@ -16,7 +17,7 @@ import {
 import { useLibrary } from "../../library/session";
 import { annual, history, records, local, dateOf } from "../../stats/calendar";
 import { Performance } from "../../stats/Performance";
-import { Segmented } from "../../ui/theme";
+
 import { Volume } from "../../stats/Volume";
 export default function Stats() {
   const { runs, busy, failed, retry } = useLibrary(),

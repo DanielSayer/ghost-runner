@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Line, Rect, Polyline, Circle, Text } from "react-native-svg";
 import { useTheme, T, Row } from "../ui/theme";
@@ -13,7 +13,7 @@ export function Plot({
   labels,
   format,
   line = false,
-  zoom = false,
+  faster = false,
 }: {
   values: Value[];
   other?: Value[];
@@ -21,23 +21,33 @@ export function Plot({
   labels: string[];
   format: (n: number) => string;
   line?: boolean;
-  zoom?: boolean;
+  faster?: boolean;
 }) {
   const c = useTheme(),
     { width, onLayout } = useWidth(useContentWidth() - 32);
   const [pick, set] = useState<number>();
   const n = values.length,
-    index = Math.min(pick ?? n - 1, n - 1);
+    latest = values.reduce<number>(
+      (last, v, i) => (v === undefined ? last : i),
+      -1,
+    ),
+    index = Math.min(pick ?? (latest < 0 ? n - 1 : latest), n - 1);
+  const touch = useRef({ x: 0, y: 0 });
   const all = [...values, ...(other ?? [])].filter(
     (v): v is number => v !== undefined,
   );
-  const low = zoom ? Math.max(0, Math.floor(Math.min(...all) * 0.97)) : 0;
-  const high = Math.max(low + 1, ...all);
-  const left = 54,
+  const low = faster ? Math.max(0, Math.floor(Math.min(...all) * 0.97)) : 0;
+  const high = Math.max(low + 1, ...all) * (faster ? 1.03 : 1);
+  const left = 60,
     span = Math.max(1, width - left - 6),
     step = span / (line ? Math.max(1, n - 1) : n);
   const x = (i: number) => left + (line && n > 1 ? i : i + 0.5) * step,
-    y = (v: number) => 115 - ((v - low) / (high - low)) * 100;
+    y = (v: number) =>
+      faster
+        ? 15 + ((v - low) / (high - low)) * 100
+        : 115 - ((v - low) / (high - low)) * 100;
+  const select = (pos: number) =>
+    set(Math.min(n - 1, Math.max(0, Math.round((pos - x(0)) / step))));
   const show = (v: Value) => (v === undefined ? "—" : format(v));
   const series = (data: Value[], color: string, dashed = false) => {
     const chunks: string[][] = [[]];
@@ -75,6 +85,26 @@ export function Plot({
   };
   if (!all.length) return <T color={c.sub}>No matching recordings.</T>;
   const title = labels[index] + " · " + show(values[index]);
+  if (faster && values.filter((v) => v !== undefined).length < 2)
+    return (
+      <View style={{ gap: 5 }}>
+        {latest >= 0 && (
+          <T display size={22} color={c.you}>
+            {title}
+          </T>
+        )}
+        {other?.[index] !== undefined && (
+          <T color={c.ghost}>
+            {legend} · {show(other[index])}
+          </T>
+        )}
+        <T color={c.sub}>
+          {latest < 0
+            ? "No qualifying runs this year."
+            : "Trend available with another month of runs."}
+        </T>
+      </View>
+    );
   return (
     <View onLayout={onLayout} style={{ gap: 4 }}>
       <Row
@@ -89,6 +119,11 @@ export function Plot({
           </T>
         )}
       </Row>
+      {faster && (
+        <T size={12} color={c.sub}>
+          Faster ↑
+        </T>
+      )}
       <Pressable
         accessible
         accessibilityRole="adjustable"
@@ -107,14 +142,15 @@ export function Plot({
             ),
           )
         }
-        onPress={(e) =>
-          set(
-            Math.min(
-              n - 1,
-              Math.max(0, Math.round((e.nativeEvent.locationX - x(0)) / step)),
-            ),
-          )
-        }
+        onPress={(e) => select(e.nativeEvent.locationX)}
+        onTouchStart={({ nativeEvent: e }) => {
+          touch.current = { x: e.pageX, y: e.pageY };
+        }}
+        onTouchMove={({ nativeEvent: e }) => {
+          const dx = Math.abs(e.pageX - touch.current.x);
+          if (dx > 5 && dx > Math.abs(e.pageY - touch.current.y) * 2)
+            select(e.locationX);
+        }}
       >
         <Svg pointerEvents="none" width={width} height={142}>
           {[low, (high + low) / 2, high].map((v) => (
@@ -181,7 +217,7 @@ export function Plot({
               fontSize={11}
               fill={c.sub}
             >
-              {labels[i]}
+              {labels[i].replace("Week of ", "")}
             </Text>
           ))}
         </Svg>

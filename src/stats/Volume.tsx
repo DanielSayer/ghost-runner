@@ -82,7 +82,7 @@ function Consistency({ data }: { data: Annual }) {
           Jan · Mon to Sun ↓
         </T>
         <T size={12} color={c.sub}>
-          Brighter = further
+          More colour = further
         </T>
       </Row>
     </Card>
@@ -157,6 +157,11 @@ export function Volume({
             </View>
           ))}
         </Row>
+        {data.current[0]?.d > start + 30 && (
+          <T size={12} color={c.sub}>
+            First saved run this year · {label(data.current[0].d)}
+          </T>
+        )}
         {s.coverage < s.runs && (
           <T size={12} color={c.sub}>
             Climb recorded on {s.coverage} of {s.runs} runs
@@ -164,14 +169,18 @@ export function Volume({
         )}
       </Card>
       <Card style={{ gap: 12 }}>
-        <T display size={19}>
-          Running volume
-        </T>
-        <Options
-          names={["Last 12 weeks", "Monthly"]}
-          value={period}
-          set={setPeriod}
-        />
+        <Row style={{ gap: 8, flexWrap: "wrap" }}>
+          <T display size={19}>
+            Volume
+          </T>
+          <View style={{ flex: 1, minWidth: 180 }}>
+            <Options
+              names={["Weekly", "Monthly"]}
+              value={period}
+              set={setPeriod}
+            />
+          </View>
+        </Row>
         <Options
           names={[u.unit, "Time", "Runs", "Days", "Climb"]}
           value={metric}
@@ -182,12 +191,15 @@ export function Volume({
           values={period ? monthly.map(get) : values.slice(3)}
           other={period ? undefined : rolling}
           legend="4-week avg"
-          labels={period ? months : weekly.slice(3).map((w) => label(w.from))}
+          labels={
+            period
+              ? months
+              : weekly.slice(3).map((w) => "Week of " + label(w.from))
+          }
           format={format}
         />
         <T size={12} color={c.sub}>
-          {period ? "Monthly totals" : "Weeks starting Monday"} through{" "}
-          {label(end)}
+          {period ? "Monthly totals" : "12 weeks"} through {label(end)}
           {metric === 4 ? " · Complete climb data only" : ""}
         </T>
       </Card>

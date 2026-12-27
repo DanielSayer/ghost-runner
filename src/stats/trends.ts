@@ -51,9 +51,9 @@ export function performanceData(
 }
 
 // Equal course weighting prevents a favourite loop dominating the result.
-export function matched(data: Annual, groups: { runs: Run[] }[]) {
+export function matched<G extends { runs: Run[] }>(data: Annual, groups: G[]) {
   const dates = new Map(data.current.map((r) => [r.run, r.d]));
-  const changes: number[] = [];
+  const details: { group: G; percent: number }[] = [];
   let attempts = 0;
   for (const g of groups) {
     const early: number[] = [],
@@ -66,12 +66,16 @@ export function matched(data: Annual, groups: { runs: Run[] }[]) {
       );
     }
     if (early.length < 2 || late.length < 2) continue;
-    changes.push(100 * (1 - median(late) / median(early)));
+    details.push({
+      group: g,
+      percent: 100 * (1 - median(late) / median(early)),
+    });
     attempts += early.length + late.length;
   }
   return {
-    change: changes.length ? median(changes) : undefined,
+    details,
+    change: details.length ? median(details.map((d) => d.percent)) : undefined,
     attempts,
-    courses: changes.length,
+    courses: details.length,
   };
 }

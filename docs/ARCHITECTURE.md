@@ -141,3 +141,11 @@ Profile and Achievements share the PNG preview and export sheet in src/share/Ima
 ## Routes tab
 
 Courses and Segments share one Routes tab to keep navigation compact. Nested routes retain their individual paths so segment discovery still follows screen visibility.
+
+## Stats
+
+Stats has a dedicated tab because aggregate charts span the whole library. Routes keeps the five-tab layout. Volume and Performance share the selected calendar year, defaulting to the latest year with saved recordings. The current year stops today. Weekly volume shows 12 Monday-based weeks ending in the selected period, including the partial final week. Its trailing four-week mean includes that week and weeks without saved runs. Monthly volume and the heatmap stay within the selected year. Year comparisons align calendar dates and clamp 29 February to 28 February where needed. Rolling distance records use the entire library.
+
+The stats helpers consume the merged saved library, exclude derived replays and use local start days, GPS distance, elapsed time and explicit ascent. Missing history can look like inactivity. Climb bars require complete watch totals and the summary reports coverage. Calendar arithmetic uses UTC ordinals of local dates to avoid daylight saving errors. Charts use the existing SVG renderer and theme, accept touch and accessibility adjustments, and show faster times higher up.
+
+Performance uses one pace per run and opening GPS splits to agree with distance medals. PB history carries earlier records forward. Negative splits compare elapsed halves by distance. Matched progress compares median finish times for the two halves of the selected period, requiring two runs per half on each course. The median percentage change gives each course equal weight. Overlapping segments stay separate to avoid counting the same effort repeatedly. Training intent and conditions can differ, so this describes recorded times only.
