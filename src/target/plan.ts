@@ -17,17 +17,34 @@ export type Plan = {
   courseCount?: number;
 };
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+export const fastPace = 120; // seconds per kilometre
+export function fasterThanLimit(seconds: number, metres: number) {
+  return seconds * 1000 < metres * fastPace;
+}
+export function supportedDistance(distance: number) {
+  return (
+    Number.isSafeInteger(distance) && distance >= 50 && distance <= 1000000
+  );
+}
 export function distances(runs: Run[]) {
   const gps = Math.round(median(runs.map((r) => r.distance)));
   const standard = [5000, 10000, 21098, 42195].find(
     (d) => Math.abs(gps - d) <= d * 0.03,
   );
   const km = Math.round(gps / 1000) * 1000;
-  return { gps, suggested: standard ?? (Math.abs(km - gps) < 50 ? km : gps) };
+  return {
+    gps,
+    suggested:
+      standard ??
+      (supportedDistance(gps) && Math.abs(km - gps) < 50 ? km : gps),
+  };
 }
-export function defaultPlan(runs: Run[]): Plan {
-  const distance = distances(runs).suggested;
-  const goal = Math.round(Math.min(...runs.map((r) => r.duration)));
+export function defaultPlan(
+  runs: Run[],
+  distance = distances(runs).suggested,
+  goal = Math.round(Math.min(...runs.map((r) => r.duration))),
+): Plan | undefined {
+  if (!supportedDistance(distance)) return;
   const initial: Plan = { distance, goal, strategy: "even" };
   // An implausibly short recording can leave a section below one second.
   return allocate(initial)
@@ -134,39 +151,36 @@ export function validRecipe(
   const { distance, seconds } = value;
   return (
     typeof distance === "number" &&
-    Number.isSafeInteger(distance) &&
-    distance >= 50 &&
+    supportedDistance(distance) &&
     Array.isArray(seconds) &&
-    distance <= 1000000 &&
     seconds.length === lengths(distance).length &&
     seconds.every((s) => Number.isSafeInteger(s) && s > 0) &&
     Number.isSafeInteger(sum(seconds))
   );
 }
-export function validPlan(p: Plan) {
+export function validPlan(value: unknown): value is Plan {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const p = value as Partial<Plan>;
   if (
-    !p ||
-    !Number.isSafeInteger(p.distance) ||
-    p.distance < 50 ||
-    p.distance > 1000000 ||
+    p.distance === undefined ||
+    !supportedDistance(p.distance) ||
+    p.goal === undefined ||
     !Number.isSafeInteger(p.goal) ||
     p.goal <= 0 ||
     (p.customGoal !== undefined &&
       (!Number.isSafeInteger(p.customGoal) || p.customGoal < 1)) ||
     (p.courseCount !== undefined &&
       (!Number.isSafeInteger(p.courseCount) || p.courseCount < 1)) ||
+    p.strategy === undefined ||
     !["even", "course", "negative", "custom"].includes(p.strategy)
   )
     return false;
   const n = lengths(p.distance).length;
-  const weights = (xs: number[]) =>
+  const weights = (xs: unknown) =>
     Array.isArray(xs) &&
     xs.length === n &&
     xs.every((w) => Number.isFinite(w) && w > 0);
-  if (
-    (p.course !== undefined || p.strategy === "course") &&
-    !weights(p.course!)
-  )
+  if ((p.course !== undefined || p.strategy === "course") && !weights(p.course))
     return false;
   if (
     p.custom !== undefined &&
@@ -179,7 +193,12 @@ export function validPlan(p: Plan) {
       ))
   )
     return false;
-  return !!allocate(p);
+  return !!allocate({
+    ...p,
+    distance: p.distance,
+    goal: p.goal,
+    strategy: p.strategy,
+  });
 }
 
 export function targetGhost(run: Run, target: NonNullable<Run["target"]>): Run {

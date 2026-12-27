@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View, type ViewStyle } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 
 const all: readonly Edge[] = ["top", "right", "bottom", "left"];
@@ -11,12 +11,9 @@ export const tabEdges: readonly Edge[] = ["top", "left", "right"];
  */
 export function Screen({
   edges = all,
-  style,
   children,
 }: {
   edges?: readonly Edge[];
-  /** Avoid outer padding here. The insets take its place. */
-  style?: ViewStyle;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -25,7 +22,6 @@ export function Screen({
     <View
       style={{
         flex: 1,
-        ...style,
         paddingTop: pad("top"),
         paddingRight: pad("right"),
         paddingBottom: pad("bottom"),

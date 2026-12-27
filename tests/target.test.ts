@@ -22,13 +22,13 @@ import {
 } from "../src/target/plan";
 
 const even: Plan = { goal: 1380, distance: 5000, strategy: "even" };
-function effort(m: number) {
+function effort(m: number, finishGain = 0.25) {
   return track(
     "Saturday",
     Array.from({ length: 501 }, (_, i) => ({
       lat: 0,
       lon: (m * i) / 500 / 111195,
-      t: 1700000000 + i * 3 - Math.max(0, i - 400) * 0.25,
+      t: 1700000000 + i * 3 - Math.max(0, i - 400) * finishGain,
     })),
   );
 }
@@ -57,6 +57,16 @@ test("23:00 over five kilometres, deliberate edits and recovery", () => {
     );
   }
 });
+test("target defaults respect the same distance limits as saved recipes", () => {
+  for (const distance of [0.1, 40, 49, 1000001])
+    assert.equal(defaultPlan([{ ...effort(100), distance }]), undefined);
+  const plan = defaultPlan([{ ...effort(100), distance: 50 }]);
+  assert.ok(validPlan(plan));
+  assert.deepEqual(allocate(plan), [plan.goal]);
+  assert.equal(validPlan({ ...even, strategy: "course" }), false);
+  assert.equal(validPlan(null), false);
+  assert.ok(validPlan({ ...even, strategy: "custom" }));
+});
 test("presets and partial distances land on the goal", () => {
   for (const distance of [200, 2499, 3050, 5000, 10100, 21097]) {
     const p = { ...even, distance, goal: Math.round(distance * 0.277) };
@@ -78,8 +88,8 @@ test("presets and partial distances land on the goal", () => {
 });
 test("compare the same fractions of complete efforts, exclude GPS gaps", () => {
   const a = effort(4960),
-    b = effort(5060);
-  assert.equal(defaultPlan([a, b]).distance, 5000);
+    b = effort(5060, 0.5);
+  assert.equal(defaultPlan([a, b])?.distance, 5000);
   b.points = b.points.filter((p, i) => i < 450 || i >= 460);
   const stats = evidence(
     5000,
@@ -116,6 +126,7 @@ test("target replay and analysis use planned distances and real clock, restore w
   assert.equal(Math.round(a.distance), 5040);
   assert.throws(() => decodeRuns(JSON.stringify([ghost])));
   const value = bookmark([a, ghost], 320);
+  assert.equal(value.ghost, "target");
   assert.deepEqual(restore([a], value), { pair: [a, ghost], time: 320 });
   assert.equal(restore([], value), undefined);
   assert.equal(
@@ -159,7 +170,7 @@ test("tiny GPS tails fold into the last split for planning and replay", () => {
   assert.equal(distances([effort(10060)]).suggested, 10000);
   assert.equal(distances([effort(21120)]).suggested, 21098);
   assert.equal(distances([effort(4900)]).gps, 4900);
-  assert.ok(allocate(defaultPlan([{ ...effort(1050), duration: 1 }])));
+  assert.ok(allocate(defaultPlan([{ ...effort(1050), duration: 1 }])!));
 });
 test("progressive checkpoints, changing the goal and releasing fixed splits", () => {
   let p = even;

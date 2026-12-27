@@ -6,7 +6,7 @@ import { duration } from "../engine/analysis";
 import { count } from "../library/runLabel";
 import { Disclosure, Reveal } from "../ui/motion";
 import { Row, T, useTheme } from "../ui/theme";
-import { evidence, Plan } from "./plan";
+import { evidence, fastPace, fasterThanLimit, Plan } from "./plan";
 import { splitName } from "./TimeEditor";
 
 export function Assessment({
@@ -33,13 +33,15 @@ export function Assessment({
   const extra = sections.map((s, i) => (s.best ?? seconds[i]) - seconds[i]);
   const hardest = extra.indexOf(Math.max(...extra));
   const faster = extra.filter((v) => v > 0).length;
-  const extreme = seconds.findIndex((s, i) => s < sections[i].metres * 0.12);
+  const extreme = seconds.findIndex((s, i) =>
+    fasterThanLimit(s, sections[i].metres),
+  );
   const focus = extra[last] > 0 ? last : hardest;
   const where =
     focus === last ? label : splitName(focus, sections[focus].metres);
   const summary =
     extreme >= 0
-      ? `Check ${splitName(extreme, sections[extreme].metres)} · faster than ${clock(u.pace(120))}${u.per}`
+      ? `Check ${splitName(extreme, sections[extreme].metres)} · faster than ${clock(u.pace(fastPace))}${u.per}`
       : faster
         ? `${where} · ${duration(extra[focus])} faster than your best`
         : finish.best === undefined

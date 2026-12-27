@@ -1,16 +1,24 @@
 import { router, useFocusEffect } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import { useCallback, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { View, useWindowDimensions, type ViewStyle } from "react-native";
 import { IconButton, Row, T, useTheme } from "./theme";
+
+const maxWidth = 540;
+const horizontalPadding = (width: number) => (width < 360 ? 12 : 16);
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/");
+}
 
 export function useScreenLayout(): ViewStyle {
   const { width } = useWindowDimensions();
   return {
     width: "100%",
-    maxWidth: 540,
+    maxWidth,
     alignSelf: "center",
-    paddingHorizontal: width < 360 ? 12 : 16,
+    paddingHorizontal: horizontalPadding(width),
     paddingTop: 12,
     paddingBottom: 32,
   };
@@ -19,18 +27,13 @@ export function useScreenLayout(): ViewStyle {
 /** The width inside useScreenLayout's padding. */
 export function useContentWidth() {
   const { width } = useWindowDimensions();
-  return Math.min(width, 540) - (width < 360 ? 24 : 32);
+  return Math.min(width, maxWidth) - 2 * horizontalPadding(width);
 }
 
 // A deletion can invalidate both a summary and its underlying course.
 // Pop each only when focused, preserving the originating tab and filters.
 export function ReturnToLibrary() {
-  useFocusEffect(
-    useCallback(() => {
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
-    }, []),
-  );
+  useFocusEffect(goBack);
   return null;
 }
 export function ScreenHeader({
@@ -52,10 +55,7 @@ export function ScreenHeader({
       <IconButton
         label={backLabel}
         icon={ChevronLeft}
-        press={
-          onBack ??
-          (() => (router.canGoBack() ? router.back() : router.replace("/")))
-        }
+        press={onBack ?? goBack}
       />
       <View style={{ flex: 1, gap: 1 }}>
         <T display size={20}>

@@ -22,6 +22,7 @@ import {
   pattern,
   Plan,
   Strategy,
+  supportedDistance,
   targetGhost,
 } from "./plan";
 import { Assessment } from "./Assessment";
@@ -33,14 +34,21 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
   const u = useUnits();
   const c = useTheme();
   const saved = targets.plans[id];
-  const plan = useMemo(() => saved ?? defaultPlan(runs), [saved, runs]);
-  const { distance, goal, strategy } = plan;
+  const stats = useMemo(() => statistics(runs), [runs]);
+  const { gps, suggested } = useMemo(() => distances(runs), [runs]);
+  const plan = useMemo(
+    () => saved ?? defaultPlan(runs, suggested, stats.best),
+    [saved, runs, suggested, stats.best],
+  );
+  const distance = plan?.distance ?? suggested;
   const measure = useCallback(
     (reference: Run, r: Run) => plannedSections(reference, r, distance),
     [distance],
   );
-  const { value: rows, failure } = useCourseMeasurements(runs, measure);
-  const stats = useMemo(() => statistics(runs), [runs]);
+  const { value: rows, failure } = useCourseMeasurements(
+    plan ? runs : undefined,
+    measure,
+  );
   const history = useMemo(
     () => (rows ? evidence(distance, rows) : undefined),
     [rows, distance],
@@ -51,14 +59,17 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
   const [notice, say] = useState("");
   const [distanceOpen, toggleDistance] = useState(false);
   const undo = targets.past[id]?.length > 0;
-  const { gps, suggested } = distances(runs);
-  const choices = [...new Set([gps, suggested, distance])];
   const attempt = selected && runs.includes(selected) ? selected : stats.latest;
   if (targets.status === "loading") return <T>Loading target…</T>;
   if (targets.status === "unavailable")
     return (
       <Action label="Couldn’t read plans. Tap to retry" press={targets.retry} />
     );
+  if (!plan) return <T>Targets require a distance from 50 m to 1,000 km.</T>;
+  const { goal, strategy } = plan;
+  const choices = [...new Set([gps, suggested, distance])].filter(
+    supportedDistance,
+  );
   const parts = lengths(distance);
   const seconds = allocate(plan)!;
   const fixed = pattern(plan).fixed;
@@ -224,10 +235,7 @@ export function TargetPlanner({ id, runs }: { id: string; runs: Run[] }) {
           </T>
         </Row>
         {targets.status === "failed" && (
-          <Action
-            label="Retry saving plan"
-            press={() => targets.save(id, plan)}
-          />
+          <Action label="Retry saving plan" press={targets.retry} />
         )}
       </Card>
       <View style={{ gap: 8 }}>

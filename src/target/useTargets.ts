@@ -21,16 +21,19 @@ export function useTargets() {
     Storage.getItem(keys.targets)
       .then((raw) => {
         if (!active) return;
-        const values = JSON.parse(raw ?? "{}");
+        const values: unknown = JSON.parse(raw ?? "{}");
         if (!values || typeof values !== "object" || Array.isArray(values))
           throw Error("Invalid targets");
-        const entries = Object.entries<Plan>(values);
-        flag(entries.filter(([, p]) => !validPlan(p)).map(([id]) => id));
-        setPlans(
-          (latest.current = Object.fromEntries(
-            entries.filter(([, p]) => validPlan(p)),
-          )),
-        );
+        const valid: Plans = Object.create(null);
+        const invalidIds: string[] = [];
+        const entries: [string, unknown][] = Object.entries(values);
+        for (const [id, value] of entries) {
+          if (validPlan(value)) valid[id] = value;
+          else invalidIds.push(id);
+        }
+        flag(invalidIds);
+        latest.current = valid;
+        setPlans(valid);
         setStatus("saved");
       })
       .catch(() => {
@@ -51,6 +54,9 @@ export function useTargets() {
     const next = { ...latest.current, [id]: plan };
     latest.current = next;
     setPlans(next);
+    persist(next);
+  }
+  function persist(next: Plans) {
     setStatus("saving");
     write(next).then(
       () => {
@@ -75,6 +81,8 @@ export function useTargets() {
     undo,
     invalid,
     retry: () => {
+      if (status === "failed") return persist(latest.current);
+      if (status !== "unavailable") return;
       setStatus("loading");
       reload((i) => i + 1);
     },

@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import Constants from "expo-constants";
-import { isRunningInExpoGo } from "expo";
+import { installed } from "../installed";
 import { useState, useEffect } from "react";
 import {
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -37,6 +36,7 @@ import { palettes, type Palette } from "../ui/palettes";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 
 function Preview({ palette: p }: { palette: Palette }) {
+  const route = "M0 49 Q30 49 50 32 T92 29 T160 15";
   return (
     <Svg
       width="100%"
@@ -55,28 +55,20 @@ function Preview({ palette: p }: { palette: Palette }) {
           fill="none"
         />
       ))}
-      <Path
-        d="M0 49 Q30 49 50 32 T92 29 T160 15"
-        stroke={p.bg}
-        strokeWidth={7}
-        fill="none"
-      />
-      <Path
-        d="M0 49 Q30 49 50 32 T92 29 T160 15"
-        stroke={p.sub}
-        strokeWidth={2}
-        fill="none"
-      />
-      {[
-        [50, 32, p.ghost],
-        [117, 25, p.you],
-      ].map(([x, y, fill]) => (
+      <Path d={route} stroke={p.bg} strokeWidth={7} fill="none" />
+      <Path d={route} stroke={p.sub} strokeWidth={2} fill="none" />
+      {(
+        [
+          [50, 32, p.ghost],
+          [117, 25, p.you],
+        ] as const
+      ).map(([x, y, fill]) => (
         <Circle
           key={fill}
           cx={x}
           cy={y}
           r={8}
-          fill={String(fill)}
+          fill={fill}
           stroke={p.bg}
           strokeWidth={3}
         />
@@ -86,7 +78,7 @@ function Preview({ palette: p }: { palette: Palette }) {
 }
 function Themes() {
   const c = useTheme();
-  const { select } = useAppearance();
+  const { update } = useAppearance();
   const { width, fontScale } = useWindowDimensions();
   return (
     <View
@@ -106,7 +98,7 @@ function Themes() {
             accessibilityRole="radio"
             accessibilityLabel={p.name}
             accessibilityState={{ checked: selected }}
-            onPress={() => select(p)}
+            onPress={() => update({ theme: p.name })}
             style={({ pressed }) => ({
               width: width / fontScale < 285 ? "100%" : "48.5%",
               borderRadius: c.radius,
@@ -158,24 +150,22 @@ const pages = [
 ] as const;
 function Choice({ field, title }: { field: keyof Preferences; title: string }) {
   const { prefs, update } = useAppearance();
-  const options = (choices[field] as readonly (string | number)[]).map(
-    (value) => ({
-      value,
-      label: field === "split" ? splitLabel(Number(value), true) : undefined,
-      text:
-        field === "speed"
-          ? value + "×"
-          : field === "split"
-            ? splitLabel(Number(value))
-            : field === "pace"
-              ? "/" + value
-              : value === "overview"
-                ? "Overview"
-                : value === "follow"
-                  ? "Follow"
-                  : String(value),
-    }),
-  );
+  const options = choices[field].map((value) => ({
+    value,
+    label: field === "split" ? splitLabel(Number(value), true) : undefined,
+    text:
+      field === "speed"
+        ? value + "×"
+        : field === "split"
+          ? splitLabel(Number(value))
+          : field === "pace"
+            ? "/" + value
+            : value === "overview"
+              ? "Overview"
+              : value === "follow"
+                ? "Follow"
+                : String(value),
+  }));
   if (typeof options[0].value === "number")
     options.sort((a, b) => Number(a.value) - Number(b.value));
   return (
@@ -192,18 +182,35 @@ function Choice({ field, title }: { field: keyof Preferences; title: string }) {
     </View>
   );
 }
-function Connections() {
+function CorosConnection() {
   const [provider] = useState(corosProvider);
-  const [last, set] = useState<string | null>();
+  const [last, setLast] = useState("Checking…");
   useEffect(() => {
-    void provider.lastImport().then(set, () => set(null));
+    void provider.lastImport().then(
+      (value) =>
+        setLast(
+          value === null
+            ? "No record"
+            : new Date(Number(value)).toLocaleString("en-AU"),
+        ),
+      () => setLast("Unavailable"),
+    );
   }, [provider]);
+  return (
+    <>
+      <T>Last successful import on this device · {last}</T>
+      <ProviderImport provider={provider} />
+    </>
+  );
+}
+
+function Connections() {
   return (
     <>
       <T display size={22}>
         COROS
       </T>
-      {Platform.OS === "web" || isRunningInExpoGo() ? (
+      {!installed ? (
         <>
           <T>
             Direct connection needs an installed build. You can import FIT files
@@ -212,15 +219,7 @@ function Connections() {
           <Action label="Import files" press={() => router.push("/import")} />
         </>
       ) : (
-        <>
-          <T>
-            Last successful import on this device ·{" "}
-            {last
-              ? new Date(Number(last)).toLocaleString("en-AU")
-              : "No record"}
-          </T>
-          <ProviderImport provider={provider} />
-        </>
+        <CorosConnection />
       )}
     </>
   );
@@ -323,7 +322,7 @@ export default function Settings() {
               Street maps share the viewed area with the map provider.
             </T>
             {p.online === "On" &&
-              (Platform.OS === "web" || isRunningInExpoGo() ? (
+              (!installed ? (
                 <>
                   <Segmented
                     role="radio"

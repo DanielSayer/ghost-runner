@@ -14,7 +14,7 @@ import Animated, {
 
 /** Starts promptly and settles softly. Matches page_settle.xml. */
 export const settle = Easing.bezier(0.2, 0.7, 0.2, 1);
-export const quick = 120;
+const quick = 120;
 export const standard = 200;
 
 /** Shrinks slightly under the finger. Reduced motion keeps only the dimming. */
@@ -84,7 +84,7 @@ export function Swap({
   const [shown, show] = useState({ id, changed: false });
   if (shown.id !== id) show({ id, changed: true });
   return (
-    <Settle key={id} animate={shown.changed || shown.id !== id} style={style}>
+    <Settle key={id} animate={shown.changed} style={style}>
       {children}
     </Settle>
   );

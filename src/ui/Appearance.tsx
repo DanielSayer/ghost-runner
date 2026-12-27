@@ -15,7 +15,7 @@ import {
   units,
   type Preferences,
 } from "../settings/preferences";
-import { savedPalette, type Palette } from "./palettes";
+import { savedPalette } from "./palettes";
 import { Action, T, Loading, Theme } from "./theme";
 const save = async (p: Preferences) =>
   Storage.setItem(keys.preferences, JSON.stringify(p));
@@ -72,7 +72,6 @@ function useSettings() {
     update,
     error,
     refresh,
-    select: (p: Palette) => update({ theme: p.name }),
   };
 }
 const Preference = createContext<ReturnType<typeof useSettings> | null>(null);

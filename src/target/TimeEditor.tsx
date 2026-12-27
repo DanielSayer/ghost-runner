@@ -13,7 +13,15 @@ import {
   T,
   useTheme,
 } from "../ui/theme";
-import { allocate, lengths, pattern, pin, Plan } from "./plan";
+import {
+  allocate,
+  fastPace,
+  fasterThanLimit,
+  lengths,
+  pattern,
+  pin,
+  Plan,
+} from "./plan";
 
 export function splitName(i: number, metres: number) {
   return metres === 1000 ? "Km " + (i + 1) : "Last " + metres + " m";
@@ -45,28 +53,29 @@ export function TimeEditor({
   const seconds = Number(digits.slice(-2));
   const value = Number(digits.slice(0, -2)) * 60 + seconds;
   const next = goal ? { ...plan, goal: value } : pin(plan, index, value);
-  const after = seconds < 60 && value > 0 ? allocate(next) : undefined;
+  const valid = seconds < 60 && value > 0;
+  const after = valid ? allocate(next) : undefined;
   const fixed = pattern(next).fixed;
   const free = fixed.flatMap((s, i) => (s === null ? [i] : []));
   const combined = fixed.reduce<number>((a, v) => a + (v ?? 0), 0);
-  const useSum =
-    !goal &&
-    seconds < 60 &&
-    value > 0 &&
-    !free.length &&
-    combined !== plan.goal;
+  const useSum = !goal && valid && !free.length && combined !== plan.goal;
   const pinned = !goal && pattern(plan).fixed[index] !== null;
   const reset = goal
-    ? { ...plan, goal: value, strategy: "even" as const, custom: undefined }
+    ? {
+        ...plan,
+        goal: value,
+        strategy: "even" as const,
+        custom: undefined,
+        customGoal: undefined,
+      }
     : pin(plan, index, null);
   const last = before.length - 1;
   const released =
-    goal && !free.length && value > 0 && seconds < 60 && !after
-      ? pin(next, last, null)
-      : undefined;
+    goal && !free.length && valid && !after ? pin(next, last, null) : undefined;
   const releaseTime = released && allocate(released)?.[last];
   const changed = free.filter((i) => after && after[i] !== before[i]);
-  const extreme = after?.findIndex((s, i) => s < metres[i] * 0.12) ?? -1;
+  const extreme =
+    after?.findIndex((s, i) => fasterThanLimit(s, metres[i])) ?? -1;
   const invalid =
     seconds >= 60
       ? "Seconds must be under 60."
@@ -175,7 +184,7 @@ export function TimeEditor({
                   {extreme >= 0 && (
                     <T color={c.warning}>
                       {splitName(extreme, metres[extreme])} would be faster than
-                      {clock(u.pace(120))}
+                      {clock(u.pace(fastPace))}
                       {u.per}. Check the time.
                     </T>
                   )}
@@ -265,7 +274,7 @@ export function TimeEditor({
                 press={() => apply(released)}
               />
             )}
-            {goal && !after && value > 0 && seconds < 60 && allocate(reset) && (
+            {goal && !after && valid && allocate(reset) && (
               <Action
                 label="Unlock all and use even pace"
                 kind="plain"

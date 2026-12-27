@@ -275,7 +275,7 @@ export function Segmented<V extends string | number>({
           ]}
         />
       )}
-      {options.map((o, i) => {
+      {options.map((o) => {
         const selected = o.value === value;
         return (
           <Pressable
@@ -288,11 +288,7 @@ export function Segmented<V extends string | number>({
             }
             onPress={() => {
               if (!selected) tick();
-              // Start moving before the new content takes over the JS thread.
-              position.set(
-                withTiming(i, { duration: standard, easing: settle }),
-              );
-              requestAnimationFrame(() => change(o.value));
+              change(o.value);
             }}
             style={{
               flex: 1,
