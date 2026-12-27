@@ -6,6 +6,8 @@ import {
   validBoundaries,
 } from "../engine/recording";
 
+import { validLog } from "../engine/runLog";
+
 const validHr = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n > 0;
 
@@ -51,6 +53,7 @@ function validRun(run: Run) {
     !run.composite &&
     !run.effort &&
     !run.target &&
+    (run.log === undefined || validLog(run.log)) &&
     typeof run.name === "string" &&
     Number.isFinite(run.start) &&
     Number.isFinite(run.duration) &&

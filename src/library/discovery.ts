@@ -1,5 +1,6 @@
 import { type Result, duration as effortTime } from "../segments/model";
 import type { Run } from "../engine/recording";
+import type { RunType } from "../engine/runLog";
 import { chronological } from "./history";
 import { date } from "./runLabel";
 
@@ -26,13 +27,14 @@ type Filters = {
   query: string;
   distance: number;
   type?: string;
+  runType?: RunType;
 };
 export function historyRows(groups: { name: string; runs: Run[] }[]) {
   return groups
     .flatMap((g) =>
       g.runs.map((run) => ({
         run,
-        search: [run.name, g.name, date(run), sport(run)]
+        search: [run.name, g.name, date(run), sport(run), run.log?.type, run.log?.notes]
           .join(" ")
           .toLowerCase(),
         day: localDay(run),
@@ -42,7 +44,7 @@ export function historyRows(groups: { name: string; runs: Run[] }[]) {
 }
 export function filterRows(
   rows: ReturnType<typeof historyRows>,
-  { query, distance, type }: Filters,
+  { query, distance, type, runType }: Filters,
 ) {
   const q = query.toLowerCase().trim();
   return rows.filter((row) => {
@@ -50,6 +52,7 @@ export function filterRows(
     return (
       (!q || row.search.includes(q)) &&
       (!type || sport(row.run) === type) &&
+      (!runType || row.run.log?.type === runType) &&
       (!distance || distance === (km < 5 ? 1 : km < 10 ? 2 : 3))
     );
   });

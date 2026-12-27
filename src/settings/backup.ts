@@ -37,7 +37,7 @@ export function parseBackup(raw: string) {
   for (const r of runs) {
     exact(
       r,
-      "name start distance duration gpsStart gpsEnd session watchTime warning points",
+      "name start distance duration gpsStart gpsEnd session watchTime warning points log",
     );
     check(
       r.distance >= 50 &&

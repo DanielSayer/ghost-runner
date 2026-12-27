@@ -4,6 +4,7 @@ import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
 import type { Run } from "../engine/recording";
 import { compare } from "../engine/alignment";
+import { sameLog, validLog, type RunLog } from "../engine/runLog";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
@@ -87,11 +88,21 @@ export function importComparison<T extends { runs: Run[] }>(
   );
 }
 export type RunEdit =
-  { action: "rename"; run: Run; name: string } | { action: "delete"; run: Run };
+  | { action: "log"; run: Run; log: RunLog }
+  | { action: "rename"; run: Run; name: string }
+  | { action: "delete"; run: Run };
 
 export function editRun(saved: Run[], edit: RunEdit) {
   if (!saved.includes(edit.run)) return saved;
   if (edit.action === "delete") return saved.filter((r) => r !== edit.run);
+  if (edit.action === "log") {
+    const { log, run } = edit;
+    if (!validLog(log) || sameLog(log, run.log)) return saved;
+    const updated = { ...run };
+    if (sameLog(log)) delete updated.log;
+    else updated.log = { ...log, notes: log.notes?.trim() || undefined };
+    return saved.map((r) => r === run ? updated : r);
+  }
   const name = edit.name.trim();
   if (!name || name.length > 60 || name === edit.run.name) return saved;
   return saved.map((r) => (r === edit.run ? { ...r, name } : r));

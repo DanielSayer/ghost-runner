@@ -20,6 +20,28 @@ function run(day: number, distance: number, sport?: string): Run {
     session: { sport },
   };
 }
+test("run type is independent of sport and combines with note search and calendar", () => {
+  const easy: Run = {
+    ...run(2, 5000, "running"),
+    log: { type: "Easy", notes: "River path" },
+  };
+  const rows = historyRows([
+    { name: "Park", runs: [easy, run(1, 5000, "running")] },
+  ]);
+  const match = filterRows(rows, {
+    query: "RIVER",
+    distance: 2,
+    type: "running",
+    runType: "Easy",
+  });
+  assert.equal(rowsForDay(match, localDay(easy))[0].run, easy);
+  assert.equal(filterRows(rows, { query: "easy", distance: 0 }).length, 1);
+  assert.equal(
+    filterRows(rows, { query: "river", distance: 0, runType: "Race" }).length,
+    0,
+  );
+});
+
 test("history interleaves courses and combines name, local date, sport and distance filters", () => {
   const a = run(1, 4999),
     b = run(2, 5000, "running"),

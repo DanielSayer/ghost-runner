@@ -285,7 +285,7 @@ export function DataSettings() {
           COROS login and replay progress.
         </T>
         <T color={c.warning}>
-          Unencrypted JSON includes full GPS locations, dates and health data,
+          Unencrypted JSON includes notes, effort, full GPS locations, dates and health data,
           even with endpoints hidden. Save privately.
         </T>
         <Action

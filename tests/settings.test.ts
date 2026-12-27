@@ -47,18 +47,42 @@ const emptyBank = Object.fromEntries(
   Object.values(keys).map((key) => [key, null]),
 ) as BankValues;
 const backup = parseBackup(JSON.stringify(sample));
+test("run logs round-trip in backups but stay out of shares and cannot overwrite local edits", () => {
+  const log = {
+    type: "Race",
+    exertion: 10,
+    notes: "Private reflection",
+  } as const;
+  const logged = { ...run, log };
+  const restore = (value: unknown) =>
+    parseBackup(JSON.stringify({ ...sample, runs: [{ ...run, log: value }] }));
+  const saved = restore(log);
+  assert.deepEqual(fromStorage(values(saved)).runs[0].log, log);
+  assert.deepEqual(combine(saved, restore({ exertion: 1 })).runs[0].log, log);
+  for (const share of ["Summary", "Route"] as const)
+    assert.deepEqual(
+      exportRun(logged, { ...defaults, share }),
+      exportRun(run, { ...defaults, share }),
+    );
+  for (const bad of [
+    null,
+    [],
+    { type: "Invalid" },
+    { exertion: 0 },
+    { exertion: 1.5 },
+    { notes: 42 },
+    { notes: "a".repeat(2001) },
+    { extra: "data" },
+  ])
+    assert.throws(() => restore(bad));
+});
 test("portable library preserves records, plans and settings and refuses ambiguous merges", () => {
   assert.deepEqual(fromStorage(values(backup)), backup);
   assert.deepEqual(combine(backup, backup), backup);
-  assert.deepEqual(
-    combine(fromStorage(emptyBank), backup).settings,
-    defaults,
-  );
+  assert.deepEqual(combine(fromStorage(emptyBank), backup).settings, defaults);
   assert.equal(
-    combine(
-      backup,
-      { ...backup, courses: [{ ...courses[0], name: "New" }] },
-    ).courses[0].name,
+    combine(backup, { ...backup, courses: [{ ...courses[0], name: "New" }] })
+      .courses[0].name,
     "Home",
   );
   for (const change of [

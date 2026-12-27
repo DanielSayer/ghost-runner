@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { track } from "../src/engine/recording";
+import { identity, track } from "../src/engine/recording";
 import { createLibraryStore } from "../src/library/libraryStore";
 import { libraryStorage } from "../src/library/storage";
 
@@ -11,6 +11,50 @@ const run = track("Original", [
 const runsKey = "ghost-runs-v1";
 const coursesKey = "ghost-courses-v1";
 const file = { name: "run.gpx", run };
+
+test("a run log survives reload and watch refresh and can be cleared without changing the recording", async () => {
+  const { store } = fixture();
+  const latest = () => store.snapshot().library.runs[0];
+  await store.load();
+  const original = latest();
+  const log = { type: "Tempo", exertion: 7, notes: "Strong\nfinish" } as const;
+  assert.equal(
+    await store.editRun({
+      action: "log",
+      run: original,
+      log: { ...log, notes: "  Strong\nfinish  " },
+    }),
+    true,
+  );
+  assert.equal(latest().points, original.points);
+  assert.equal(
+    await store.editRun({ action: "log", run: original, log: {} }),
+    false,
+  );
+  await store.load();
+  assert.deepEqual(latest().log, log);
+  const result = await store.importRuns(async () => [
+    { ...file, run: { ...run, session: { avgHr: 143 } } },
+  ]);
+  assert.equal(result.status, "saved");
+  assert.equal(latest().session?.avgHr, 143);
+  assert.equal(identity(latest()), identity(original));
+  assert.deepEqual(latest().log, log);
+  assert.equal(
+    await store.editRun({
+      action: "log",
+      run: latest(),
+      log: { exertion: 11 },
+    }),
+    false,
+  );
+  assert.equal(
+    await store.editRun({ action: "log", run: latest(), log: { notes: "  " } }),
+    true,
+  );
+  await store.load();
+  assert.equal(latest().log, undefined);
+});
 
 function fixture(saved = [run]) {
   const values = new Map([[runsKey, JSON.stringify(saved)]]);

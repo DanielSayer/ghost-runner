@@ -1,5 +1,6 @@
 import { metres } from "./geometry";
 import { clock } from "./clock";
+import type { RunLog } from "./runLog";
 
 // hr: heart rate in bpm, present only when the recording measured it.
 export const sensorKeys = ["hr", "spm", "power", "altitude"] as const;
@@ -78,6 +79,7 @@ function cleanSession(session?: Session): Session | undefined {
   };
 }
 export type Run = {
+  log?: RunLog;
   // Derived replay only. Never stored as an activity.
   effort?: {
     title?: string;

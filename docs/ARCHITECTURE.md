@@ -20,6 +20,10 @@
 - `library/decodeRuns.ts` reads legacy recordings. Portable backups validate additional recording and library constraints. `settings/backupWorkflow.ts` prepares restore previews and binds confirmation to the bank revision read during preview.
 - Staging needs temporary room for another copy of the recordings. The largest remaining scaling cost is loading and rewriting one JSON array of all GPS samples. Measure peak memory, cold launch and import latency on a phone before moving to per-recording storage. Keep the atomic update and portable backup format independent of the storage engine.
 
+### Run logs
+
+The optional log on a saved run holds the runner's chosen type, perceived effort (1–10) and notes (up to 2,000 characters). Each field is optional. Clearing all three removes the log. Keep intent separate from the watch sport and measured effort so logging a recovery day never changes matching, rankings or replay. An import refresh retains the local log. Backups include it and keep local edits when merging duplicates. Shared summaries, routes and films exclude it.
+
 ## Route processing
 
 - `segments/routeIndex.ts` owns coarse samples and spatial lookups. Coverage rejects disjoint bounds in the receiving grid with the same one-cell allowance as a point lookup. Discovery still considers pairs of courses, and the full matcher verifies candidates. Dense local histories can still be expensive.
