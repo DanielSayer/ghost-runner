@@ -7,7 +7,7 @@ import { activities, createMcp, recording } from "../src/imports/coros/corosMcp"
 import { providerProgress, selectedSources } from "../src/imports/activityProvider";
 import { readSources } from "../src/imports/importFiles";
 
-test("connection progress stays inside the button and clears after sign-in", () => {
+test("provider progress distinguishes connecting from browse and import messages", () => {
   assert.deepEqual(providerProgress("connect", "Old import"), {
     connecting: true,
     message: "",
@@ -99,6 +99,9 @@ test("COROS text preserves large identifiers and distinguishes empty from change
 });
 
 test("initialise once, list without exporting, then request only the selected activity", async () => {
+  const list =
+    sample.replace("(1 records)", "(2 records)") +
+    "\n\n2. Trail Run - 2026-01-03\n   LabelId: 987654321011121315 | SportType: 102";
   const calls: string[] = [];
   const api = createMcp(
     "https://test.invalid/mcp",
@@ -116,6 +119,7 @@ test("initialise once, list without exporting, then request only the selected ac
       assert.equal(headers.get("mcp-session-id"), "one");
       if (method === "notifications/initialized")
         return new Response(null, { status: 202 });
+      assert.equal(method, "tools/call");
       if (params.name === "querySportRecords") {
         assert.deepEqual(params.arguments.sportTypeCodes, [100, 102, 103]);
         return new Response(
@@ -123,15 +127,16 @@ test("initialise once, list without exporting, then request only the selected ac
             JSON.stringify({
               id,
               result: {
-                content: [{ type: "text", text: JSON.stringify(sample) }],
+                content: [{ type: "text", text: JSON.stringify(list) }],
               },
             }) +
             "\r\n\r\n",
         );
       }
+      assert.equal(params.name, "downloadActivityFitFiles");
       assert.deepEqual(params.arguments, {
-        labelId: "987654321011121314",
-        sportType: 100,
+        labelId: "987654321011121315",
+        sportType: 102,
         limit: 1,
       });
       return Response.json({
@@ -146,16 +151,33 @@ test("initialise once, list without exporting, then request only the selected ac
     "notifications/initialized",
     "querySportRecords",
   ]);
-  assert.deepEqual(await api.recording(runs[0]), new Uint8Array([1, 2, 3]));
+  assert.equal(runs[1].id, "102:987654321011121315");
+  assert.deepEqual(await api.recording(runs[1]), new Uint8Array([1, 2, 3]));
   assert.equal(calls.length, 4);
 });
 
 test("expired access and download limits stay actionable through the file pipeline", async () => {
   for (const status of [401, 429]) {
+    let handshakes = 0;
     const api = createMcp(
       "https://test.invalid/mcp",
       async () => "token",
-      async () => new Response(null, { status }),
+      async (_, opts) => {
+        const { method, id, params } = JSON.parse(String(opts?.body));
+        if (method === "initialize") {
+          assert.equal(new Headers(opts?.headers).has("mcp-session-id"), false);
+          handshakes++;
+          return Response.json(
+            { id, result: { protocolVersion: "2025-06-18" } },
+            { headers: { "Mcp-Session-Id": "one" } },
+          );
+        }
+        if (method === "notifications/initialized")
+          return new Response(null, { status: 202 });
+        assert.equal(method, "tools/call");
+        assert.equal(params.name, "downloadActivityFitFiles");
+        return new Response(null, { status });
+      },
     );
     const provider = {
       ...api,
@@ -171,5 +193,7 @@ test("expired access and download limits stay actionable through the file pipeli
       "error" in result ? result.error : "",
       status === 401 ? /Reconnect/ : /limit reached/,
     );
+    await assert.rejects(api.recording(activities(sample)[0]));
+    assert.equal(handshakes, 2);
   }
 });

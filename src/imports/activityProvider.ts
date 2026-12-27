@@ -29,7 +29,11 @@ export interface ActivityProvider {
   connected(): Promise<boolean>;
   connect(): Promise<boolean>;
   disconnect(): Promise<void>;
-  list(startDate: string, endDate: string): Promise<Activity[]>;
+  list(
+    startDate: string,
+    endDate: string,
+    warn?: (message: string) => void,
+  ): Promise<Activity[]>;
   recording(activity: Activity): Promise<Uint8Array>;
 }
 

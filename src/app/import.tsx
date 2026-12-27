@@ -1,4 +1,4 @@
-import { isRunningInExpoGo } from "expo";
+import { installed } from "../installed";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -8,17 +8,18 @@ import { Screen } from "../ui/Screen";
 import { Disclosure, Reveal } from "../ui/motion";
 import { Action, Card, T, useTheme } from "../ui/theme";
 import { useImport, useLibrary } from "../library/session";
+import { shouldDismissImport } from "../imports/results";
 import { ProviderImport } from "../imports/ProviderImport";
 import { corosProvider } from "../imports/coros/corosAuth";
 
 export default function ImportRuns() {
   const layout = useScreenLayout();
   const c = useTheme();
-  const { busy, failed } = useLibrary();
+  const { busy, failed, retry } = useLibrary();
   const { importRuns, importProgress } = useImport();
   const [help, setHelp] = useState<"watch" | "history">();
+  const [guideError, setGuideError] = useState<string>();
   const [provider] = useState(corosProvider);
-  const installed = Platform.OS !== "web" && !isRunningInExpoGo();
   const save =
     Platform.OS === "ios"
       ? "Save to Files"
@@ -54,6 +55,12 @@ export default function ImportRuns() {
     <Screen>
       <ScrollView contentContainerStyle={{ ...layout, gap: 18 }}>
         <ScreenHeader title="Import runs" />
+        {failed && (
+          <Card style={{ gap: 10 }}>
+            <T>Could not load runs. Your saved library is unchanged.</T>
+            <Action label="Retry" press={retry} disabled={busy} />
+          </Card>
+        )}
         {installed && <ProviderImport provider={provider} />}
         <View style={{ gap: 10 }}>
           <Action
@@ -61,12 +68,11 @@ export default function ImportRuns() {
             label="Choose files"
             text={busy ? importProgress || "Importing…" : "Choose files"}
             icon={FolderOpen}
+            disabled={busy || failed}
             press={() => {
-              if (!busy && !failed)
-                void importRuns().then((result) => {
-                  if (result.status !== "cancelled" && result.status !== "busy")
-                    router.dismissTo("/");
-                });
+              void importRuns().then((result) => {
+                if (shouldDismissImport(result.status)) router.dismissTo("/");
+              });
             }}
             style={{ minHeight: 52 }}
           />
@@ -120,8 +126,18 @@ export default function ImportRuns() {
                       text="COROS guide"
                       icon={ExternalLink}
                       style={{ alignSelf: "flex-start" }}
-                      press={() => void Linking.openURL(url).catch(() => {})}
+                      press={() => {
+                        setGuideError(undefined);
+                        void Linking.openURL(url).catch(() =>
+                          setGuideError(id),
+                        );
+                      }}
                     />
+                    {guideError === id && (
+                      <T color={c.warning}>
+                        Couldn’t open the COROS guide. Try again.
+                      </T>
+                    )}
                   </Reveal>
                 )}
               </View>

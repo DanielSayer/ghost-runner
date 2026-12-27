@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Platform } from "react-native";
-import { isRunningInExpoGo } from "expo";
+import { Alert, AppState } from "react-native";
+import { installed } from "../installed";
 import * as Sharing from "expo-sharing";
 import { useImport, useLibrary } from "../library/session";
-import { hasDocuments, takeDocuments, watchDocuments } from "./incoming";
+import {
+  hasDocuments,
+  takeDocuments,
+  takeShareIntent,
+  watchDocuments,
+} from "./incoming";
 import { localSource } from "./localFiles";
 import { readSources } from "./importFiles";
 import { resolveSharedSources } from "./sharedSources";
@@ -27,12 +32,17 @@ export function IncomingImports() {
   }, []);
   useEffect(() => {
     if (busy || failed || processing.current) return;
+    const requested = takeShareIntent();
     let raw: Sharing.SharePayload[] | undefined;
     try {
-      if (Platform.OS !== "web" && !isRunningInExpoGo())
-        raw = Sharing.getSharedPayloads();
+      if (installed) raw = Sharing.getSharedPayloads();
     } catch {
-      /* An older binary still supports the picker. */
+      // Older binaries may lack the reader on every foreground event.
+      if (requested)
+        Alert.alert(
+          "Could not read the share",
+          "Save the file to your phone, then use Import runs and Choose files.",
+        );
     }
     const signature = raw?.length ? JSON.stringify(raw) : undefined;
     if (raw?.length === 0) handledNative.current = undefined;
@@ -43,13 +53,14 @@ export function IncomingImports() {
     let accepted = false;
     void importRuns(async () => {
       accepted = true;
-      const { sources, rejected } = await resolveSharedSources(
+      const { sources, rejected, failures } = await resolveSharedSources(
         takeDocuments(),
         pending,
         Sharing.getResolvedSharedPayloadsAsync,
         localSource,
       );
       const results = await readSources(sources, showProgress);
+      results.push(...failures);
       if (rejected)
         results.push({
           name: "Shared content",

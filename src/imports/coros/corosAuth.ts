@@ -5,11 +5,17 @@ import * as SecureStore from "expo-secure-store";
 import { createMcp, reconnect, unavailable } from "./corosMcp";
 import { ProviderError, type ActivityProvider } from "../activityProvider";
 
+import {
+  stored,
+  validClient,
+  validIssuer,
+  validSession,
+  type Client,
+  type Session,
+} from "./credentials";
 import { callback, port, redirectUri, finish } from "./corosCallback";
 const scopes = ["openid", "mcp.tools", "offline_access"];
 const key = "coros.session.v1";
-type Client = { issuer: string; clientId: string };
-type Session = Client & { access: string; refresh?: string; expires: number };
 
 async function post(
   url: string,
@@ -46,17 +52,16 @@ async function post(
 }
 
 async function register(): Promise<Client> {
-  const previous = await SecureStore.getItemAsync("coros.client.v1");
-  if (previous) return JSON.parse(previous);
+  const previous = stored(
+    await SecureStore.getItemAsync("coros.client.v1"),
+    validClient,
+  );
+  if (previous) return previous;
   const discovery = await fetch(
     "https://mcp.coros.com/.well-known/oauth-protected-resource/mcp",
   );
   const issuer = (await discovery.json()).authorization_servers?.[0];
-  if (
-    typeof issuer !== "string" ||
-    !/^https:\/\/mcp[a-z]*\.coros\.com$/.test(issuer)
-  )
-    throw new ProviderError(unavailable);
+  if (!validIssuer(issuer)) throw new ProviderError(unavailable);
   const result = await post(
     issuer + "/connect/register",
     {
@@ -69,9 +74,9 @@ async function register(): Promise<Client> {
     },
     true,
   );
-  if (!result.client_id || result.token_endpoint_auth_method !== "none")
+  const client = { issuer, clientId: result?.client_id };
+  if (!validClient(client) || result.token_endpoint_auth_method !== "none")
     throw new ProviderError(unavailable);
-  const client = { issuer, clientId: result.client_id };
   await SecureStore.setItemAsync("coros.client.v1", JSON.stringify(client));
   return client;
 }
@@ -162,7 +167,7 @@ async function exchange(client: Client, params: Record<string, string>) {
     resource: client.issuer + "/mcp",
     ...params,
   });
-  if (!result.access_token) throw new ProviderError(reconnect);
+  if (!result) throw new ProviderError(reconnect);
   const session: Session = {
     issuer: client.issuer,
     clientId: client.clientId,
@@ -170,12 +175,13 @@ async function exchange(client: Client, params: Record<string, string>) {
     refresh: result.refresh_token ?? params.refresh_token,
     expires: Date.now() + 1000 * (result.expires_in ?? 300),
   };
+  if (!validSession(session)) throw new ProviderError(reconnect);
   await SecureStore.setItemAsync(key, JSON.stringify(session));
   return session;
 }
 async function read(): Promise<Session | null> {
   const value = await SecureStore.getItemAsync(key);
-  return value ? JSON.parse(value) : null;
+  return stored(value, validSession);
 }
 async function access() {
   const session = await read();
@@ -193,9 +199,10 @@ export function corosProvider(): ActivityProvider {
   const lastImportKey = "ghost-coros-last";
   let mcp: ReturnType<typeof createMcp> | undefined;
   async function api() {
+    if (mcp) return mcp;
     const session = await read();
     if (!session) throw new ProviderError(reconnect);
-    return (mcp ??= createMcp(session.issuer + "/mcp", access));
+    return (mcp = createMcp(session.issuer + "/mcp", access));
   }
   return {
     name: "COROS",
@@ -227,7 +234,7 @@ export function corosProvider(): ActivityProvider {
           );
       }
     },
-    list: async (start, end) => (await api()).list(start, end),
+    list: async (start, end, warn) => (await api()).list(start, end, warn),
     recording: async (activity) => (await api()).recording(activity),
   };
 }

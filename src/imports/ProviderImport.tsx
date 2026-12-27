@@ -1,5 +1,6 @@
+import { shouldDismissImport } from "./results";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { CheckCircle2, Circle } from "lucide-react-native";
 import { router } from "expo-router";
 import {
@@ -79,7 +80,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       setRuns([]);
       setPage(offset);
       setStatus("browse");
-      setRuns(await provider.list(window.start, window.end));
+      setRuns(await provider.list(window.start, window.end, setError));
     },
     [provider],
   );
@@ -115,9 +116,8 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
         label={loading ? "Connecting to " + provider.name : label}
         text={loading ? "Connecting…" : label}
         loading={loading}
-        press={() => {
-          if (!disabled) void task(kind, handler);
-        }}
+        disabled={disabled}
+        press={() => void task(kind, handler)}
         style={{ opacity: disabled && !loading ? 0.55 : 1 }}
       />
     );
@@ -219,10 +219,17 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                       showProgress,
                     ),
                   );
-                  if (saved.status === "saved")
-                    await provider.rememberImport().catch(() => {});
-                  if (saved.status !== "busy" && saved.status !== "cancelled")
-                    router.dismissTo("/");
+                  if (saved.status === "saved") {
+                    try {
+                      await provider.rememberImport();
+                    } catch {
+                      Alert.alert(
+                        "Runs saved",
+                        "Could not update the last import time in Settings.",
+                      );
+                    }
+                  }
+                  if (shouldDismissImport(saved.status)) router.dismissTo("/");
                 },
                 "import",
               )}

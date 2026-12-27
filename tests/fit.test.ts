@@ -9,8 +9,14 @@ test("a straight course fits its thumbnail, centred, without invalid points", ()
   assert.deepEqual(xy(points[0]).map(Math.round), [24, 39]);
   assert.deepEqual(xy(points[points.length - 1]).map(Math.round), [24, 9]);
   const line = outline(points, xy, 80).split(" ");
-  assert.ok(line.length <= 82);
-  assert.ok(line.every((p) => p.split(",").every((v) => v >= "0" && +v <= 48)));
+  assert.ok(line.length <= 81);
+  assert.equal(line[0], "24.0,39.0");
+  for (const vertex of line) {
+    const values = vertex.split(",");
+    assert.equal(values.length, 2);
+    for (const value of values)
+      assert.ok(value.trim() && Number(value) >= 0 && Number(value) <= 48);
+  }
   assert.equal(line.at(-1), "24.0,9.0");
 });
 test("a stationary recording stays in the middle", () => {

@@ -11,7 +11,7 @@ export type Picked = { name: string } & ({ run: Run } | { error: string });
 
 const invalid =
   "Could not read this recording. Export the original FIT or a GPX with GPS points and timestamps, then try again.";
-export function unsupported(name: string) {
+function unsupported(name: string) {
   return /\.tcx$/i.test(name)
     ? "TCX is not supported. Export as FIT instead."
     : "Choose a FIT, GPX or ZIP file, rather than a link or screenshot.";

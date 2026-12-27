@@ -116,7 +116,7 @@ export function fit(name: string, bytes: Uint8Array) {
                       ? 0
                       : stepsPerMinute(cadence, fractionalCadence)
                     : undefined,
-                ...(heartRate(bpm) == null ? {} : { hr: heartRate(bpm) }),
+                hr: bpm,
               },
             ]
           : [],
@@ -148,8 +148,8 @@ export function fit(name: string, bytes: Uint8Array) {
           verticalRatio: positive(s.avgVerticalRatio),
           aerobicEffect: s.totalTrainingEffect,
           anaerobicEffect: s.totalAnaerobicTrainingEffect,
-          avgHr: heartRate(s.avgHeartRate),
-          maxHr: heartRate(s.maxHeartRate),
+          avgHr: s.avgHeartRate,
+          maxHr: s.maxHeartRate,
           ...(hrZones ? { hrZones } : {}),
         }
       : undefined,

@@ -19,8 +19,8 @@ type Session = {
 };
 
 // Straight eastward line: d metres from origin at second t.
-function line(distance: number, span: number, step = 10): Fix[] {
-  const n = Math.ceil(span / step);
+function line(distance: number, span: number): Fix[] {
+  const n = Math.ceil(span / 10);
   return Array.from({ length: n + 1 }, (_, i) => ({
     t: Math.round((i * span) / n),
     d: (i * distance) / n,
@@ -115,10 +115,11 @@ test("multiple sessions fall back to GPS bounds", () => {
   const run = fit(
     "multi",
     encode(line(2030, 1414), [
-      { elapsed: 700, timer: 700 },
-      { start: T0 + 700, elapsed: 720, timer: 720 },
+      { elapsed: 1416, timer: 1416 },
+      { elapsed: 1420, timer: 1420 },
     ]),
   );
+  assert.equal(run.session, undefined);
   assert.equal(run.duration, 1414);
   assert.equal(finish(run), 1414);
   assert.equal(run.gpsStart, T0);

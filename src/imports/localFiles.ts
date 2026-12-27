@@ -1,6 +1,7 @@
 import * as Picker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
+import { localUri } from "./incoming";
 import { readSources } from "./importFiles";
 import type { Source } from "./sources";
 import type { Picked } from "./importFiles";
@@ -30,7 +31,7 @@ export async function pick(
   );
 }
 export function localSource(uri: string, name?: string, size?: number): Source {
-  if (!/^(file|content):\/\//i.test(uri))
+  if (!localUri(uri))
     throw Error("Only local activity files can be imported.");
   const file = new File(uri);
   return {

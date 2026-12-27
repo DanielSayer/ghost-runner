@@ -15,6 +15,16 @@ export type ImportResult = {
   updated: boolean;
 };
 
+export function changedImport(status: Outcome["status"]) {
+  return status === "Imported" || status === "Refreshed";
+}
+
+export function shouldDismissImport(
+  status: "saved" | "unchanged" | "failed" | "busy" | "cancelled",
+) {
+  return status !== "busy" && status !== "cancelled";
+}
+
 export function hasSkippedFiles(outcomes: Outcome[]) {
   return outcomes.some(
     (o) => o.status === "Failed" || o.status === "Already saved",
@@ -26,7 +36,7 @@ export function hasSkippedFiles(outcomes: Outcome[]) {
 export function importedRuns(courses: Course[], outcomes: Outcome[]) {
   const changes = new Map<string, "Imported" | "Refreshed">();
   for (const { runId, status } of outcomes) {
-    if (runId && (status === "Imported" || status === "Refreshed")) {
+    if (runId && changedImport(status)) {
       if (changes.get(runId) !== "Imported") changes.set(runId, status);
     }
   }

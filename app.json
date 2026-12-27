@@ -104,38 +104,7 @@
               "scheme": "content",
               "mimeType": "application/x-zip-compressed"
             },
-            {
-              "scheme": "file",
-              "mimeType": "application/fit"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/vnd.ant.fit"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/octet-stream"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/gpx+xml"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/xml"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "text/xml"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/zip"
-            },
-            {
-              "scheme": "file",
-              "mimeType": "application/x-zip-compressed"
-            }
+            { "scheme": "file" }
           ]
         }
       ]

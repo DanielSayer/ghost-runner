@@ -1,3 +1,4 @@
+import { localUri } from "./incoming";
 import type { Source } from "./sources";
 
 type SharedPayload = { shareType: string; value: string };
@@ -8,55 +9,50 @@ type ResolvedPayload = {
 };
 type LocalSource = (uri: string, name?: string, size?: number) => Source;
 
-const local = (uri: string) => /^(file|content):\/\//i.test(uri);
-
 export async function resolveSharedSources(
   documents: string[],
   payloads: SharedPayload[],
   resolve: () => Promise<ResolvedPayload[]>,
   source: LocalSource,
 ) {
-  const sources = documents.map((uri) => {
+  const sources: Source[] = [];
+  const failures: { name: string; error: string }[] = [];
+  function failed(name?: string | null) {
+    failures.push({
+      name: name || "Shared file",
+      error:
+        "Could not read the file. Save it to your phone and choose it again.",
+    });
+  }
+  function add(
+    uri?: string | null,
+    name?: string | null,
+    size?: number | null,
+  ) {
+    if (!uri || !localUri(uri)) return failed(name);
     try {
-      return source(uri);
+      sources.push(source(uri, name ?? undefined, size ?? undefined));
     } catch {
-      return {
-        name: "Shared file",
-        read: async () => {
-          throw Error("unreadable");
-        },
-      };
-    }
-  });
-  const files = payloads.filter(
-    (p) => p.shareType === "file" && local(p.value),
-  );
-  let rejected = files.length !== payloads.length;
-  // Only the native resolver can supply names for some local files. It can
-  // also fetch URLs, so use direct local sources for mixed shares.
-  if (files.length && !rejected) {
-    try {
-      for (const p of await resolve()) {
-        if (p.contentUri && local(p.contentUri))
-          sources.push(
-            source(
-              p.contentUri,
-              p.originalName ?? undefined,
-              p.contentSize ?? undefined,
-            ),
-          );
-      }
-    } catch {
-      rejected = true;
-    }
-  } else {
-    for (const p of files) {
-      try {
-        sources.push(source(p.value));
-      } catch {
-        rejected = true;
-      }
+      failed(name);
     }
   }
-  return { sources, rejected };
+  for (const uri of documents) add(uri);
+  const files = payloads.filter(
+    (p) => p.shareType === "file" && localUri(p.value),
+  );
+  const rejected = files.length !== payloads.length;
+  // The native resolver can supply filenames, but can also fetch URLs.
+  if (files.length && !rejected) {
+    let resolved: ResolvedPayload[];
+    try {
+      resolved = await resolve();
+    } catch {
+      resolved = [];
+    }
+    for (const p of resolved) add(p.contentUri, p.originalName, p.contentSize);
+    for (let i = resolved.length; i < files.length; i++) failed();
+  } else {
+    for (const p of files) add(p.value);
+  }
+  return { sources, rejected, failures };
 }

@@ -16,6 +16,42 @@ type Result = {
   protocolVersion?: string;
 };
 
+function validBlock(block: unknown): block is Block {
+  if (
+    !block ||
+    typeof block !== "object" ||
+    !("type" in block) ||
+    typeof block.type !== "string"
+  )
+    return false;
+  if ("text" in block && typeof block.text !== "string") return false;
+  if (block.type === "text" && !("text" in block)) return false;
+  if (block.type !== "resource") return true;
+  if (!("resource" in block)) return false;
+  const resource = block.resource;
+  return (
+    !!resource &&
+    typeof resource === "object" &&
+    (!("blob" in resource) || typeof resource.blob === "string")
+  );
+}
+
+function validResult(value: unknown, method: string): value is Result {
+  if (!value || typeof value !== "object") return false;
+  if ("isError" in value && typeof value.isError !== "boolean") return false;
+  if (method === "initialize")
+    return (
+      "protocolVersion" in value &&
+      typeof value.protocolVersion === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value.protocolVersion)
+    );
+  return (
+    "content" in value &&
+    Array.isArray(value.content) &&
+    value.content.every(validBlock)
+  );
+}
+
 function plain(block: Block) {
   const text = block.text ?? "";
   try {
@@ -27,14 +63,22 @@ function plain(block: Block) {
   return text;
 }
 
-export function activities(text: string): Activity[] {
+export function activities(
+  text: string,
+  warn?: (message: string) => void,
+): Activity[] {
+  let partial = false;
   const rows: Activity[] = [];
   for (const row of text.split(/^\s*\d+\.\s+/m).slice(1)) {
     const date = row.match(/\d{4}-\d{2}-\d{2}/)?.[0];
     const ids = row.match(
       /LabelId:\s*(\d+)\s*\|\s*SportType:\s*(100|102|103)\b/i,
     );
-    if (!date || !ids) continue;
+    if (!date || !ids) {
+      const sport = row.match(/SportType:\s*(\d+)\b/i)?.[1];
+      if (!sport || ["100", "102", "103"].includes(sport)) partial = true;
+      continue;
+    }
     const duration = row.match(/Duration:\s*([^|\n]+)/)?.[1].trim();
     const distance = row.match(/Distance:\s*([^|\n]+)/)?.[1].trim();
     rows.push({
@@ -45,10 +89,15 @@ export function activities(text: string): Activity[] {
         .join(" · "),
     });
   }
-  if (!rows.length && !/\(0 records?\)/i.test(text))
+  if (!rows.length && (partial || !/\(0 records?\)/i.test(text)))
     throw new ProviderError(
       "Couldn’t read the COROS run list. Try again or choose files.",
     );
+  if (partial) {
+    const message = "Some COROS runs could not be read. Retry or choose files.";
+    if (!warn) throw new ProviderError(message);
+    warn(message);
+  }
   return rows;
 }
 
@@ -100,7 +149,6 @@ export function createMcp(
       if (res.status === 429) throw new ProviderError(quota);
       if (!res.ok) throw new ProviderError(unavailable);
       if (notification) return {};
-      if (method === "initialize") session = res.headers.get("mcp-session-id");
       const raw = await res.text();
       const frames = raw.trimStart().startsWith("{")
         ? [raw]
@@ -117,9 +165,13 @@ export function createMcp(
       for (const frame of frames) {
         const response = JSON.parse(frame);
         if (response.id !== id) continue;
-        const result: Result = response.result;
+        const value: unknown = response.result;
+        const result = validResult(value, method) ? value : null;
         if (response.error || !result || result.isError) {
-          const message = result?.content?.map(plain).join(" ") ?? "";
+          const message =
+            method === "tools/call"
+              ? (result?.content?.map(plain).join(" ") ?? "")
+              : "";
           if (/quota|limit reached|50 files/i.test(message))
             throw new ProviderError(quota);
           throw new ProviderError(
@@ -130,6 +182,8 @@ export function createMcp(
               : unavailable,
           );
         }
+        if (method === "initialize")
+          session = res.headers.get("mcp-session-id");
         return result;
       }
       throw new ProviderError(unavailable);
@@ -160,14 +214,18 @@ export function createMcp(
     }
   }
   return {
-    async list(startDate: string, endDate: string) {
+    async list(
+      startDate: string,
+      endDate: string,
+      warn?: (message: string) => void,
+    ) {
       const result = await call("querySportRecords", {
         startDate,
         endDate,
         sportTypeCodes: [100, 102, 103],
         limit: 50,
       });
-      return activities(result.content?.map(plain).join("\n") ?? "");
+      return activities(result.content?.map(plain).join("\n") ?? "", warn);
     },
     async recording(activity: Activity) {
       const [sport, labelId] = activity.id.split(":");
