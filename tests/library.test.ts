@@ -1,4 +1,4 @@
-import { orderedWriter } from "../src/storage/orderedWriter";
+import { banks, keys } from "../src/storage/banks";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { batch } from "../src/library/catalog";
@@ -44,17 +44,25 @@ test("unreadable saves are never treated as an empty library", () => {
   ])
     assert.throws(() => decodeRuns(invalid));
 });
-test("an in-flight bookmark cannot overtake deletion and failed writes can retry", async () => {
+test("bank writes preserve order across a rejected save", async () => {
   const calls: number[] = [];
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const write = orderedWriter(async (value: number) => {
-    if (value === 1) await gate;
-    calls.push(value);
-    if (value === 2) throw Error("storage unavailable");
+  const store = banks({
+    async getItem() {
+      return null;
+    },
+    async removeItem() {},
+    async setItem(_, raw) {
+      const value = Number(raw);
+      if (value === 1) await gate;
+      calls.push(value);
+      if (value === 2) throw Error("storage unavailable");
+    },
   });
+  const write = (n: number) => store.setItem(keys.preferences, String(n));
   const first = write(1);
   const failed = assert.rejects(write(2), /storage unavailable/);
   const clear = write(0);
@@ -63,4 +71,28 @@ test("an in-flight bookmark cannot overtake deletion and failed writes can retry
   release();
   await Promise.all([first, failed, clear]);
   assert.deepEqual(calls, [1, 2, 0]);
+});
+
+test("a failed cleanup is retried only on the inactive bank after a successful switch", async () => {
+  const data = new Map<string, string>([[keys.runs, "old"]]);
+  let fail = true;
+  const store = banks({
+    async getItem(key) {
+      return data.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      data.set(key, value);
+    },
+    async removeItem(key) {
+      if (key === keys.runs && fail) throw Error("busy");
+      data.delete(key);
+    },
+  });
+  await store.saveLibrary("new", "courses");
+  assert.equal(await store.getItem(keys.runs), "new");
+  assert.equal(data.get(keys.runs), "old");
+  fail = false;
+  await store.setItem(keys.runs, "edited");
+  assert.equal(data.has(keys.runs), false);
+  assert.equal(await store.getItem(keys.runs), "edited");
 });

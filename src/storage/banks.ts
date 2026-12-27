@@ -1,4 +1,15 @@
-import { serialQueue } from "./orderedWriter";
+function serialQueue() {
+  let pending = Promise.resolve();
+  return function enqueue<T>(task: () => Promise<T>) {
+    const result = pending.then(task);
+    pending = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  };
+}
+
 // Only switch the active library after every staged value has been read back.
 // The inactive bank can be reused on a later restore.
 type Store = {
@@ -15,7 +26,7 @@ export const keys = {
   segments: "ghost-segments-v1",
   targets: "ghost-targets-v1",
   preferences: "ghost-preferences-v1",
-  /** Retired launch bookmark. Listed so changing banks still clears it. */
+  /** Retired launch bookmark. Restore clears it, regular saves preserve it. */
   replay: "ghost-replay-v1",
   theme: "ghost-theme-v1",
 } as const;
@@ -43,13 +54,7 @@ export function banks(store: Store) {
       writing--;
     }
   }
-  function mutate(k: Key, v: string | null) {
-    return write(async () => {
-      const key = (await active()) + k;
-      if (v === null) await store.removeItem(key);
-      else await store.setItem(key, v);
-    });
-  }
+  let cleanupPending = false;
   async function stage(
     value: (key: Key, old: string) => Promise<string | null>,
   ) {
@@ -78,9 +83,11 @@ export function banks(store: Store) {
     }
   }
   async function clear(prefix: string) {
-    await Promise.all(
-      bankKeys.map((k) => store.removeItem(prefix + k).catch(() => {})),
+    // A failed cleanup must never turn a committed pointer switch into a failed save.
+    const results = await Promise.allSettled(
+      bankKeys.map(async (k) => store.removeItem(prefix + k)),
     );
+    cleanupPending = results.some((r) => r.status === "rejected");
   }
   return {
     resume() {
@@ -88,8 +95,12 @@ export function banks(store: Store) {
     },
     getItem: (k: Key) =>
       enqueue(async () => store.getItem((await active()) + k)),
-    setItem: mutate,
-    removeItem: (k: Key) => mutate(k, null),
+    setItem: (k: Key, v: string) =>
+      write(async () => {
+        const prefix = await active();
+        await store.setItem(prefix + k, v);
+        if (cleanupPending) await clear(prefix ? "" : "b:");
+      }),
 
     // Copy only the smaller, unrelated settings. Never read the old GPS payload.
     saveLibrary(runs: string, courses: string) {

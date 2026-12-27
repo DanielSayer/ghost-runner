@@ -8,12 +8,10 @@ import { keys } from "../storage/banks";
 import Storage from "../storage/storage";
 import { useWork } from "../work/useWork";
 import { achievements, type Collection, type Group } from "./achievements";
-import { orderedWriter } from "../storage/orderedWriter";
 
 type Profile = { pins: string[]; birthday?: string };
-const write = orderedWriter((p: Profile) =>
-  Storage.setItem(keys.cabinet, JSON.stringify(p)),
-);
+const write = async (p: Profile) =>
+  Storage.setItem(keys.cabinet, JSON.stringify(p));
 // Opening the cabinet from an import receipt should reuse the completed work.
 // Replacing the groups on a library edit releases the entire cache entry.
 type Inputs = Parameters<typeof achievements>;

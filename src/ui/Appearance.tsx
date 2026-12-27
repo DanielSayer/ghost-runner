@@ -1,5 +1,4 @@
 import { keys } from "../storage/banks";
-import { orderedWriter } from "../storage/orderedWriter";
 import {
   createContext,
   useContext,
@@ -18,9 +17,8 @@ import {
 } from "../settings/preferences";
 import { savedPalette, type Palette } from "./palettes";
 import { Action, T, Loading, Theme } from "./theme";
-const save = orderedWriter((p: Preferences) =>
-  Storage.setItem(keys.preferences, JSON.stringify(p)),
-);
+const save = async (p: Preferences) =>
+  Storage.setItem(keys.preferences, JSON.stringify(p));
 function useSettings() {
   const [prefs, set] = useState<Preferences>();
   const [error, fail] = useState("");

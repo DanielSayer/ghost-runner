@@ -1,13 +1,11 @@
 import { keys } from "../storage/banks";
-import { orderedWriter } from "../storage/orderedWriter";
 import Storage from "../storage/storage";
 import { useEffect, useState, useRef } from "react";
 import { Plan, validPlan } from "./plan";
 
 type Plans = Record<string, Plan>;
-const write = orderedWriter((plans: Plans) =>
-  Storage.setItem(keys.targets, JSON.stringify(plans)),
-);
+const write = async (plans: Plans) =>
+  Storage.setItem(keys.targets, JSON.stringify(plans));
 
 export function useTargets() {
   const [plans, setPlans] = useState<Plans>({});
