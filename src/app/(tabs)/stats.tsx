@@ -14,12 +14,19 @@ import {
   useTheme,
 } from "../../ui/theme";
 import { useLibrary } from "../../library/session";
-import { annual, history, records, local, dateOf } from "../../stats/calendar";
+import {
+  annual,
+  lifetime,
+  history,
+  records,
+  local,
+  dateOf,
+} from "../../stats/calendar";
 import { Sheet } from "../../ui/Sheet";
 import { Scoreboard } from "../../stats/Scoreboard";
 import { Performance, DistanceBests } from "../../stats/Performance";
 
-import { Volume } from "../../stats/Volume";
+import { Volume, Summary } from "../../stats/Volume";
 export default function Stats() {
   const { runs, busy, failed, retry } = useLibrary(),
     layout = useScreenLayout(),
@@ -33,7 +40,7 @@ export default function Stats() {
   );
   const rows = useMemo(() => history(runs), [runs]);
   const bests = useMemo(() => records(rows), [rows]);
-  const [chosen, choose] = useState<number>();
+  const [chosen, choose] = useState<number | "All time">();
   const years = useMemo(
     () => [
       ...new Set(
@@ -45,10 +52,14 @@ export default function Stats() {
     [rows, today],
   );
   const year =
-    chosen && years.includes(chosen)
+    chosen === "All time" || (chosen && years.includes(chosen))
       ? chosen
       : (years.at(-1) ?? dateOf(today).getUTCFullYear());
-  const data = useMemo(() => annual(rows, year, today), [rows, year, today]);
+  const data = useMemo(
+    () =>
+      year === "All time" ? lifetime(rows, today) : annual(rows, year, today),
+    [rows, year, today],
+  );
   if (busy && !runs.length) return <Loading />;
   return (
     <Screen edges={tabEdges}>
@@ -59,7 +70,7 @@ export default function Stats() {
           </T>
           {!!years.length && (
             <Button
-              label={"Year " + year}
+              label={year === "All time" ? year : "Year " + year}
               press={() => setOpen(true)}
               style={{ flexDirection: "row", gap: 6 }}
             >
@@ -76,13 +87,13 @@ export default function Stats() {
           close={() => setOpen(false)}
           header={() => (
             <T display size={20}>
-              Year
+              Date range
             </T>
           )}
         >
           {(dismiss) => (
             <ScrollView>
-              {[...years].reverse().map((y) => (
+              {(["All time", ...[...years].reverse()] as const).map((y) => (
                 <Button
                   key={y}
                   label={String(y)}
@@ -119,7 +130,10 @@ export default function Stats() {
           </Card>
         ) : (
           <>
-            <Scoreboard data={data} />
+            {data.allTime && <Summary data={data} />}
+            {(!data.allTime || data.monthly.length > 1) && (
+              <Scoreboard data={data} />
+            )}
             <DistanceBests data={data} rows={rows} />
             <Volume data={data} bests={bests} />
             <Performance data={data} />

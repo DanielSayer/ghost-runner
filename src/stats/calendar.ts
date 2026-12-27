@@ -76,6 +76,9 @@ export function annual(rows: History, year: number, today: number) {
     return { a, b };
   });
   return {
+    allTime: false,
+    yearly: [] as (ReturnType<typeof total> & { year: number })[],
+    monthLabels: months.slice(0, monthly.length),
     start,
     end,
     current,
@@ -88,6 +91,57 @@ export function annual(rows: History, year: number, today: number) {
   };
 }
 export type Annual = ReturnType<typeof annual>;
+export function monthNumber(d: number) {
+  const date = dateOf(d);
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
+// Aggregate once per calendar bucket, including empty years between imports.
+export function lifetime(rows: History, today: number): Annual {
+  const current = rows.filter((r) => r.d <= today);
+  const start = current[0]?.d ?? today,
+    end = current.at(-1)?.d ?? today;
+  const first = monthNumber(start),
+    last = monthNumber(end);
+  const byMonth = Array.from({ length: last - first + 1 }, () => [] as History);
+  for (const row of current) byMonth[monthNumber(row.d) - first].push(row);
+  const monthly = byMonth.map(total);
+  const monthLabels = monthly.map(
+    (_, i) => months[(first + i) % 12] + " " + Math.floor((first + i) / 12),
+  );
+  const firstYear = Math.floor(first / 12);
+  const yearly = Array.from(
+    { length: Math.floor(last / 12) - firstYear + 1 },
+    (_, i) => {
+      const year = firstYear + i;
+      return {
+        year,
+        ...total(
+          byMonth
+            .slice(Math.max(0, year * 12 - first), (year + 1) * 12 - first)
+            .flat(),
+        ),
+      };
+    },
+  );
+  let sum = 0;
+  const cumulative = monthly.map((t) => ({ a: (sum += t.distance), b: 0 }));
+  return {
+    allTime: true,
+    start,
+    end,
+    current,
+    summary: total(current),
+    prior: total([]),
+    monthly,
+    monthLabels,
+    yearly,
+    weekly: [],
+    days: new Map<number, number>(),
+    cumulative,
+  };
+}
+
 export function records(rows: History) {
   return [7, 30, 90, 365].map((span) => {
     let left = 0,

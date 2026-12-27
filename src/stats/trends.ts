@@ -1,7 +1,7 @@
 import { median } from "../engine/statistics";
 import { sample } from "../engine/sampling";
 import type { Run } from "../engine/recording";
-import { dateOf, type Annual, type History } from "./calendar";
+import { monthNumber, type Annual, type History } from "./calendar";
 
 export function performanceData(
   data: Annual,
@@ -10,7 +10,7 @@ export function performanceData(
 ) {
   const months = data.monthly.map(() => [] as Run[]);
   for (const { d, run } of data.current)
-    months[dateOf(d).getUTCMonth()].push(run);
+    months[monthNumber(d) - monthNumber(data.start)].push(run);
   const pace = (r: Run) => (r.duration * scale) / r.distance;
   const paces = months.map((m) => (m.length ? median(m.map(pace)) : undefined));
   const negative = months.map((m) =>
@@ -69,7 +69,7 @@ export const distances = [1000, 5000, 10000, 21097.5];
 export function distanceTrend(data: Annual, rows: History, distance: number) {
   const months = data.monthly.map(() => [] as Run[]);
   for (const { d, run } of data.current)
-    months[dateOf(d).getUTCMonth()].push(run);
+    months[monthNumber(d) - monthNumber(data.start)].push(run);
   let best = Infinity;
   const opening = (r: Run) => Math.round(sample(r, "d", distance).t);
   for (const { d, run } of rows) {

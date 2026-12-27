@@ -115,3 +115,31 @@ test("distance tiles only show qualifying splits within the chosen year", () => 
   assert.equal(distanceTrend(data, rows, 5000).best, 1550);
   assert.equal(distanceTrend(data, rows, 10000).best, undefined);
 });
+
+import { lifetime } from "../src/stats/calendar";
+test("all time spans gaps and keeps the same month in different years distinct", () => {
+  const rows = history([
+    run("2026-12-01", 5000, 1400),
+    run("2024-12-01", 5000, 1500),
+    run("2025-01-02", 10000, 3300),
+    run("2027-01-01"),
+  ]);
+  const data = lifetime(rows, day(2026, 11, 27));
+  assert.deepEqual(
+    data.yearly.map((t) => t.distance),
+    [5000, 10000, 5000],
+  );
+  assert.equal(data.summary.days, 3);
+  assert.equal(data.cumulative.at(-1)?.a, 20000);
+  assert.equal(data.monthLabels[0], "Dec 2024");
+  assert.equal(data.monthLabels[24], "Dec 2026");
+  assert.equal(performanceData(data, 1000).paces[0], 300);
+  assert.equal(distanceTrend(data, rows, 5000).best, 1400);
+  assert.equal(
+    lifetime(
+      rows.filter((r) => r.run.distance === 5000),
+      day(2026, 11, 27),
+    ).yearly[1].runs,
+    0,
+  );
+});

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Button, Card, Row, T, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
-import { type Annual, averages, label, months, weekRange } from "./calendar";
+import { type Annual, averages, label, weekRange } from "./calendar";
 import { Plot } from "./Plot";
 
 const names = ["Distance", "Time", "Runs", "Days", "Climb"];
@@ -20,11 +20,15 @@ export function Scoreboard({ data }: { data: Annual }) {
   const c = useTheme(),
     u = useUnits();
   const [order, reorder] = useState([0, 1, 2, 3, 4]),
-    [monthly, change] = useState(false),
+    [monthly, change] = useState(data.allTime && data.yearly.length === 1),
     [pick, select] = useState<number>();
   const metric = order[0];
-  const periods = monthly ? data.monthly : data.weekly;
-  const offset = monthly ? 0 : 3;
+  const periods = monthly
+    ? data.monthly
+    : data.allTime
+      ? data.yearly
+      : data.weekly;
+  const offset = monthly || data.allTime ? 0 : 3;
   const index = Math.min(pick ?? periods.length, periods.length - offset - 1);
   const selected = periods[index + offset];
   const get = (t: typeof selected, m: number) =>
@@ -52,18 +56,22 @@ export function Scoreboard({ data }: { data: Annual }) {
   const means = averages(periods, values).slice(offset);
   const average = means[index];
   const labels = monthly
-    ? months
-    : data.weekly.slice(offset).map((w) => label(w.from));
-  const date = monthly
-    ? months[index]
-    : weekRange(data.weekly[index + offset].from, data.end);
+    ? data.monthLabels
+    : data.allTime
+      ? data.yearly.map((t) => String(t.year))
+      : data.weekly.slice(offset).map((w) => label(w.from));
+  const averageLabel = monthly ? "4-month" : data.allTime ? "4-year" : "4-week";
+  const date =
+    monthly || data.allTime
+      ? labels[index]
+      : weekRange(data.weekly[index + offset].from, data.end);
   return (
     <View style={{ gap: 8 }}>
       <Row style={{ gap: 16 }}>
         <T display size={17} style={{ flex: 1 }}>
           {date}
         </T>
-        {["Week", "Month"].map((name, i) => {
+        {[data.allTime ? "Year" : "Week", "Month"].map((name, i) => {
           const active = monthly === !!i;
           return (
             <Button
@@ -103,7 +111,7 @@ export function Scoreboard({ data }: { data: Annual }) {
           {average !== undefined && (
             <View style={{ alignItems: "flex-end" }}>
               <T color={c.sub} size={13}>
-                {monthly ? "4-month" : "4-week"} avg
+                {averageLabel} avg
               </T>
               <T display size={20} color={c.ghost}>
                 {format(average, metric)}
@@ -115,7 +123,7 @@ export function Scoreboard({ data }: { data: Annual }) {
           scoreboard={{ index, select }}
           values={values.slice(offset)}
           other={means.some((v) => v !== undefined) ? means : undefined}
-          legend={monthly ? "4-month avg" : "4-week avg"}
+          legend={averageLabel + " avg"}
           labels={labels}
           format={(v) => format(v, metric)}
         />

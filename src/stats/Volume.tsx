@@ -1,3 +1,4 @@
+import { count } from "../library/runLabel";
 import { View } from "react-native";
 import { Card, T, Row, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
@@ -69,69 +70,51 @@ export function Volume({
 }) {
   const c = useTheme(),
     u = useUnits();
-  const { summary: s, prior, start, end, cumulative } = data;
+  const { prior, start, cumulative } = data;
   const year = dateOf(start).getUTCFullYear();
-  const diff = s.distance - prior.distance;
+
   return (
     <>
-      <Card style={{ gap: 8 }}>
-        <T color={c.sub}>1 Jan – {label(end)} · Saved distance</T>
-        <T display size={32}>
-          {u.distance(s.distance, 1)}
-        </T>
-        {!!prior.runs && (
-          <T color={c.ghost}>
-            {u.distance(Math.abs(diff), 1)} {diff < 0 ? "behind" : "ahead of"}{" "}
-            {year - 1} at this date
+      {!data.allTime && <Summary data={data} />}
+      {cumulative.length > 1 && (
+        <Card style={{ gap: 12 }}>
+          <T display size={19}>
+            {prior.runs ? "Race last year" : "Cumulative distance"}
           </T>
-        )}
-        <Row style={{ gap: 8, marginTop: 6 }}>
-          {[
-            [hours(s.time), "Elapsed"],
-            [s.runs, "Runs"],
-            [s.days, "Days"],
-            [
-              s.coverage
-                ? Math.round(u.height(s.gain)) + " " + u.elevation
-                : "—",
-              "Climb",
-            ],
-          ].map(([v, k]) => (
-            <View key={k} style={{ flex: 1 }}>
-              <T display fit size={16}>
-                {v}
-              </T>
-              <T color={c.sub} size={12}>
-                {k}
-              </T>
-            </View>
-          ))}
-        </Row>
-        {data.current[0]?.d > start + 30 && (
-          <T size={12} color={c.sub}>
-            First saved run this year · {label(data.current[0].d)}
+          <Plot
+            line
+            values={cumulative.map((v) => v.a)}
+            other={prior.runs ? cumulative.map((v) => v.b) : undefined}
+            labels={
+              data.allTime
+                ? data.monthLabels
+                : cumulative.map((_, i) => label(start + i))
+            }
+            legend={String(year - 1)}
+            format={(v) => u.distance(v, 1)}
+          />
+        </Card>
+      )}
+      {data.allTime ? (
+        <Card style={{ gap: 8 }}>
+          <T display size={19}>
+            Consistency
           </T>
-        )}
-        {s.coverage < s.runs && (
-          <T size={12} color={c.sub}>
-            Climb recorded on {s.coverage} of {s.runs} runs
+          <T>
+            {count(
+              new Set(data.current.map((r) => monday(r.d))).size,
+              "active week",
+            )}{" "}
+            · {count(data.monthly.filter((t) => t.runs).length, "active month")}
           </T>
-        )}
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <T display size={19}>
-          {prior.runs ? "Race last year" : "Cumulative distance"}
-        </T>
-        <Plot
-          line
-          values={cumulative.map((v) => v.a)}
-          other={prior.runs ? cumulative.map((v) => v.b) : undefined}
-          labels={cumulative.map((_, i) => label(start + i))}
-          legend={String(year - 1)}
-          format={(v) => u.distance(v, 1)}
-        />
-      </Card>
-      <Consistency data={data} />
+          <T color={c.sub}>
+            {count(data.summary.days, "running day")} across{" "}
+            {count(data.yearly.filter((t) => t.runs).length, "calendar year")}
+          </T>
+        </Card>
+      ) : (
+        <Consistency data={data} />
+      )}
       <Card style={{ gap: 10 }}>
         <T display size={19}>
           Distance records · All time
@@ -147,5 +130,68 @@ export function Volume({
         ))}
       </Card>
     </>
+  );
+}
+
+export function Summary({ data }: { data: Annual }) {
+  const { summary: s, prior, start, end } = data,
+    c = useTheme(),
+    u = useUnits();
+  const year = dateOf(start).getUTCFullYear(),
+    diff = s.distance - prior.distance;
+  return (
+    <Card style={{ gap: 8 }}>
+      <T color={c.sub}>
+        {data.allTime
+          ? label(start) +
+            " " +
+            year +
+            " – " +
+            label(end) +
+            " " +
+            dateOf(end).getUTCFullYear()
+          : "1 Jan – " + label(end)}{" "}
+        · Saved distance
+      </T>
+      <T display size={32}>
+        {u.distance(s.distance, 1)}
+      </T>
+      {!!prior.runs && (
+        <T color={c.ghost}>
+          {u.distance(Math.abs(diff), 1)} {diff < 0 ? "behind" : "ahead of"}{" "}
+          {year - 1} at this date
+        </T>
+      )}
+      <Row style={{ gap: 8, marginTop: 6 }}>
+        {[
+          [hours(s.time), "Elapsed"],
+          [s.runs, "Runs"],
+          [s.days, "Days"],
+          [
+            s.coverage ? Math.round(u.height(s.gain)) + " " + u.elevation : "—",
+            "Climb",
+          ],
+        ].map(([v, k]) => (
+          <View key={k} style={{ flex: 1 }}>
+            <T display fit size={16}>
+              {v}
+            </T>
+            <T color={c.sub} size={12}>
+              {k}
+            </T>
+          </View>
+        ))}
+      </Row>
+      {data.current[0]?.d > start + 30 && (
+        <T size={12} color={c.sub}>
+          First saved run this year · {label(data.current[0].d)}
+        </T>
+      )}
+      {s.coverage < s.runs && (
+        <T size={12} color={c.sub}>
+          Climb recorded on {s.coverage} of {s.runs} runs
+        </T>
+      )}
+    </Card>
   );
 }

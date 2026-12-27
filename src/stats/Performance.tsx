@@ -4,7 +4,7 @@ import { Action, Button, Row, Card, T, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
 import { useSessionNavigation, useLibrary } from "../library/session";
 import { clock } from "../engine/clock";
-import { months, type Annual, type History } from "./calendar";
+import { type Annual, type History } from "./calendar";
 
 import { Plot } from "./Plot";
 import { matched, performanceData, distances, distanceTrend } from "./trends";
@@ -33,7 +33,7 @@ export function Performance({ data }: { data: Annual }) {
           line
           faster
           values={p.paces}
-          labels={months}
+          labels={data.monthLabels}
           format={(v) => clock(v) + u.per}
         />
         <T color={c.sub}>Each run counts once, including pauses.</T>
@@ -106,7 +106,7 @@ export function Performance({ data }: { data: Annual }) {
         </T>
         <Plot
           values={p.negative}
-          labels={months}
+          labels={data.monthLabels}
           format={(v) => Math.round(v) + "%"}
         />
         <T color={c.sub}>
@@ -213,7 +213,7 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
             line
             faster
             values={trend.fastest.slice(first, last + 1)}
-            labels={months.slice(first, last + 1)}
+            labels={data.monthLabels.slice(first, last + 1)}
             format={splitTime}
             other={trend.progression.slice(first, last + 1)}
             legend="Lifetime PB"
@@ -223,12 +223,13 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
               ? "Same time as"
               : clock(Math.abs(diff)) +
                 (diff > 0 ? " faster than" : " slower than")}{" "}
-            {months[first]} · {months[last]} opening split
+            {data.monthLabels[first]} · {data.monthLabels[last]} opening split
           </T>
         </>
       ) : (
         <T color={c.sub}>
-          {months[first]} opening split · Add another month to see a trend.
+          {data.monthLabels[first]} opening split · Add another month to see a
+          trend.
         </T>
       )}
     </Card>
