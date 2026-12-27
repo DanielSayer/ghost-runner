@@ -27,7 +27,7 @@ export function backupWorkflow(store: BackupStore) {
       const incoming = parseBackup(raw);
       const snapshot = await store.snapshot();
       const local = fromStorage(snapshot.values);
-      const merged = combine(local, incoming, false);
+      const merged = combine(local, incoming);
       const newRuns = merged.runs.length - local.runs.length;
       return {
         newRuns,

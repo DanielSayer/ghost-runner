@@ -3,12 +3,18 @@ import { test } from "node:test";
 import { schedule } from "../src/work/schedule";
 
 test("frame budget yields, cancellation suppresses stale frames, and work resumes", () => {
-  let next = () => {};
+  let pending: (() => void) | undefined;
+  function next() {
+    const tick = pending;
+    assert.ok(tick, "expected a pending frame");
+    pending = undefined;
+    tick();
+  }
   let time = 0;
   const frames = {
     now: () => time,
     request: (tick: () => void) => {
-      next = tick;
+      pending = tick;
       return 1;
     },
     cancel: () => {},
@@ -70,6 +76,7 @@ test("generator exceptions report failure on the frame that encounters them", ()
     () => assert.fail("published a success"),
     (failure) => errors.push(failure),
   );
+  assert.deepEqual(errors, []);
   next();
   assert.deepEqual(errors, [error]);
 });

@@ -109,7 +109,7 @@ export function parseBackup(raw: string) {
     settings: preferences(data.settings),
   };
 }
-export type Backup = ReturnType<typeof parseBackup>;
+type Backup = ReturnType<typeof parseBackup>;
 export function fromStorage({
   [keys.runs]: runs,
   [keys.courses]: courses,
@@ -145,11 +145,7 @@ export function values(b: Backup): BankValues {
     [keys.theme]: null,
   };
 }
-export function combine(
-  local: Backup,
-  incoming: Backup,
-  restoreSettings: boolean,
-) {
+export function combine(local: Backup, incoming: Backup) {
   // Never replace a local recording or an explicit edit. Align course IDs
   // through the same reconciliation used at startup, including deleted members.
   const ids = new Set(local.runs.map(identity));
@@ -207,7 +203,7 @@ export function combine(
       courses,
       segments,
       plans,
-      settings: restoreSettings ? incoming.settings : local.settings,
+      settings: local.settings,
     }),
   );
 }

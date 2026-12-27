@@ -12,7 +12,7 @@ import {
 } from "../library/session";
 import { router } from "expo-router";
 import { identity } from "../engine/recording";
-import { date, runLabel } from "../library/runLabel";
+import { runLabels } from "../library/runLabel";
 import { clock } from "../engine/clock";
 import { type Run } from "../engine/recording";
 import { exportRun } from "./export";
@@ -109,23 +109,26 @@ function Duplicates() {
         minute of each other. Open a summary, then use Manage to delete a
         duplicate.
       </T>
-      {rows.map((r, i) => (
-        <Action
-          key={i}
-          label={[
-            runLabel(r),
-            runLabel(r) === date(r) ? null : date(r),
-            new Date(r.start * 1000).toLocaleTimeString("en-AU"),
-            u.distance(r.distance),
-            clock(r.duration),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          press={() =>
-            router.push({ pathname: "/summary", params: { id: identity(r) } })
-          }
-        />
-      ))}
+      {rows.map((r, i) => {
+        const { title, subtitle } = runLabels(r);
+        return (
+          <Action
+            key={i}
+            label={[
+              title,
+              subtitle,
+              new Date(r.start * 1000).toLocaleTimeString("en-AU"),
+              u.distance(r.distance),
+              clock(r.duration),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            press={() =>
+              router.push({ pathname: "/summary", params: { id: identity(r) } })
+            }
+          />
+        );
+      })}
     </Card>
   );
 }
@@ -205,9 +208,8 @@ export function DataSettings() {
     choose("Keep mine");
     show(next);
   }
-  async function restore() {
-    if (!preview) return;
-    const savedRuns = await preview.confirm(settings === "Use backup");
+  async function restore(next: RestorePreview) {
+    const savedRuns = await next.confirm(settings === "Use backup");
     refresh();
     Alert.alert("Restore complete", savedRuns + " saved runs");
   }
@@ -250,7 +252,7 @@ export function DataSettings() {
           label="Confirm restore"
           kind="primary"
           disabled={disabled}
-          press={() => void perform(restore)}
+          press={() => void perform(() => restore(preview))}
         />
         <Action
           label="Cancel"

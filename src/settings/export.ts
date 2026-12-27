@@ -1,14 +1,9 @@
+import { haversine } from "../engine/geometry";
 import { clock } from "../engine/clock";
 import { type Run, type Point } from "../engine/recording";
 import { type Preferences, units } from "./preferences";
 function outside(a: Point, b: Point) {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((a.lat - b.lat) * rad) / 2) ** 2 +
-    Math.cos(a.lat * rad) *
-      Math.cos(b.lat * rad) *
-      Math.sin(((a.lon - b.lon) * rad) / 2) ** 2;
-  return h > Math.sin(200 / 12742000) ** 2;
+  return haversine(a, b) > Math.sin(200 / 12742000) ** 2;
 }
 export function exportRun(run: Run, p: Preferences) {
   const u = units(p);
@@ -19,7 +14,7 @@ export function exportRun(run: Run, p: Preferences) {
       body: [
         u.distance(run.distance),
         clock(run.duration),
-        clock((run.duration * u.paceScale) / run.distance) + u.per,
+        u.paceClock(run) + u.per,
       ].join(" · "),
     };
   const a = run.points[0],

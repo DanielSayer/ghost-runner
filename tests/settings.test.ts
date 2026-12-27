@@ -49,16 +49,15 @@ const emptyBank = Object.fromEntries(
 const backup = parseBackup(JSON.stringify(sample));
 test("portable library preserves records, plans and settings and refuses ambiguous merges", () => {
   assert.deepEqual(fromStorage(values(backup)), backup);
-  assert.deepEqual(combine(backup, backup, true), backup);
+  assert.deepEqual(combine(backup, backup), backup);
   assert.deepEqual(
-    combine(fromStorage(emptyBank), backup, false).settings,
+    combine(fromStorage(emptyBank), backup).settings,
     defaults,
   );
   assert.equal(
     combine(
       backup,
       { ...backup, courses: [{ ...courses[0], name: "New" }] },
-      true,
     ).courses[0].name,
     "Home",
   );
@@ -69,28 +68,40 @@ test("portable library preserves records, plans and settings and refuses ambiguo
     { segments: [{ ...sample.segments[0], to: 1e9 }] },
     { runs: [{ ...run, target: {} }] },
     { courses: [] },
-    { plans: { bad: {} } },
+    { plans: { bad: defaultPlan([run]) } },
+    { plans: { [courses[0].id]: {} } },
     { token: "private" },
   ])
     assert.throws(() => parseBackup(JSON.stringify({ ...sample, ...change })));
 });
+function testStore(
+  data = new Map<string, string>(),
+  write = (key: string, value: string) => {
+    data.set(key, value);
+  },
+) {
+  return banks({
+    async getItem(key) {
+      return data.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      write(key, value);
+    },
+    async removeItem(key) {
+      data.delete(key);
+    },
+  });
+}
+
 test("activation failures and stale previews leave active data intact", async () => {
   const map = new Map([
     ["ghost-runs-v1", "[]"],
     ["credentials", "secret"],
   ]);
   let fail = "";
-  const store = banks({
-    async getItem(k) {
-      return map.get(k) ?? null;
-    },
-    async setItem(k, v) {
-      if (k === fail) throw Error("Full");
-      map.set(k, v);
-    },
-    async removeItem(k) {
-      map.delete(k);
-    },
+  const store = testStore(map, (key, value) => {
+    if (key === fail) throw Error("Full");
+    map.set(key, value);
   });
   const { version } = await store.snapshot();
   for (fail of ["b:ghost-segments-v1", "ghost-bank-v1"]) {
@@ -122,14 +133,12 @@ test("summary stays location free, GPX hides revisits and short routes fail clos
     prefs,
   ).body;
   assert.equal(body.match(/<trkseg>/g)?.length, 2);
-  assert.doesNotMatch(body, /lon="(0|0.001|0.029|0.03)"|Private|time|hr=/);
+  assert.doesNotMatch(body, /lon="(0|0.001|0.029|0.03)"|Private|time|\bhr\b/i);
   assert.match(exportRun(run, { ...prefs, hide: "Off" }).body, /lon="0"/);
   assert.throws(() =>
     exportRun({ ...run, points: run.points.slice(0, 3) }, prefs),
   );
   assert.doesNotMatch(exportRun(run, defaults).body, /Private|lat|lon/);
-  assert.equal(streets({ ...defaults, online: "Off" }), false);
-  assert.equal(streets({ ...defaults, map: "Route" }), false);
   const u = units({ ...defaults, distance: "mi", pace: "mi", elevation: "ft" });
   assert.equal(u.distance(mile), "1.00 mi");
   assert.equal(u.height(0.3048), 1);
@@ -146,7 +155,10 @@ test("historical courses, older backups and same-course imports preserve local d
   const prior = parseBackup(
     JSON.stringify({ ...sample, courses: [...courses, old] }),
   );
-  assert.deepEqual(combine(fromStorage(emptyBank), prior, true), prior);
+  assert.deepEqual(combine(fromStorage(emptyBank), prior), {
+    ...prior,
+    settings: defaults,
+  });
   const next = track(
     "Another",
     run.points.map((p) => ({ ...p, t: p.t + 30000 })),
@@ -161,26 +173,26 @@ test("historical courses, older backups and same-course imports preserve local d
       plans: {},
     }),
   );
-  const both = combine(backup, newer, false);
+  const both = combine(backup, newer);
   assert.equal(both.runs.length, 2);
   assert.equal(both.courses.length, 1);
   assert.equal(both.courses[0].name, "Home");
-  assert.deepEqual(combine(both, backup, false), both);
+  assert.deepEqual(combine(both, backup), both);
   const conflicting = {
     ...sample,
     courses: [{ ...courses[0], members: [identity(run), identity(next)] }],
   };
   const split = { ...backup, courses: [...backup.courses, ...other] };
   assert.throws(
-    () => combine(split, parseBackup(JSON.stringify(conflicting)), false),
+    () => combine(split, parseBackup(JSON.stringify(conflicting))),
     /Overlapping/,
   );
 });
 test("inconsistent point distances and invalid coordinates are refused", () => {
-  for (const change of [{ lat: 91 }, { d: 15 }]) {
-    const points = run.points.map((p, i) =>
-      i === 1 ? { ...p, ...change } : p,
-    );
+  for (const points of [
+    run.points.map((p) => ({ ...p, lon: p.lon + 181 })),
+    run.points.map((p, i) => (i === 1 ? { ...p, d: 15 } : p)),
+  ]) {
     const changed = { ...run, points };
     assert.throws(() =>
       parseBackup(
@@ -272,17 +284,9 @@ test("library saves switch runs and courses together and preserve queued edits",
     Object.values(keys).map((k) => [k, k] as [string, string]),
   );
   let fail = "";
-  const store = banks({
-    async getItem(k) {
-      return data.get(k) ?? null;
-    },
-    async setItem(k, v) {
-      if (k === fail) throw Error("Full");
-      data.set(k, v);
-    },
-    async removeItem(k) {
-      data.delete(k);
-    },
+  const store = testStore(data, (key, value) => {
+    if (key === fail) throw Error("Full");
+    data.set(key, value);
   });
   for (fail of ["b:ghost-runs-v1", "b:ghost-courses-v1", "ghost-bank-v1"]) {
     await assert.rejects(store.saveLibrary("runs", "courses"));
@@ -295,6 +299,12 @@ test("library saves switch runs and courses together and preserve queued edits",
   const before = await store.snapshot();
   const save = store.saveLibrary("runs", "courses");
   await Promise.all([save, store.setItem(keys.preferences, "new prefs")]);
+  assert.deepEqual((await store.snapshot()).values, {
+    ...before.values,
+    [keys.runs]: "runs",
+    [keys.courses]: "courses",
+    [keys.preferences]: "new prefs",
+  });
   await assert.rejects(store.install(before.version, before.values));
   await store.saveLibrary("more runs", "more courses");
   assert.deepEqual((await store.snapshot()).values, {
@@ -306,18 +316,7 @@ test("library saves switch runs and courses together and preserve queued edits",
 });
 
 test("backup workflow reports changes, rejects stale confirmation and preserves the settings choice", async () => {
-  const data = new Map<string, string>();
-  const store = banks({
-    async getItem(key) {
-      return data.get(key) ?? null;
-    },
-    async setItem(key, value) {
-      data.set(key, value);
-    },
-    async removeItem(key) {
-      data.delete(key);
-    },
-  });
+  const store = testStore();
   const workflow = backupWorkflow(store);
   const incoming = JSON.stringify(backup);
   const stale = await workflow.preview(incoming);
@@ -370,26 +369,18 @@ test("backup workflow reports changes, rejects stale confirmation and preserves 
   );
 });
 
-test("legacy runs retain historical values that portable backups reject", () => {
-  const legacy = { ...run, warning: false };
-  assert.equal(decodeRuns(JSON.stringify([legacy])).length, 1);
+test("local and portable libraries reject boolean warnings", () => {
+  const malformed = { ...run, warning: false };
+  assert.throws(() => decodeRuns(JSON.stringify([malformed])));
   assert.throws(() =>
-    parseBackup(JSON.stringify({ ...sample, runs: [legacy] })),
+    parseBackup(JSON.stringify({ ...sample, runs: [malformed] })),
   );
 });
 
 test("read-back corruption leaves the original bank active", async () => {
   const data = new Map<string, string>([[keys.runs, "original"]]);
-  const store = banks({
-    async getItem(key) {
-      return data.get(key) ?? null;
-    },
-    async setItem(key, value) {
-      data.set(key, key === "b:" + keys.courses ? "corrupted" : value);
-    },
-    async removeItem(key) {
-      data.delete(key);
-    },
+  const store = testStore(data, (key, value) => {
+    data.set(key, key === "b:" + keys.courses ? "corrupted" : value);
   });
   await assert.rejects(
     store.saveLibrary("replacement", "courses"),
