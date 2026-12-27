@@ -105,3 +105,24 @@ export function records(rows: History) {
     return { span, best, end };
   });
 }
+
+// Keep zero-run periods in the mean once there is enough recorded history.
+export function averages(
+  periods: ReturnType<typeof total>[],
+  values: (number | undefined)[],
+) {
+  let active = 0;
+  return values.map((_, i) => {
+    if (periods[i].runs) active++;
+    if (active < 4) return undefined;
+    const window = values.slice(i - 3, i + 1);
+    if (window.includes(undefined)) return undefined;
+    return window.reduce<number>((sum, v) => sum + (v ?? 0), 0) / 4;
+  });
+}
+export function weekRange(from: number, end: number) {
+  const until = Math.min(from + 6, end);
+  if (from === until) return label(from);
+  const same = dateOf(from).getUTCMonth() === dateOf(until).getUTCMonth();
+  return (same ? dateOf(from).getUTCDate() : label(from)) + "–" + label(until);
+}

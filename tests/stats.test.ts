@@ -49,7 +49,7 @@ test("rolling weeks cross years and exclude day eight", () => {
     5000,
   );
 });
-import { matched, performanceData } from "../src/stats/trends";
+import { matched, performanceData, distanceTrend } from "../src/stats/trends";
 test("monthly opening splits preserve previous PBs and empty months", () => {
   const rows = history([
     run("2024-12-01", 5000, 1200),
@@ -57,7 +57,10 @@ test("monthly opening splits preserve previous PBs and empty months", () => {
     run("2025-02-02", 5000, 1550),
   ]);
   const data = annual(rows, 2025, day(2025, 2, 5));
-  const result = performanceData(data, rows, 1000, 5000);
+  const result = {
+    ...performanceData(data, 1000),
+    ...distanceTrend(data, rows, 5000),
+  };
   assert.deepEqual(result.fastest, [undefined, 1500, undefined]);
   assert.deepEqual(result.progression, [1200, 1200, 1200]);
   assert.deepEqual(result.paces, [undefined, 305, undefined]);
@@ -85,4 +88,30 @@ test("matched courses require two visits in each half and weight courses equally
   assert.equal(result.courses, 2);
   assert.equal(result.attempts, 8);
   assert.equal(result.change?.toFixed(1), "5.0");
+});
+
+import { averages, weekRange, total } from "../src/stats/calendar";
+test("scoreboard averages wait for four active periods and preserve unknown climb", () => {
+  const active = total(history([run("2026-01-01")]));
+  const periods = [active, active, active, total([]), active, active];
+  assert.deepEqual(averages(periods, [1, 2, 3, 0, 5, 6]), [
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    2.5,
+    3.5,
+  ]);
+  assert.equal(averages(periods, [1, 2, 3, 0, undefined, 6]).at(-1), undefined);
+  assert.equal(weekRange(day(2026, 10, 30), day(2026, 11, 2)), "30 Nov–2 Dec");
+  assert.equal(weekRange(day(2026, 11, 21), day(2026, 11, 27)), "21–27 Dec");
+});
+test("distance tiles only show qualifying splits within the chosen year", () => {
+  const rows = history([
+    run("2025-01-01", 10000, 2400),
+    run("2026-02-01", 5000, 1550),
+  ]);
+  const data = annual(rows, 2026, day(2026, 11, 27));
+  assert.equal(distanceTrend(data, rows, 5000).best, 1550);
+  assert.equal(distanceTrend(data, rows, 10000).best, undefined);
 });

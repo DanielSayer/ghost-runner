@@ -14,6 +14,7 @@ export function Plot({
   format,
   line = false,
   faster = false,
+  scoreboard,
 }: {
   values: Value[];
   other?: Value[];
@@ -22,23 +23,28 @@ export function Plot({
   format: (n: number) => string;
   line?: boolean;
   faster?: boolean;
+  scoreboard?: { index: number; select: (index: number) => void };
 }) {
   const c = useTheme(),
     { width, onLayout } = useWidth(useContentWidth() - 32);
-  const [pick, set] = useState<number>();
+  const [pick, setPick] = useState<number>();
+  const set = scoreboard?.select ?? setPick;
   const n = values.length,
     latest = values.reduce<number>(
       (last, v, i) => (v === undefined ? last : i),
       -1,
     ),
-    index = Math.min(pick ?? (latest < 0 ? n - 1 : latest), n - 1);
+    index = Math.min(
+      scoreboard?.index ?? pick ?? (latest < 0 ? n - 1 : latest),
+      n - 1,
+    );
   const touch = useRef({ x: 0, y: 0 });
   const all = [...values, ...(other ?? [])].filter(
     (v): v is number => v !== undefined,
   );
   const low = faster ? Math.max(0, Math.floor(Math.min(...all) * 0.97)) : 0;
   const high = Math.max(low + 1, ...all) * (faster ? 1.03 : 1);
-  const left = 60,
+  const left = scoreboard ? 0 : 60,
     span = Math.max(1, width - left - 6),
     step = span / (line ? Math.max(1, n - 1) : n);
   const x = (i: number) => left + (line && n > 1 ? i : i + 0.5) * step,
@@ -107,18 +113,20 @@ export function Plot({
     );
   return (
     <View onLayout={onLayout} style={{ gap: 4 }}>
-      <Row
-        style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 4 }}
-      >
-        <T weight="bold" color={c.you}>
-          {title}
-        </T>
-        {other && (
-          <T color={c.ghost}>
-            {legend} · {show(other[index])}
+      {!scoreboard && (
+        <Row
+          style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 4 }}
+        >
+          <T weight="bold" color={c.you}>
+            {title}
           </T>
-        )}
-      </Row>
+          {other && (
+            <T color={c.ghost}>
+              {legend} · {show(other[index])}
+            </T>
+          )}
+        </Row>
+      )}
       {faster && (
         <T size={12} color={c.sub}>
           Faster ↑
@@ -153,7 +161,7 @@ export function Plot({
         }}
       >
         <Svg pointerEvents="none" width={width} height={142}>
-          {[low, (high + low) / 2, high].map((v) => (
+          {(scoreboard ? [high] : [low, (high + low) / 2, high]).map((v) => (
             <Line
               key={v}
               x1={left}
@@ -163,43 +171,61 @@ export function Plot({
               stroke={c.line}
             />
           ))}
-          {[low, high].map((v) => (
-            <Text
-              key={v}
-              x={left - 6}
-              y={y(v) + 4}
-              fontSize={10}
-              textAnchor="end"
-              fill={c.sub}
-            >
-              {format(v)}
-            </Text>
-          ))}
-          <Line
-            x1={x(index)}
-            x2={x(index)}
-            y1={9}
-            y2={116}
-            stroke={c.sub}
-            opacity={0.45}
-          />
+          {!scoreboard &&
+            [low, high].map((v) => (
+              <Text
+                key={v}
+                x={left - 6}
+                y={y(v) + 4}
+                fontSize={10}
+                textAnchor="end"
+                fill={c.sub}
+              >
+                {format(v)}
+              </Text>
+            ))}
+          {!scoreboard && (
+            <Line
+              x1={x(index)}
+              x2={x(index)}
+              y1={9}
+              y2={116}
+              stroke={c.sub}
+              opacity={0.45}
+            />
+          )}
           {line
             ? series(values, c.you)
             : values.map((v, i) =>
                 v === undefined ? null : (
                   <Rect
                     key={i}
-                    x={x(i) - step * 0.35}
-                    width={step * 0.7}
+                    x={x(i) - Math.min(18, step * 0.35)}
+                    width={Math.min(36, step * 0.7)}
                     y={y(v)}
                     height={115 - y(v)}
                     rx={3}
                     fill={c.you}
-                    opacity={i === index ? 1 : 0.6}
+                    opacity={i === index ? 1 : 0.4}
                   />
                 ),
               )}
-          {other && series(other, c.ghost, true)}
+          {other &&
+            (scoreboard
+              ? other.map((v, i) =>
+                  v === undefined ? null : (
+                    <Line
+                      key={i}
+                      x1={x(i) - Math.min(19, step * 0.39)}
+                      x2={x(i) + Math.min(19, step * 0.39)}
+                      y1={y(v)}
+                      y2={y(v)}
+                      stroke={c.ghost}
+                      strokeWidth={2.5}
+                    />
+                  ),
+                )
+              : series(other, c.ghost, true))}
           {[...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => (
             <Text
               key={i}

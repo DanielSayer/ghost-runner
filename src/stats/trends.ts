@@ -5,9 +5,8 @@ import { dateOf, type Annual, type History } from "./calendar";
 
 export function performanceData(
   data: Annual,
-  rows: History,
+
   scale: number,
-  distance: number,
 ) {
   const months = data.monthly.map(() => [] as Run[]);
   for (const { d, run } of data.current)
@@ -22,20 +21,6 @@ export function performanceData(
         m.length
       : undefined,
   );
-  let best = Infinity;
-  const opening = (r: Run) => Math.round(sample(r, "d", distance).t);
-  for (const { d, run } of rows) {
-    if (d >= data.start) break;
-    if (run.distance >= distance) best = Math.min(best, opening(run));
-  }
-  const fastest = months.map((m) => {
-    const splits = m.filter((r) => r.distance >= distance).map(opening);
-    return splits.length ? Math.min(...splits) : undefined;
-  });
-  const progression = fastest.map((v) => {
-    if (v !== undefined) best = Math.min(best, v);
-    return isFinite(best) ? best : undefined;
-  });
   const times = data.current.map((r) => pace(r.run));
   const width = Math.max(
     30,
@@ -47,7 +32,7 @@ export function performanceData(
     () => 0,
   );
   for (const t of times) bins[Math.floor((t - base) / width)]++;
-  return { paces, negative, fastest, progression, base, width, bins };
+  return { paces, negative, base, width, bins };
 }
 
 // Equal course weighting prevents a favourite loop dominating the result.
@@ -77,5 +62,33 @@ export function matched<G extends { runs: Run[] }>(data: Annual, groups: G[]) {
     change: details.length ? median(details.map((d) => d.percent)) : undefined,
     attempts,
     courses: details.length,
+  };
+}
+
+export const distances = [1000, 5000, 10000, 21097.5];
+export function distanceTrend(data: Annual, rows: History, distance: number) {
+  const months = data.monthly.map(() => [] as Run[]);
+  for (const { d, run } of data.current)
+    months[dateOf(d).getUTCMonth()].push(run);
+  let best = Infinity;
+  const opening = (r: Run) => Math.round(sample(r, "d", distance).t);
+  for (const { d, run } of rows) {
+    if (d >= data.start) break;
+    if (run.distance >= distance) best = Math.min(best, opening(run));
+  }
+  const fastest = months.map((m) => {
+    const splits = m.filter((r) => r.distance >= distance).map(opening);
+    return splits.length ? Math.min(...splits) : undefined;
+  });
+  const progression = fastest.map((v) => {
+    if (v !== undefined) best = Math.min(best, v);
+    return isFinite(best) ? best : undefined;
+  });
+
+  const recorded = fastest.filter((v) => v !== undefined);
+  return {
+    fastest,
+    progression,
+    best: recorded.length ? Math.min(...recorded) : undefined,
   };
 }

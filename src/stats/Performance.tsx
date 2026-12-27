@@ -1,33 +1,27 @@
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
-import { Action, Card, T, useTheme } from "../ui/theme";
+import { Action, Button, Row, Card, T, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
 import { useSessionNavigation, useLibrary } from "../library/session";
 import { clock } from "../engine/clock";
 import { months, type Annual, type History } from "./calendar";
-import { Options } from "./Volume";
-import { Plot } from "./Plot";
-import { matched, performanceData } from "./trends";
 
-export function Performance({ data, rows }: { data: Annual; rows: History }) {
+import { Plot } from "./Plot";
+import { matched, performanceData, distances, distanceTrend } from "./trends";
+
+export function Performance({ data }: { data: Annual }) {
   const { groups } = useLibrary(),
     c = useTheme(),
     u = useUnits();
-  const [choice, set] = useState(0);
+
   const { openCourse } = useSessionNavigation();
   const { courses, attempts, change, details } = useMemo(
     () => matched(data, groups),
     [data, groups],
   );
   const p = useMemo(
-    () =>
-      performanceData(
-        data,
-        rows,
-        u.paceScale,
-        [1000, 5000, 10000, 21097.5][choice],
-      ),
-    [data, rows, u.paceScale, choice],
+    () => performanceData(data, u.paceScale),
+    [data, u.paceScale],
   );
   return (
     <>
@@ -43,29 +37,6 @@ export function Performance({ data, rows }: { data: Annual; rows: History }) {
           format={(v) => clock(v) + u.per}
         />
         <T color={c.sub}>Each run counts once, including pauses.</T>
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <T display size={19}>
-          Distance bests
-        </T>
-        <Options
-          names={["1 km", "5 km", "10 km", "Half"]}
-          value={choice}
-          set={set}
-        />
-        <Plot
-          key={choice}
-          line
-          faster
-          values={p.fastest}
-          other={p.progression}
-          labels={months}
-          format={clock}
-          legend="Lifetime PB"
-        />
-        <T color={c.sub}>
-          Fastest opening split each month, including longer runs.
-        </T>
       </Card>
       <Card style={{ gap: 10 }}>
         <T display size={19}>
@@ -143,5 +114,117 @@ export function Performance({ data, rows }: { data: Annual; rows: History }) {
         </T>
       </Card>
     </>
+  );
+}
+
+export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
+  const c = useTheme(),
+    [choice, set] = useState(2);
+  const trends = useMemo(
+    () => distances.map((d) => distanceTrend(data, rows, d)),
+    [data, rows],
+  );
+  const selected =
+    trends[choice].best !== undefined
+      ? choice
+      : trends.findIndex((t) => t.best !== undefined);
+  const trend = trends[selected];
+  if (!trend)
+    return (
+      <Card style={{ gap: 8 }}>
+        <T display size={19}>
+          Distance bests
+        </T>
+        <T color={c.sub}>
+          Record a run of at least 1 km to see your opening splits.
+        </T>
+      </Card>
+    );
+  const labels = ["1 km", "5 km", "10 km", "Half marathon"];
+  const first = trend.fastest.findIndex((v) => v !== undefined);
+  const last = trend.fastest.reduce<number>(
+    (prev, v, i) => (v === undefined ? prev : i),
+    first,
+  );
+  const diff = (trend.fastest[first] ?? 0) - (trend.fastest[last] ?? 0);
+  return (
+    <Card style={{ gap: 12 }}>
+      <T display size={19}>
+        Distance bests
+      </T>
+      {[
+        [0, 1],
+        [2, 3],
+      ].map((pair, row) => (
+        <Row key={row} style={{ marginBottom: row ? 0 : -12 }}>
+          {pair.map((i) => {
+            const active = i === selected,
+              time = trends[i].best,
+              value = time === undefined ? "—" : clock(time);
+            return (
+              <Button
+                key={i}
+                label={
+                  labels[i] +
+                  ", " +
+                  (time === undefined ? "No qualifying runs" : value)
+                }
+                selected={active}
+                disabled={time === undefined}
+                press={() => set(i)}
+                style={{
+                  flex: 1,
+                  alignItems: "flex-start",
+                  gap: 3,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderLeftWidth: i % 2,
+                  borderLeftColor: c.line,
+                  borderTopWidth: 2,
+                  borderTopColor: active ? c.you : c.line,
+                }}
+              >
+                <T size={13} color={c.sub}>
+                  {labels[i]}
+                </T>
+                <T
+                  display
+                  size={20}
+                  color={active ? c.you : time === undefined ? c.sub : c.ink}
+                >
+                  {value}
+                </T>
+              </Button>
+            );
+          })}
+        </Row>
+      ))}
+      {last > first ? (
+        <>
+          <Plot
+            key={selected}
+            line
+            faster
+            values={trend.fastest.slice(first, last + 1)}
+            labels={months.slice(first, last + 1)}
+            format={clock}
+            other={trend.progression.slice(first, last + 1)}
+            legend="Lifetime PB"
+          />
+          <T color={diff > 0 ? c.you : c.sub}>
+            {diff === 0
+              ? "Same time as"
+              : clock(Math.abs(diff)) +
+                (diff > 0 ? " faster than" : " slower than")}{" "}
+            {months[first]} · {months[last]} opening split
+          </T>
+        </>
+      ) : (
+        <T color={c.sub}>
+          {months[first]} opening split · Trend available with another month of
+          runs.
+        </T>
+      )}
+    </Card>
   );
 }

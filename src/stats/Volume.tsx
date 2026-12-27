@@ -1,36 +1,8 @@
-import { useState } from "react";
 import { View } from "react-native";
-import { Card, T, Row, useTheme, Segmented } from "../ui/theme";
+import { Card, T, Row, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
 import { Plot } from "./Plot";
-import {
-  type Annual,
-  type records,
-  label,
-  months,
-  monday,
-  dateOf,
-} from "./calendar";
-export function Options({
-  names,
-  value,
-  set,
-}: {
-  names: string[];
-  value: number;
-  set: (i: number) => void;
-}) {
-  const c = useTheme();
-  return (
-    <Segmented
-      role="tab"
-      track={c.bg}
-      options={names.map((text, value) => ({ text, value }))}
-      value={value}
-      change={set}
-    />
-  );
-}
+import { type Annual, type records, label, monday, dateOf } from "./calendar";
 function hours(s: number) {
   const m = Math.round(s / 60);
   return Math.floor(m / 60) + "h " + (m % 60) + "m";
@@ -96,31 +68,9 @@ export function Volume({
   bests: ReturnType<typeof records>;
 }) {
   const c = useTheme(),
-    u = useUnits(),
-    [period, setPeriod] = useState(0),
-    [metric, setMetric] = useState(0);
-  const { summary: s, prior, weekly, monthly, start, end, cumulative } = data;
+    u = useUnits();
+  const { summary: s, prior, start, end, cumulative } = data;
   const year = dateOf(start).getUTCFullYear();
-  const get = (t: typeof s) =>
-    [
-      t.distance / u.scale,
-      t.time / 3600,
-      t.runs,
-      t.days,
-      t.coverage === t.runs ? u.height(t.gain) : undefined,
-    ][metric];
-  const unit = [u.unit, "h", "runs", "days", u.elevation][metric];
-  const format = (v: number) =>
-    metric === 1
-      ? hours(v * 3600)
-      : Number(v.toFixed(metric === 0 ? 1 : 2)) + " " + unit;
-  const values = weekly.map(get);
-  const rolling = values.slice(3).map((_, i) => {
-    const group = values.slice(i, i + 4);
-    return group.includes(undefined)
-      ? undefined
-      : group.reduce<number>((a, b) => a + (b ?? 0), 0) / 4;
-  });
   const diff = s.distance - prior.distance;
   return (
     <>
@@ -167,41 +117,6 @@ export function Volume({
             Climb recorded on {s.coverage} of {s.runs} runs
           </T>
         )}
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <Row style={{ gap: 8, flexWrap: "wrap" }}>
-          <T display size={19}>
-            Volume
-          </T>
-          <View style={{ flex: 1, minWidth: 180 }}>
-            <Options
-              names={["Weekly", "Monthly"]}
-              value={period}
-              set={setPeriod}
-            />
-          </View>
-        </Row>
-        <Options
-          names={[u.unit, "Time", "Runs", "Days", "Climb"]}
-          value={metric}
-          set={setMetric}
-        />
-        <Plot
-          key={period + "-" + metric}
-          values={period ? monthly.map(get) : values.slice(3)}
-          other={period ? undefined : rolling}
-          legend="4-week avg"
-          labels={
-            period
-              ? months
-              : weekly.slice(3).map((w) => "Week of " + label(w.from))
-          }
-          format={format}
-        />
-        <T size={12} color={c.sub}>
-          {period ? "Monthly totals" : "12 weeks"} through {label(end)}
-          {metric === 4 ? " · Complete climb data only" : ""}
-        </T>
       </Card>
       <Card style={{ gap: 12 }}>
         <T display size={19}>
