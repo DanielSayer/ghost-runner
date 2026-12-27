@@ -1,13 +1,7 @@
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
-import {
-  House,
-  Route,
-  MapPinned,
-  Waypoints,
-  CircleUserRound,
-} from "lucide-react-native";
+import { House, Route, MapPinned, CircleUserRound } from "lucide-react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useTheme } from "../../ui/theme";
 
@@ -51,17 +45,10 @@ export default function MainTabs() {
         }}
       />
       <Tabs.Screen
-        name="courses"
+        name="(routes)"
         options={{
-          title: "Courses",
+          title: "Routes",
           tabBarIcon: ({ color }) => <MapPinned color={color} size={23} />,
-        }}
-      />
-      <Tabs.Screen
-        name="segments"
-        options={{
-          title: "Segments",
-          tabBarIcon: ({ color }) => <Waypoints color={color} size={23} />,
         }}
       />
       <Tabs.Screen

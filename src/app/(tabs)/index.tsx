@@ -29,7 +29,7 @@ import {
   useResults,
   useSessionNavigation,
 } from "../../library/session";
-const tabs = ["/runs", "/courses", "/segments", "/profile"] as const;
+const tabs = ["/runs", "/courses", "/profile"] as const;
 
 export default function Home() {
   const layout = useScreenLayout();
