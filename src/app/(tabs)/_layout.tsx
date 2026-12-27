@@ -1,7 +1,13 @@
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
-import { House, Route, MapPinned, CircleUserRound } from "lucide-react-native";
+import {
+  House,
+  ChartColumn,
+  Route,
+  MapPinned,
+  CircleUserRound,
+} from "lucide-react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useTheme } from "../../ui/theme";
 
@@ -49,6 +55,13 @@ export default function MainTabs() {
         options={{
           title: "Routes",
           tabBarIcon: ({ color }) => <MapPinned color={color} size={23} />,
+        }}
+      />
+      <Tabs.Screen
+        name="stats"
+        options={{
+          title: "Stats",
+          tabBarIcon: ({ color }) => <ChartColumn color={color} size={23} />,
         }}
       />
       <Tabs.Screen

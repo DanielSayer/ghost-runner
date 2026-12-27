@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import Svg, { Line, Rect, Polyline, Circle, Text } from "react-native-svg";
+import { useTheme, T, Row } from "../ui/theme";
+import { useContentWidth } from "../ui/ScreenHeader";
+import { useWidth } from "../ui/useWidth";
+
+type Value = number | undefined;
+export function Plot({
+  values,
+  other,
+  legend,
+  labels,
+  format,
+  line = false,
+  zoom = false,
+}: {
+  values: Value[];
+  other?: Value[];
+  legend?: string;
+  labels: string[];
+  format: (n: number) => string;
+  line?: boolean;
+  zoom?: boolean;
+}) {
+  const c = useTheme(),
+    { width, onLayout } = useWidth(useContentWidth() - 32);
+  const [pick, set] = useState<number>();
+  const n = values.length,
+    index = Math.min(pick ?? n - 1, n - 1);
+  const all = [...values, ...(other ?? [])].filter(
+    (v): v is number => v !== undefined,
+  );
+  const low = zoom ? Math.max(0, Math.floor(Math.min(...all) * 0.97)) : 0;
+  const high = Math.max(low + 1, ...all);
+  const left = 54,
+    span = Math.max(1, width - left - 6),
+    step = span / (line ? Math.max(1, n - 1) : n);
+  const x = (i: number) => left + (line && n > 1 ? i : i + 0.5) * step,
+    y = (v: number) => 115 - ((v - low) / (high - low)) * 100;
+  const show = (v: Value) => (v === undefined ? "—" : format(v));
+  const series = (data: Value[], color: string, dashed = false) => {
+    const chunks: string[][] = [[]];
+    data.forEach((v, i) => {
+      if (v === undefined) chunks.push([]);
+      else chunks.at(-1)!.push(x(i) + "," + y(v));
+    });
+    return (
+      <>
+        {chunks.map((p, i) =>
+          p.length > 1 ? (
+            <Polyline
+              key={i}
+              points={p.join(" ")}
+              stroke={color}
+              strokeWidth={2.5}
+              fill="none"
+              strokeDasharray={dashed ? "5 4" : undefined}
+            />
+          ) : null,
+        )}
+        {data.map((v, i) =>
+          v !== undefined && (n <= 15 || index === i) ? (
+            <Circle
+              key={i}
+              cx={x(i)}
+              cy={y(v)}
+              r={index === i ? 4 : 2.5}
+              fill={color}
+            />
+          ) : null,
+        )}
+      </>
+    );
+  };
+  if (!all.length) return <T color={c.sub}>No matching recordings.</T>;
+  const title = labels[index] + " · " + show(values[index]);
+  return (
+    <View onLayout={onLayout} style={{ gap: 4 }}>
+      <Row
+        style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 4 }}
+      >
+        <T weight="bold" color={c.you}>
+          {title}
+        </T>
+        {other && (
+          <T color={c.ghost}>
+            {legend} · {show(other[index])}
+          </T>
+        )}
+      </Row>
+      <Pressable
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={
+          title + (other ? ", " + legend + " " + show(other[index]) : "")
+        }
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) =>
+          set(
+            Math.min(
+              n - 1,
+              Math.max(
+                0,
+                index + (e.nativeEvent.actionName === "increment" ? 1 : -1),
+              ),
+            ),
+          )
+        }
+        onPress={(e) =>
+          set(
+            Math.min(
+              n - 1,
+              Math.max(0, Math.round((e.nativeEvent.locationX - x(0)) / step)),
+            ),
+          )
+        }
+      >
+        <Svg pointerEvents="none" width={width} height={142}>
+          {[low, (high + low) / 2, high].map((v) => (
+            <Line
+              key={v}
+              x1={left}
+              x2={width}
+              y1={y(v)}
+              y2={y(v)}
+              stroke={c.line}
+            />
+          ))}
+          {[low, high].map((v) => (
+            <Text
+              key={v}
+              x={left - 6}
+              y={y(v) + 4}
+              fontSize={10}
+              textAnchor="end"
+              fill={c.sub}
+            >
+              {format(v)}
+            </Text>
+          ))}
+          <Line
+            x1={x(index)}
+            x2={x(index)}
+            y1={9}
+            y2={116}
+            stroke={c.sub}
+            opacity={0.45}
+          />
+          {line
+            ? series(values, c.you)
+            : values.map((v, i) =>
+                v === undefined ? null : (
+                  <Rect
+                    key={i}
+                    x={x(i) - step * 0.35}
+                    width={step * 0.7}
+                    y={y(v)}
+                    height={115 - y(v)}
+                    rx={3}
+                    fill={c.you}
+                    opacity={i === index ? 1 : 0.6}
+                  />
+                ),
+              )}
+          {other && series(other, c.ghost, true)}
+          {[...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => (
+            <Text
+              key={i}
+              x={n < 4 ? x(i) : i === 0 ? left : i === n - 1 ? width : x(i)}
+              textAnchor={
+                n < 4
+                  ? "middle"
+                  : i === 0
+                    ? "start"
+                    : i === n - 1
+                      ? "end"
+                      : "middle"
+              }
+              y={136}
+              fontSize={11}
+              fill={c.sub}
+            >
+              {labels[i]}
+            </Text>
+          ))}
+        </Svg>
+      </Pressable>
+    </View>
+  );
+}

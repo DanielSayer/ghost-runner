@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { annual, day, history, records } from "../src/stats/volume";
+import { annual, day, history, records } from "../src/stats/calendar";
 import type { Run } from "../src/engine/recording";
 function run(date: string, distance = 5000, duration = 1500) {
   return {
