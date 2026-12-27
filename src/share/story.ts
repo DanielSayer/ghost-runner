@@ -2,7 +2,7 @@ import { compare } from "../engine/alignment";
 import { sample } from "../engine/sampling";
 import type { Run } from "../engine/recording";
 
-// The entire payload crossing into the renderer. No activity objects, GPS or labels.
+// Race data sent to the renderer alongside the display unit. No activity objects, GPS or labels.
 export function story(you: Run, ghost: Run) {
   const race = compare(you, ghost);
   if (

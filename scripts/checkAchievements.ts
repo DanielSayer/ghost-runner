@@ -43,9 +43,21 @@ async function main() {
       const chunks: Buffer[] = [];
       for await (const chunk of stream) chunks.push(chunk);
       const png = Buffer.concat(chunks);
-      assert.equal(png.toString("ascii", 1, 4), "PNG");
-      assert.equal(png.readUInt32BE(16), 1080);
-      assert.equal(png.readUInt32BE(20), height);
+      assert.deepEqual(
+        png.subarray(0, 8),
+        Buffer.from("89504e470d0a1a0a", "hex"),
+      );
+      assert.deepEqual(
+        png.subarray(-12),
+        Buffer.from("0000000049454e44ae426082", "hex"),
+      );
+      const size = await page.evaluate(async (base64) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + base64;
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      }, png.toString("base64"));
+      assert.deepEqual(size, [1080, height]);
     }
     await tab("Profile");
     await tap("Edit avatar");

@@ -56,14 +56,23 @@ test("film keeps a common clock through a pass and freezes at the first finish",
   const hook = frame(race, 0);
   assert.ok(hook.b > hook.a);
   assert.equal(hook.gap, race.gaps[race.moment]);
+  const other = race.splits.map((time, i) => time + race.gaps[i]);
+  function elapsed(times: number[], fraction: number) {
+    const index = fraction * (times.length - 1);
+    const i = Math.floor(index);
+    return times[i] + (times[Math.ceil(index)] - times[i]) * (index - i);
+  }
   let previous = 0;
   for (let i = 48; i <= 288; i++) {
     const { a, b, f, gap } = frame(race, i / 24);
     assert.ok(f >= previous && f <= 1);
     previous = f;
+    assert.ok(Math.abs(elapsed(race.splits, a) - elapsed(other, b)) < 1e-6);
     if (i < 288) assert.equal(Math.sign(a - b), Math.sign(gap));
   }
   const result = frame(race, 14);
+  const finish = frame(race, 12);
+  assert.deepEqual([result.a, result.b], [finish.a, finish.b]);
   assert.equal(result.a, 1);
   assert.ok(result.b < 1);
   assert.equal(result.gap, 18);

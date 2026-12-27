@@ -5,7 +5,6 @@ import Svg, { Rect } from "react-native-svg";
 import { Share2, X } from "lucide-react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { toByteArray } from "base64-js";
 import { Sheet } from "../ui/Sheet";
 import { Action, IconButton, Row, Segmented, T, useTheme } from "../ui/theme";
 function raster(svg: Svg, height: number) {
@@ -33,8 +32,7 @@ async function send(svg: Svg, height: number) {
   if (!(await Sharing.isAvailableAsync())) throw Error();
   const file = new File(Paths.cache, "ghost-runner-" + Date.now() + ".png");
   try {
-    file.create();
-    file.write(toByteArray(data));
+    await file.write(data, { encoding: "base64" });
     await Sharing.shareAsync(file.uri, {
       mimeType: "image/png",
       UTI: "public.png",

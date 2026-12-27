@@ -10,6 +10,7 @@ import * as Sharing from "expo-sharing";
 import { Action, T, useTheme } from "../ui/theme";
 import { ScreenHeader } from "../ui/ScreenHeader";
 import type { Run } from "../engine/recording";
+import { filmMessage, filmScript } from "./filmBridge";
 import { story } from "./story";
 
 export function Film({
@@ -73,11 +74,7 @@ export function Film({
       return;
     }
     setProgress(0);
-    player.current?.injectJavaScript(
-      "window.renderFilm(" +
-        data +
-        ").catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify({error:true})));true;",
-    );
+    player.current?.injectJavaScript(filmScript("renderFilm", data));
   }
   return (
     <Modal onRequestClose={close} animationType="slide">
@@ -121,19 +118,15 @@ export function Film({
               onError={fail}
               onRenderProcessGone={fail}
               onContentProcessDidTerminate={fail}
-              injectedJavaScript={
-                "window.preview(" +
-                data +
-                ").catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify({error:true})));true;"
-              }
+              injectedJavaScript={filmScript("preview", data)}
               onMessage={async (event) => {
                 try {
-                  const msg = JSON.parse(event.nativeEvent.data);
-                  if (msg.error) fail();
-                  if (msg.ready) setReady(true);
-                  if (msg.progress !== undefined) setProgress(msg.progress);
-                  if (msg.chunk) chunks.current.push(msg.chunk);
-                  if (msg.done) {
+                  const msg = filmMessage(event.nativeEvent.data, chunks.current);
+                  if ("error" in msg) fail();
+                  else if ("ready" in msg) setReady(true);
+                  else if ("progress" in msg) setProgress(msg.progress);
+                  else if ("chunk" in msg) chunks.current.push(msg.chunk);
+                  else {
                     const video = new File(
                       Paths.cache,
                       "ghost-" + Date.now() + ".mp4",

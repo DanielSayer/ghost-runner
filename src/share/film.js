@@ -136,22 +136,12 @@ function marker([x, y], self) {
   const color = self ? you : ghost,
     side = self ? -1 : 1;
   const left = self ? x - 134 : x + 28;
-  stroke(
-    [
-      [x, y],
-      [x + side * 40, y],
-    ],
-    bg,
-    9,
-  );
-  stroke(
-    [
-      [x, y],
-      [x + side * 40, y],
-    ],
-    color,
-    4,
-  );
+  const connector = [
+    [x, y],
+    [x + side * 40, y],
+  ];
+  stroke(connector, bg, 9);
+  stroke(connector, color, 4);
   ctx.beginPath();
   ctx.roundRect(left, y - 25, 106, 50, 14);
   ctx.fillStyle = color;
@@ -207,6 +197,7 @@ function at(values, f) {
 }
 // Both markers use the same elapsed time. The lead is measured at the
 // last checkpoint reached by both runners, as are the two split clocks.
+// The finish shows both final times even if the trailing marker is still short.
 function position(values, time) {
   if (time >= values[values.length - 1]) return 1;
   let lo = 0,
@@ -217,7 +208,7 @@ function position(values, time) {
     else hi = mid;
   }
   return (
-    (lo + clamp((time - values[lo]) / (values[hi] - values[lo] || 1))) /
+    (lo + clamp((time - values[lo]) / (values[hi] - values[lo]))) /
     (values.length - 1)
   );
 }
