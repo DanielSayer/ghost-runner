@@ -74,7 +74,6 @@ export function ShareCard({
         }
         return (
           <G>
-            {" "}
             {Array.from({ length: 19 }, (_, i) => (
               <Circle
                 key={i}

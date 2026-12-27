@@ -1,7 +1,6 @@
-import { compare } from "../engine/alignment";
-import { metres } from "../engine/geometry";
+import { compare, endpointsMatch } from "../engine/alignment";
 import type { Run } from "../engine/recording";
-import { recordedSplits } from "../library/splitTiming";
+import { eligibleSection, recordedSplits } from "../library/splitTiming";
 import type { Score } from "./ledger";
 
 // Only retain the checkpoint summary for adjacent attempts. Re-importing
@@ -82,7 +81,6 @@ function course(total: number) {
       }
       if (
         attempts.length >= 2 &&
-        sections.length &&
         run.duration < sections.reduce((a, b) => a + b, 0) &&
         sections.every(Number.isFinite)
       )
@@ -110,7 +108,7 @@ function course(total: number) {
       recordedSplits(attempts[0], run).forEach((s, i) => {
         sections[i] = Math.min(
           sections[i] ?? Infinity,
-          s.gap ? Infinity : s.elapsed,
+          eligibleSection(s) ? s.elapsed : Infinity,
         );
       });
     return last;
@@ -142,8 +140,8 @@ export function courseHistory(groups: { id: string; runs: Run[] }[]) {
       if (!reversed) {
         for (const other of firsts) {
           if (
-            metres(run.points[0], other.points.at(-1)!) > 35 ||
-            metres(run.points.at(-1)!, other.points[0]) > 35
+            !endpointsMatch(run.points[0], other.points.at(-1)!) ||
+            !endpointsMatch(run.points.at(-1)!, other.points[0])
           )
             continue;
           const back = {

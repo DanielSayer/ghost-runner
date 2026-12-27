@@ -9,6 +9,7 @@ import { useSessionNavigation } from "../library/session";
 import { identity } from "../engine/recording";
 import { date } from "../library/runLabel";
 import { Badge, rarity } from "./Badge";
+import { validBirthday } from "./profile";
 import type { Medal } from "./ledger";
 
 export function hidden(m: Medal) {
@@ -33,7 +34,7 @@ function hint(m: Medal) {
     return "Take a closer look at the calendar.";
   return "Sometimes history repeats itself.";
 }
-const quotes: Record<string, string> = {
+const quotes: Partial<Record<string, string>> = {
   "Back From the Dead": "You were never really out of it.",
   Everest: "And you didn’t even need an oxygen tank.",
   Metronome: "Are you sure you’re human?",
@@ -67,10 +68,7 @@ function Birthday({
   const [day, month] = value.split("/").map(Number);
   const valid =
     /^\d{1,2}\/\d{1,2}$/.test(value) &&
-    month > 0 &&
-    month <= 12 &&
-    day > 0 &&
-    day <= new Date(2000, month, 0).getDate();
+    validBirthday(month, day);
   return (
     <View style={{ gap: 8 }}>
       <Row style={{ gap: 8, flexWrap: "wrap" }}>
@@ -211,8 +209,7 @@ export function Detail({
                 >
                   <View
                     style={{
-                      width: ((100 * m.progress) / m.target +
-                        "%") as `${number}%`,
+                      width: `${(100 * m.progress) / m.target}%`,
                       height: 6,
                       borderRadius: 3,
                       backgroundColor: c.you,

@@ -1,3 +1,4 @@
+import { earnedOn } from "../achievements/ledger";
 import { useCabinet } from "../achievements/useCabinet";
 import { Redirect, router } from "expo-router";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react-native";
@@ -21,7 +22,7 @@ export default function Results() {
   const { groups } = useLibrary();
   const { value } = useCabinet();
   const { outcomes, report } = useResults();
-  // Starting a replay clears the library receipt. Keep this batch on Back.
+  // Replay clears clean receipts. Keep this batch for Back.
   const [batch] = useState(outcomes);
   const pages = useMemo(() => importedRuns(groups, batch), [groups, batch]);
   const list = useRef<FlatList<ImportResult>>(null);
@@ -31,12 +32,11 @@ export default function Results() {
   useEffect(() => {
     if (saved) confirm();
   }, [saved]);
-  if (!pages.length) return <Redirect href="/" />;
+  if (!saved) return <Redirect href="/" />;
   const current = Math.min(index, pages.length - 1);
   const earned =
-    value?.medals.filter(
-      (m) =>
-        m.run === pages[current].run || m.editions.includes(pages[current].run),
+    value?.medals.filter((m) =>
+      earnedOn(m, (run) => run === pages[current].run),
     ) ?? [];
   const mixed = hasSkippedFiles(batch);
   const done = () => {

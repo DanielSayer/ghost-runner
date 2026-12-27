@@ -7,7 +7,6 @@ import {
   Action,
   Button,
   Card,
-  IconButton,
   Row,
   Segmented,
   T,
@@ -37,7 +36,6 @@ function Editor({
   const [writing, lock] = useState(false),
     [error, fail] = useState(false);
   async function save(done: () => void) {
-    if (writing) return;
     lock(true);
     try {
       await Storage.setItem(keys.avatar, JSON.stringify(draft));
@@ -57,7 +55,9 @@ function Editor({
           <T display size={20}>
             Edit avatar
           </T>
-          <IconButton bare icon={X} label="Cancel" press={() => dismiss()} />
+          <Button label="Cancel" disabled={writing} press={() => dismiss()}>
+            <X size={20} color={c.sub} opacity={writing ? 0.5 : 1} />
+          </Button>
         </Row>
       )}
     >

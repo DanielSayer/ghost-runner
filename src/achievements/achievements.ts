@@ -1,5 +1,6 @@
-import { identity, type Point, type Run } from "../engine/recording";
-import { metres } from "../engine/geometry";
+import { chronological } from "../library/history";
+import type { Point, Run } from "../engine/recording";
+import { haversine, metres } from "../engine/geometry";
 import { segmentHistory } from "./segments";
 import type { Result } from "../segments/model";
 import { ledger } from "./ledger";
@@ -10,16 +11,11 @@ import type { Goal } from "./catalogue";
 
 // Course geometry uses a local projection. Travel can cross the date line.
 function distanceKm(home: Point, start: Point) {
-  const radians = Math.PI / 180;
-  const a =
-    Math.sin(((home.lat - start.lat) * radians) / 2) ** 2 +
-    Math.cos(home.lat * radians) *
-      Math.cos(start.lat * radians) *
-      Math.sin(((home.lon - start.lon) * radians) / 2) ** 2;
+  const a = haversine(home, start);
   return 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-const numbers: Record<number, Goal> = {
+const numbers: Partial<Record<number, Goal>> = {
   690: "Nice.",
   404: "Not Found",
   420: "The Meaning of Life",
@@ -42,11 +38,7 @@ export function* achievements(
   const segments = yield* segmentHistory(results);
   const entries = groups
     .flatMap((g) => g.runs.map((run) => ({ run, id: g.id })))
-    .sort(
-      (a, b) =>
-        a.run.start - b.run.start ||
-        identity(a.run).localeCompare(identity(b.run)),
-    );
+    .sort((a, b) => chronological(a.run, b.run));
   let km = 0,
     hours = 0,
     ascent = 0,
@@ -83,7 +75,8 @@ export function* achievements(
     score("duration", run.duration / 3600);
     score("hill", gain);
     score("climb", ascent);
-    if (numbers[n]) score(numbers[n]);
+    const goal = numbers[n];
+    if (goal) score(goal);
     if (n >= 495 && n <= 499) score("So Close");
     if (n >= 501 && n <= 505) score("A Little Extra");
     if (n >= 100 && n <= 105) score("The Bare Minimum");
@@ -129,8 +122,6 @@ export function* achievements(
     earned: book.earned,
     km,
     runs: entries.length,
-    hours,
-    ascent,
   };
 }
 export type Collection =

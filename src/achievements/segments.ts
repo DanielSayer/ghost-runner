@@ -1,5 +1,6 @@
 import type { Run } from "../engine/recording";
-import { isLoop, windows, type Result } from "../segments/model";
+import { sessionBests } from "../segments/insights";
+import { duration, isLoop, windows, type Result } from "../segments/model";
 import type { Score } from "./ledger";
 
 // Only saved boundaries are stable enough for a collectible. Keep a single
@@ -19,13 +20,9 @@ export function* segmentHistory(results: Result[]) {
     const first = route.source.points.find((p) => p.d >= route.from)?.altitude;
     const last = route.source.points.find((p) => p.d >= route.to)?.altitude;
     if (first != null && last != null && last - first >= 10) hills.add(result);
-    for (const e of efforts) {
-      if (e.uncertain) continue;
+    for (const e of sessionBests(efforts)) {
       const row = passes.get(e.source) ?? new Map<Result, number>();
-      row.set(
-        result,
-        Math.min(row.get(result) ?? Infinity, Math.round(e.end - e.start)),
-      );
+      row.set(result, Math.round(duration(e)));
       passes.set(e.source, row);
     }
     yield;

@@ -3,12 +3,12 @@ import { Row, T, useTheme } from "../ui/theme";
 import mark from "./mark.json";
 
 export function Mark({
-  size = 24,
+  size,
   color,
   eyes,
   outline,
 }: {
-  size?: number;
+  size: number;
   color?: string;
   eyes?: string;
   outline?: string;

@@ -79,6 +79,16 @@ test("secret kilometres use displayed precision and ghosts use previous attempt"
   assert.equal(collect([run(1, 4046)])("Not Found").run, undefined);
 });
 
+test("a win over the previous attempt can miss the PB", () => {
+  const best = run(1),
+    previous = run(2, 5000, 1520),
+    latest = run(3, 5000, 1510);
+  const get = collect([latest, previous, best]);
+  assert.equal(get("Ghostbuster").run, latest);
+  assert.equal(get("Ghostbuster").ghost, previous);
+  assert.equal(get("Ghost Hunter").progress, 1);
+});
+
 test("course goals use current saved plans, ascent excludes missing data", () => {
   const a = run(1),
     b = run(2, 5000, 1495);
@@ -124,15 +134,26 @@ test("PB, comeback and theoretical best compare only to earlier efforts", () => 
   assert.equal(get("Every Second Counts").run, c);
   assert.equal(get("Third Time Lucky").run, c);
 });
+test("a PB slower than the sum of prior best splits misses the Holy Grail", () => {
+  const a = run(1, 2000, 600),
+    b = run(2, 2000, 600),
+    pb = run(3, 2000, 590);
+  // Complementary 280/320 and 320/280 splits give a 560-second best.
+  for (const p of a.points) p.t -= Math.min(p.d, 2000 - p.d) * 0.02;
+  for (const p of b.points) p.t += Math.min(p.d, 2000 - p.d) * 0.02;
+  assert.equal(collect([a, b, pb])("The Holy Grail").run, undefined);
+});
 test("weeks cross New Year, calendar days and repeated local dates are distinct", () => {
+  const fifth = run(2, 5000, 1500, 0, 2026);
   const get = collect([
     run(29),
+    { ...run(29, 5000, 1520), start: run(29).start + 3600 },
     run(30),
     run(31),
     run(1, 5000, 1500, 0, 2026),
-    run(2, 5000, 1500, 0, 2026),
+    fifth,
   ]);
-  assert.ok(get("Full House").run);
+  assert.equal(get("Full House").run, fifth);
   assert.equal(get("In the Groove").progress, 1);
   assert.equal(get("Seven Days").progress, 5);
   const leap = collect([run(29, 5000, 1500, 1, 2024)]);

@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { identity } from "../engine/recording";
+import { identity, type Run } from "../engine/recording";
 import { useState } from "react";
 import { FlatList, ScrollView, View, useWindowDimensions } from "react-native";
 import { ShareCard } from "../achievements/ShareCard";
@@ -18,7 +18,7 @@ import {
 import { Badge } from "../achievements/Badge";
 import { Detail, hidden, progress } from "../achievements/Detail";
 import { useCabinet } from "../achievements/useCabinet";
-import type { Medal } from "../achievements/ledger";
+import { earnedOn, type Medal } from "../achievements/ledger";
 import { objectives } from "../achievements/catalogue";
 
 const categories = ["Recent", "Milestones", ...Object.keys(objectives)];
@@ -46,19 +46,16 @@ export default function Achievements() {
   const { medals, earned } = value;
   const medal = medals.find((m) => m.title === selected);
   const earnedMedals = medals
-    .filter((m) => m.run)
-    .sort((a, b) => b.run!.start - a.run!.start);
+    .filter((m): m is Medal & { run: Run } => !!m.run)
+    .sort((a, b) => b.run.start - a.run.start);
   const pins = (profile?.pins ?? []).flatMap((t) =>
     earnedMedals.filter((m) => m.title === t),
   );
   const batch = id
-    ? earnedMedals.filter(
-        (m) =>
-          identity(m.run!) === id || m.editions.some((r) => identity(r) === id),
-      )
+    ? earnedMedals.filter((m) => earnedOn(m, (r) => identity(r) === id))
     : [];
-  const category =
-    filter || (batch.length ? "This run" : earned ? "Recent" : "Milestones");
+  const fallback = earned ? "Recent" : "Milestones";
+  const category = filter || (batch.length ? "This run" : fallback);
   const byFamily = new Map<string, Medal[]>();
   for (const m of medals)
     byFamily.set(m.family, [...(byFamily.get(m.family) ?? []), m]);
@@ -117,7 +114,7 @@ export default function Achievements() {
                       press={() => {
                         if (m) open(m);
                         else {
-                          show(earned ? "Recent" : "Milestones");
+                          show(fallback);
                           setTip(true);
                         }
                       }}
@@ -147,7 +144,7 @@ export default function Achievements() {
                   );
                 })}
               </Row>
-              {(!earned || tip || !pins.length) && (
+              {(tip || !pins.length) && (
                 <T color={c.sub} style={{ textAlign: "center" }}>
                   {earned
                     ? "Open an earned medal below to pin it."
@@ -200,7 +197,7 @@ export default function Achievements() {
             <Button
               label={title + (m.run ? ", earned" : ", locked")}
               style={{
-                width: (100 / columns + "%") as `${number}%`,
+                width: `${100 / columns}%`,
                 paddingVertical: 12,
                 paddingHorizontal: 4,
                 gap: 6,
@@ -223,7 +220,7 @@ export default function Achievements() {
       />
       {medal && (
         <Detail
-          share={(m) => share(m)}
+          share={share}
           medal={medal}
           family={byFamily.get(medal.family)!}
           select={open}

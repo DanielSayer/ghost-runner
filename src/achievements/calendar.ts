@@ -2,7 +2,7 @@ import type { Run } from "../engine/recording";
 import type { Goal } from "./catalogue";
 import type { Score } from "./ledger";
 
-const events: Record<string, Goal> = {
+const events: Partial<Record<string, Goal>> = {
   "1-1": "New Year, New Me",
   "2-14": "Running on Love",
   "2-29": "Leap of Faith",
@@ -58,7 +58,8 @@ export function calendar(birthday?: string) {
       month = y * 12 + m,
       key = m + "-" + d;
     first ??= date;
-    if (events[key]) score(events[key]);
+    const event = events[key];
+    if (event) score(event);
     if (key === birthday) score("Happy Birthday to Me");
     if (d === 13 && weekday === 5) score("Unlucky for Some");
     if (key === "12-25") score("Christmas Spirit", collect("xmas", y));

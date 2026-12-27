@@ -7,24 +7,26 @@ export function pacing() {
   const records = new Map<number, number>(),
     pbWeeks = streak();
   return (run: Run, week: number, score: Score) => {
-    const time = (d: number) =>
-      run.distance >= d ? sample(run, "d", d).t : Infinity;
-    const five = time(5000),
-      ten = time(10000);
-    score("Breaking Thirty", five < 1800);
-    score("The Twenty-Five Club", five < 1500);
-    score("Breaking Twenty", five < 1200);
-    score("Speed Demon", five < 1080);
-    score("Beat the Hour", ten < 3600);
-    score("Nifty Fifty", ten < 3000);
-    score("Forty Below", ten < 2400);
-    score("Double Trouble", time(21097.5) < 7200);
-    score("The Four Hour Club", time(42195) < 14400);
+    const time = (d: number) => sample(run, "d", d).t;
     let improved = 0;
     for (const d of [1000, 3000, 5000, 10000, 21097.5, 42195]) {
       if (run.distance < d) break;
+      const elapsed = time(d);
+      if (d === 5000) {
+        score("Breaking Thirty", elapsed < 1800);
+        score("The Twenty-Five Club", elapsed < 1500);
+        score("Breaking Twenty", elapsed < 1200);
+        score("Speed Demon", elapsed < 1080);
+        if (Math.abs(2 * time(2500) - elapsed) <= 1)
+          score("Perfectly Balanced");
+      } else if (d === 10000) {
+        score("Beat the Hour", elapsed < 3600);
+        score("Nifty Fifty", elapsed < 3000);
+        score("Forty Below", elapsed < 2400);
+      } else if (d === 21097.5) score("Double Trouble", elapsed < 7200);
+      else if (d === 42195) score("The Four Hour Club", elapsed < 14400);
       const best = records.get(d),
-        t = Math.round(time(d));
+        t = Math.round(elapsed);
       if (best === undefined || t < best) {
         if (best !== undefined) {
           improved++;
@@ -35,12 +37,9 @@ export function pacing() {
     }
     if (improved) score("A Good Month", pbWeeks(week));
     if (improved >= 3) score("Record Breaker");
-    if (run.distance >= 5000) {
-      if (time(run.distance / 2) > run.duration / 2) {
-        score("Negative Split");
-        if (run.distance >= 21097.5) score("The Long Game");
-      }
-      if (Math.abs(2 * time(2500) - five) <= 1) score("Perfectly Balanced");
+    if (run.distance >= 5000 && time(run.distance / 2) > run.duration / 2) {
+      score("Negative Split");
+      if (run.distance >= 21097.5) score("The Long Game");
     }
     const splits: number[] = [];
     let previous = 0,
@@ -50,13 +49,15 @@ export function pacing() {
       const t = time(d),
         split = Math.round(t - previous);
       previous = t;
-      const change = Math.sign(split - splits.at(-1)!);
+      const prior = splits.at(-1);
+      splits.push(split);
+      if (prior === undefined) continue;
+      const change = Math.sign(split - prior);
       if (change === 0) score("Seeing Double");
       alternating =
         change && change === -sign ? alternating + 1 : change ? 1 : 0;
       if (alternating >= 9) score("Consistently Inconsistent");
       sign = change;
-      splits.push(split);
       if (splits.length >= 3 && splits.slice(-3).every((s) => s === split))
         score("Human Stopwatch");
       if (splits.length >= 5) {
@@ -70,6 +71,7 @@ export function pacing() {
       score("Saved the Best for Last");
     if (splits.length >= 10 && splits[0] < Math.min(...splits.slice(1, 10)))
       score("Out of the Gates");
-    if (splits[0] - splits.at(-1)! >= 30) score("Empty the Tank");
+    if (splits.length >= 2 && splits[0] - splits[splits.length - 1] >= 30)
+      score("Empty the Tank");
   };
 }

@@ -8,8 +8,8 @@ import { keys } from "../storage/banks";
 import Storage from "../storage/storage";
 import { useWork } from "../work/useWork";
 import { achievements, type Collection, type Group } from "./achievements";
+import { readProfile, type Profile } from "./profile";
 
-type Profile = { pins: string[]; birthday?: string };
 const write = async (p: Profile) =>
   Storage.setItem(keys.cabinet, JSON.stringify(p));
 // Opening the cabinet from an import receipt should reuse the completed work.
@@ -43,14 +43,7 @@ export function useCabinet() {
     Storage.getItem(keys.cabinet)
       .then((raw) => {
         if (!active) return;
-        const p: Profile = JSON.parse(raw ?? '{"pins":[]}');
-        if (
-          !Array.isArray(p.pins) ||
-          !p.pins.every((t) => typeof t === "string") ||
-          p.pins.length > 3
-        )
-          throw Error();
-        set(p);
+        set(readProfile(raw));
       })
       .catch(() => {
         if (active) fail(true);

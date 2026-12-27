@@ -14,6 +14,9 @@ export type Medal = {
   ghost?: Run;
   editions: Run[];
 };
+export function earnedOn(medal: Medal, matches: (run: Run) => boolean) {
+  return !!medal.run && (matches(medal.run) || medal.editions.some(matches));
+}
 export type Score = (goal: Goal, value?: boolean | number, ghost?: Run) => void;
 export function ledger() {
   const medals: Medal[] = [];
