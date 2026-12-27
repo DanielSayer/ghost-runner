@@ -42,7 +42,6 @@ Native builds use MapLibre with OpenFreeMap. Expo Go uses [react-native-maps](ht
 
 **Check** import two files, close the app, reopen on Home, delete one and choose a replacement. Repeat with duplicate and malformed files. Verify on Android directly, not only in a web browser.
 
-**Verified in Expo Go on the Pixel 9 Pro emulator.** Two real FIT recordings grouped together. Swapping and relaunching preserved the paused position. With isolated storage, deleting a run returned to the library after relaunch. A single batch restored the missing run, detected the duplicate and rejected a malformed GPX. The replacement comparison opened successfully. Storage failures and legacy metadata refresh have automated coverage.
 
 ## Replay acceptance criteria
 
