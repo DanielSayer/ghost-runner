@@ -31,7 +31,12 @@ export function frame(points: Fix[], width: number, height: number) {
     longitudeDelta: (width * perPixel) / cos,
   };
 }
-export function pins(run: Run, scale = 1000) {
+export function pins(run: Run, scale = 1000, highlight?: Fix[]) {
+  if (highlight)
+    return [
+      { point: highlight[0], label: "Start" },
+      { point: highlight[highlight.length - 1], label: "End" },
+    ];
   const start = run.points[0],
     finish = run.points[run.points.length - 1];
   const marks =

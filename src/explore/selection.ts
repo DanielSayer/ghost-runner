@@ -14,6 +14,8 @@ type Event =
   | { type: "source"; run: Run }
   | { type: "pick"; hit: Hit };
 
+export const tooShort = (start: Hit, end: Hit) => end.d - start.d < minimumSpan;
+
 export function selectStretch(state: Selection, event: Event): Selection {
   switch (event.type) {
     case "clear":
@@ -26,7 +28,7 @@ export function selectStretch(state: Selection, event: Event): Selection {
       if (state.mode === "start" && event.hit.run === state.source)
         return { mode: "finish", source: state.source, start: event.hit };
       if (state.mode === "finish" && event.hit.run === state.source) {
-        if (event.hit.d - state.start.d < minimumSpan)
+        if (tooShort(state.start, event.hit))
           return { ...state, near: undefined };
         return {
           mode: "stretch",

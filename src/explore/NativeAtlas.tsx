@@ -11,6 +11,7 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../ui/theme";
+import { useMapTimeout } from "../maps/useMapTimeout";
 import { MapCredits } from "../maps/MapCredits";
 import { geographic, project, type Scene, type XY } from "./atlas";
 import type { Props, Viewport } from "./view";
@@ -133,10 +134,7 @@ export default function NativeAtlas({
   }, [view]);
   // Keep drawing the local tracks while the style downloads. Never reuse
   // a pending response after an opt-out, a style change or a retry.
-  const [download, setDownload] = useState<{
-    url: string;
-    style: string;
-  }>();
+  const [style, setStyle] = useState<string>();
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (!streetUrl) return;
@@ -150,19 +148,14 @@ export default function NativeAtlas({
         const { version, layers } = JSON.parse(style);
         if (version !== 8 || !Array.isArray(layers))
           throw Error("Invalid street style");
-        if (!request.signal.aborted) setDownload({ url: streetUrl, style });
+        if (!request.signal.aborted) setStyle(style);
       })
       .catch(() => {
         if (!request.signal.aborted) failed();
       });
     return () => request.abort();
   }, [streetUrl, failed]);
-  useEffect(() => {
-    if (!streetUrl || loaded) return;
-    const timer = setTimeout(failed, 15000);
-    return () => clearTimeout(timer);
-  }, [streetUrl, loaded, failed]);
-  const style = download?.url === streetUrl ? download?.style : undefined;
+  useMapTimeout(!!streetUrl && !loaded, failed);
   const base = useMemo(
     () =>
       style ?? {

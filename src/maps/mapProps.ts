@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
 import type { Fix, Run } from "../engine/recording";
+import type { Palette } from "../ui/palettes";
+
+export function gainStyle(sign: number, c: Palette) {
+  return {
+    color: sign === 0 ? c.sub : sign > 0 ? c.you : c.warning,
+    dashed: sign < 0,
+  };
+}
 
 export type Runners = {
   clock: {

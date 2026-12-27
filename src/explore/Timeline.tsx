@@ -11,6 +11,10 @@ import { progress, type Dates } from "./periods";
 
 export function useTimeline(atlas: Atlas, enabled: boolean) {
   const total = atlas.tracks.size;
+  const runs = useMemo(
+    () => (atlas.order ? Array.from(atlas.tracks.keys()) : []),
+    [atlas],
+  );
   const [cursor, set] = useState<{
     atlas: Atlas;
     through: number;
@@ -39,6 +43,7 @@ export function useTimeline(atlas: Atlas, enabled: boolean) {
     };
   }, [atlas, total, from, enabled]);
   return {
+    runs,
     through,
     play: from !== undefined,
     toggle: () => {
@@ -54,22 +59,24 @@ export function useTimeline(atlas: Atlas, enabled: boolean) {
 }
 
 export function Timeline({
-  atlas,
   clock,
   ready,
 }: {
-  atlas: Atlas;
   clock: ReturnType<typeof useTimeline>;
   ready: boolean;
 }) {
   const c = useTheme(),
     u = useUnits();
-  const { through, play, toggle, scrub } = clock;
-  const { runs, totals } = useMemo(() => {
-    const runs = Array.from(atlas.tracks.keys());
-    let d = 0;
-    return { runs, totals: runs.map((r) => (d += r.distance)) };
-  }, [atlas]);
+  const { runs, through, play, toggle, scrub } = clock;
+  const totals = useMemo(() => {
+    const distances: number[] = [];
+    let total = 0;
+    for (const run of runs) {
+      total += run.distance;
+      distances.push(total);
+    }
+    return distances;
+  }, [runs]);
   const n = runs.length;
   if (!n) return <T>No routes in this period.</T>;
   const Icon = play ? Pause : Play;

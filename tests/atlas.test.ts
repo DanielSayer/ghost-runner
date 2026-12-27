@@ -112,8 +112,18 @@ test("ten laps heat the oval ten times but count as one unique run", () => {
 });
 test("a return trip adds another pass while stationary fixes add none", () => {
   const r = run(1);
-  r.points.splice(2, 0, ...Array(20).fill(r.points[1]));
-  const scene = drain(paint(drain(indexRuns([r])), box, 0.00002));
+  const bounds: Box = [0.0019, -0.001, 0.0021, 0.001];
+  const draw = (trip: typeof r) =>
+    drain(paint(drain(indexRuns([trip])), bounds, 0.00002));
+  const scene = draw(r);
   assert.ok(scene.lines[0].length > 0);
   assert.deepEqual(scene.lines[0], scene.passLines[1]);
+  const paused = run(1);
+  paused.points = [
+    ...r.points.slice(0, 2),
+    ...Array.from({ length: 20 }, (_, i) => ({ ...r.points[1], t: 26 + i })),
+    ...r.points.slice(2).map((p) => ({ ...p, t: p.t + 20 })),
+  ];
+  paused.duration += 20;
+  assert.deepEqual(draw(paused).passLines, scene.passLines);
 });

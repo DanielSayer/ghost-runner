@@ -67,8 +67,15 @@ test("scrubbing back and forth reuses edges and applies both heat scales in date
     [10, 3, 3],
     [2, 1, 1],
   ]) {
-    assert.ok(historyLines(scene, through, false)[unique].length);
-    assert.ok(historyLines(scene, through, true)[passes].length);
+    for (const [countPasses, expected] of [
+      [false, unique],
+      [true, passes],
+    ] as const) {
+      const bands = historyLines(scene, through, countPasses);
+      assert.deepEqual(bands.flatMap((lines, i) => (lines.length ? [i] : [])), [
+        expected,
+      ]);
+    }
   }
   assert.equal(historyLines(scene, 0, false).flat().length, 0);
   assert.ok(
@@ -87,12 +94,17 @@ test("same-grid comparisons distinguish both exclusive paths and shared paths in
       run(2023, 1, 0.003),
     ]),
   );
-  const view = periodAtlas(atlas, { first: year(2025), second: year(2024) });
-  const scene = drain(paint(view, box, 0.00002));
-  assert.equal(scene.visible.size, 4);
-  for (const [i, y] of [0.002, 0.001, 0].entries()) {
-    assert.ok(scene.lines[i].length);
-    assert.ok(scene.lines[i].every(([p]) => Math.abs(p[1] - y) < 1e-8));
+  for (const [first, second, latitudes] of [
+    [2025, 2024, [0.002, 0.001, 0]],
+    [2024, 2025, [0.001, 0.002, 0]],
+  ] as const) {
+    const view = periodAtlas(atlas, { first: year(first), second: year(second) });
+    const scene = drain(paint(view, box, 0.00002));
+    assert.equal(scene.visible.size, 4);
+    for (const [i, y] of latitudes.entries()) {
+      assert.ok(scene.lines[i].length);
+      assert.ok(scene.lines[i].every(([p]) => Math.abs(p[1] - y) < 1e-8));
+    }
   }
 });
 
@@ -105,11 +117,12 @@ test("fitting a route leaves space for the controls and key", () => {
   assert.ok(1 / v.scale > 250, "the single-row key leaves room for the route");
 });
 
-test("resizing the map keeps playback running but a pan or new period pauses it", () => {
+test("history playback requires the same atlas and viewport objects", () => {
   const atlas = timelineAtlas(drain(indexRuns([run(2025, 1), run(2025, 2)])));
   const view = fitBox(atlas.bounds, { width: 360, height: 400 });
   const scene = { atlas, view };
   assert.ok(canContinueHistory(scene, atlas, view));
+  assert.ok(!canContinueHistory(scene, atlas, { ...view }));
   assert.ok(!canContinueHistory(scene, atlas, { ...view, center: [0, 1] }));
   assert.ok(
     !canContinueHistory(scene, periodAtlas(atlas, { first: year(2025) }), view),

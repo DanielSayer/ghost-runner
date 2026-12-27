@@ -7,7 +7,8 @@ import {
   pad,
   type Box,
 } from "../src/explore/atlas";
-export function synthetic(count: number, spread: boolean) {
+
+function synthetic(count: number, spread: boolean) {
   return Array.from({ length: count }, (_, i) => {
     const x = spread ? (i % 40) * 0.2 : 0,
       y = spread ? Math.floor(i / 40) * 0.2 : 0;
@@ -25,8 +26,9 @@ export function synthetic(count: number, spread: boolean) {
     };
   });
 }
-function measure<T>(name: string, work: Generator<void, T>) {
+function measure<T>(name: string, startWork: () => Generator<void, T>) {
   const start = performance.now();
+  const work = startWork();
   for (;;) {
     const r = work.next();
     if (r.done) {
@@ -39,19 +41,20 @@ for (const spread of [false, true]) {
   const runs = synthetic(1200, spread);
   console.log(spread ? "spread" : "dense");
   const before = process.memoryUsage().heapUsed;
-  const atlas = measure("cold", indexRuns(runs));
-  measure("warm", indexRuns(runs));
+  const atlas = measure("cold", () => indexRuns(runs));
+  measure("warm", () => indexRuns(runs));
   const box: Box = pad(atlas.bounds, 0.002);
-  const scene = measure("overview", paint(atlas, box, (box[2] - box[0]) / 120));
+  const scene = measure("overview", () =>
+    paint(atlas, box, (box[2] - box[0]) / 120),
+  );
   console.log(
     "edges",
     scene.lines.flat().length,
     "heap delta MB",
     (process.memoryUsage().heapUsed - before) / 1e6,
   );
-  measure("cached overview", paint(atlas, box, (box[2] - box[0]) / 120));
-  const history = measure(
-    "timeline index and overview",
+  measure("cached overview", () => paint(atlas, box, (box[2] - box[0]) / 120));
+  const history = measure("timeline index and overview", () =>
     paint(timelineAtlas(atlas), box, (box[2] - box[0]) / 120),
   );
   const frames = performance.now();
@@ -70,7 +73,7 @@ for (const spread of [false, true]) {
     "ms, total edge references",
     edges,
   );
-  measure("zoom", paint(atlas, [0.017, -0.003, 0.024, 0.003], 0.00006));
+  measure("zoom", () => paint(atlas, [0.017, -0.003, 0.024, 0.003], 0.00006));
   const start = performance.now();
   console.log(
     "hits",

@@ -20,7 +20,9 @@ import MapView, {
 import type { Run, Fix } from "../engine/recording";
 import { T, useTheme } from "../ui/theme";
 import type { GeographicProps } from "./Geographic.native";
+import { gainStyle } from "./mapProps";
 import { coordinate, frame, pins } from "./camera";
+import { useMapTimeout } from "./useMapTimeout";
 
 function mapStyle(c: ReturnType<typeof useTheme>): MapStyleElement[] {
   return [
@@ -75,13 +77,7 @@ const Track = memo(function Track({
         strokeWidth={3.5}
         zIndex={1}
       />
-      {(highlight
-        ? [
-            { point: highlight[0], label: "Start" },
-            { point: highlight[highlight.length - 1], label: "End" },
-          ]
-        : pins(run, u.scale)
-      ).map(({ point, label }) => (
+      {pins(run, u.scale, highlight).map(({ point, label }) => (
         <Marker
           key={label}
           coordinate={coordinate(point)}
@@ -193,17 +189,18 @@ export function Geographic({
   const overlays = useMemo(
     () => (
       <>
-        {segments?.map((s, i) => (
-          <Polyline
-            key={i}
-            coordinates={s.points.map(coordinate)}
-            strokeWidth={5}
-            lineDashPattern={s.gain < -0.05 ? [6, 4] : undefined}
-            strokeColor={
-              Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
-            }
-          />
-        ))}
+        {segments?.map((s, i) => {
+          const { color, dashed } = gainStyle(s.gain, c);
+          return (
+            <Polyline
+              key={i}
+              coordinates={s.points.map(coordinate)}
+              strokeWidth={5}
+              lineDashPattern={dashed ? [6, 4] : undefined}
+              strokeColor={color}
+            />
+          );
+        })}
         {selected && (
           <Polyline
             coordinates={selected.map(coordinate)}
@@ -241,13 +238,9 @@ export function Geographic({
     update();
     return playback.clock.subscribe(update);
   }, [ready, overview, mode, playback, size]);
+  useMapTimeout(!loaded && Platform.OS === "android", failed);
   useEffect(() => {
-    if (loaded || Platform.OS !== "android") return;
-    const timer = setTimeout(failed, 15000);
-    return () => clearTimeout(timer);
-  }, [loaded, failed]);
-  useEffect(() => {
-    if (!ready || !overview || mode === "manual") return;
+    if (!ready || !overview) return;
     if (mode === "section" && section) {
       ref.current?.animateToRegion(
         frame(section, size.width, size.height),

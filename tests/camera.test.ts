@@ -6,11 +6,18 @@ import { palettes } from "../src/ui/palettes";
 import { frame, pins } from "../src/maps/camera";
 import { track } from "../src/engine/recording";
 
-test("MapLibre clips native markers at the viewport above the credits", () => {
+test("MapLibre declares a clipped map around markers with credits outside", () => {
   const source = readFileSync("src/maps/LibreMap.tsx", "utf8");
-  const viewport = source.split(/<Map\b/)[0];
-  const wrapper = viewport.slice(viewport.lastIndexOf("<View"));
-  assert.match(wrapper, /overflow:\s*["']hidden["']/);
+  const mapStart = source.search(/<Map\b/);
+  const mapEnd = source.indexOf("</Map>", mapStart);
+  assert.ok(mapStart >= 0 && mapEnd > mapStart);
+  const wrapper = source.slice(source.lastIndexOf("<View", mapStart), mapStart);
+  assert.match(wrapper, /style=\{\{[^}]*overflow:\s*["']hidden["'][^}]*\}\}/);
+  assert.doesNotMatch(wrapper, /<\/View>/);
+  const map = source.slice(mapStart, mapEnd);
+  assert.match(map, /<Marker\b/);
+  assert.match(map, /<MovingPins\b/);
+  assert.match(source.slice(mapEnd), /^<\/Map>\s*\)\}\s*<\/View>\s*<MapCredits\b/);
 });
 
 test("follow mode keeps both runners inside the padded viewport", () => {

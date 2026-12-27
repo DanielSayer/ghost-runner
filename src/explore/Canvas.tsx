@@ -30,13 +30,7 @@ export default memo(function Canvas({
     (u - x) / scale + width / 2,
     (y - v) / scale + height / 2,
   ];
-  const bands =
-    scene &&
-    (through !== undefined
-      ? historyLines(scene, through, passes)
-      : passes
-        ? scene.passLines
-        : scene.lines);
+  const bands = scene && historyLines(scene, through, passes);
   const reset = () => offset.setValue({ x: 0, y: 0 });
   const gestures = PanResponder.create({
     onStartShouldSetPanResponder: () => true,

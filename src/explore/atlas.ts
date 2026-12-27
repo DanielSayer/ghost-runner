@@ -10,14 +10,18 @@ export const geographic = ([x, y]: XY): XY => [
   x,
   (180 / Math.PI) * Math.atan(Math.sinh((y * Math.PI) / 180)),
 ];
-const blank = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
+export const blank = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
 function include(b: Box, x: number, y: number) {
   b[0] = Math.min(b[0], x);
   b[1] = Math.min(b[1], y);
   b[2] = Math.max(b[2], x);
   b[3] = Math.max(b[3], y);
 }
-export function overlaps(a: Box, b: Box) {
+export function includeBox(bounds: Box, box: Box) {
+  include(bounds, box[0], box[1]);
+  include(bounds, box[2], box[3]);
+}
+function overlaps(a: Box, b: Box) {
   return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 export function pad(b: Box, d: number): Box {
@@ -76,8 +80,7 @@ export function* indexRuns(runs: Run[]): Generator<void, Atlas> {
         if (box[0] !== Infinity) {
           box[1] = project(0, box[1])[1];
           box[3] = project(0, box[3])[1];
-          include(track.bounds, box[0], box[1]);
-          include(track.bounds, box[2], box[3]);
+          includeBox(track.bounds, box);
         }
         track.blocks.push(box);
         if (track.blocks.length % 64 === 0) yield;
@@ -86,8 +89,7 @@ export function* indexRuns(runs: Run[]): Generator<void, Atlas> {
     }
     if (track.bounds[0] !== Infinity) {
       tracks.set(run, track);
-      include(bounds, track.bounds[0], track.bounds[1]);
-      include(bounds, track.bounds[2], track.bounds[3]);
+      includeBox(bounds, track.bounds);
     }
     yield;
   }
@@ -148,16 +150,15 @@ export function hits(atlas: Atlas, [x, y]: XY, radius: number, only?: Run) {
           continue;
         // For the activity list one witness inside the tap circle suffices.
         // Resolve exact source passes only after choosing the recording.
+        const [u, v] = project(a.lon, a.lat);
         if (!only) {
-          const v = project(0, a.lat)[1];
-          const error = Math.hypot(a.lon - x, v - y);
+          const error = Math.hypot(u - x, v - y);
           if (error <= radius) {
-            passes[0] = { run, d: a.d, error, point: [a.lon, v] };
+            passes[0] = { run, d: a.d, error, point: [u, v] };
             break;
           }
         }
-        const [u, v] = project(a.lon, a.lat),
-          dx = z.lon - u,
+        const dx = z.lon - u,
           dy = project(z.lon, z.lat)[1] - v;
         const f = Math.max(
           0,
@@ -215,10 +216,15 @@ function visit(edge: Edge, run: Run, atlas: Atlas) {
   } else if (atlas.comparison && unique)
     edge.mask = (edge.mask ?? 0) | (atlas.comparison.has(run) ? 1 : 2);
 }
-const threshold = (count: number) =>
-  count === 1 || count === 2 || count === 5 || count === 10;
-export function historyLines(scene: Scene, through: number, passes: boolean) {
-  if (!scene.history) return passes ? scene.passLines : scene.lines;
+const milestones = [1, 2, 5, 10];
+const threshold = (count: number) => milestones.includes(count);
+export function historyLines(
+  scene: Scene,
+  through: number | undefined,
+  passes: boolean,
+) {
+  if (through === undefined || !scene.history)
+    return passes ? scene.passLines : scene.lines;
   const lines: XY[][][] = [[], [], [], []];
   for (const { line, at } of scene.history) {
     const times = passes ? at.passes : at.runs;
@@ -265,7 +271,6 @@ export function* paint(
       contains(box, track.bounds) ||
       track.blocks.some(
         (b, j) =>
-          b[0] !== Infinity &&
           overlaps(b, box) &&
           (contains(box, b) ||
             intersects(
@@ -305,12 +310,7 @@ function* aggregate(
       const end = Math.min(p.length - 1, (i + 1) * stride);
       // Whole blocks need neither per-edge clipping nor gap checks. Sample
       // by travelled distance, always retaining block and viewport boundaries.
-      const full =
-        !track.gaps.has(i) &&
-        b[0] >= box[0] &&
-        b[1] >= box[1] &&
-        b[2] <= box[2] &&
-        b[3] <= box[3];
+      const full = !track.gaps.has(i) && contains(box, b);
       const spacing = full
         ? step * 50000 * Math.cos((p[end].lat * Math.PI) / 180)
         : 0;
@@ -368,8 +368,11 @@ function* aggregate(
   }
   const lines: XY[][][] = [[], [], [], []];
   const passLines: XY[][][] = [[], [], [], []];
-  const band = (count: number) =>
-    count >= 10 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0;
+  function band(count: number) {
+    let i = milestones.length - 1;
+    while (i > 0 && count < milestones[i]) i--;
+    return i;
+  }
   const history: HistoryLine[] | undefined = atlas.order ? [] : undefined;
   function add(edge: Edge) {
     const line = [edge.a, edge.b];

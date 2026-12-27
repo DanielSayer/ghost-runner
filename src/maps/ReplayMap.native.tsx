@@ -1,5 +1,5 @@
 import { useAppearance } from "../ui/Appearance";
-import { streets, mapAvailable } from "../settings/preferences";
+import { streets, mapAvailable, offline } from "../settings/preferences";
 import { useMemo, useState } from "react";
 import { Modal, View, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -30,9 +30,8 @@ export function ReplayMap({ children, ...positions }: MapProps) {
     else change((prev) => (prev === "section" ? "overview" : prev));
   }
   const [failed, fail] = useState(false);
-  const network = useNetInfo(),
-    offline =
-      network.isConnected === false || network.isInternetReachable === false;
+  const network = useNetInfo();
+  const isOffline = offline(network);
   const visible = mapAvailable(prefs, network, failed);
   const unavailable = useMemo(() => () => fail(true), []);
   if (!visible && full) expand(false);
@@ -159,11 +158,11 @@ export function ReplayMap({ children, ...positions }: MapProps) {
             <T size={12} color={c.sub} style={{ flex: 1 }}>
               {!allowed
                 ? "Route view"
-                : offline
+                : isOffline
                   ? "Showing route offline"
                   : "Map unavailable"}
             </T>
-            {allowed && !offline && (
+            {allowed && !isOffline && (
               <Button label="Retry map" press={() => fail(false)}>
                 <T weight="semi" color={c.you}>
                   Retry map

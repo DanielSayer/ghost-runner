@@ -7,13 +7,12 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import {
   View,
   FlatList,
-  Platform,
   ScrollView,
   AccessibilityInfo,
   useWindowDimensions,
 } from "react-native";
 import { Screen } from "../ui/Screen";
-import { isRunningInExpoGo } from "expo";
+import { installed as native } from "../installed";
 import { useNetInfo } from "@react-native-community/netinfo";
 import {
   CalendarDays,
@@ -43,7 +42,7 @@ import {
 import { ScreenHeader } from "../ui/ScreenHeader";
 import { useAppearance, useUnits } from "../ui/Appearance";
 import { basemap, type MapStyle } from "../maps/basemap";
-import { mapAvailable } from "../settings/preferences";
+import { mapAvailable, offline, streets } from "../settings/preferences";
 import {
   useLibrary,
   useSessionNavigation,
@@ -64,6 +63,7 @@ import { useWork } from "../work/useWork";
 import Surface from "./Surface";
 import {
   canContinueHistory,
+  initialZoomButtons,
   extent,
   fitBox,
   type Size,
@@ -72,7 +72,8 @@ import {
 import { definition } from "../segments/model";
 import { resolveSaved } from "../segments/discover";
 import { minimumSpan } from "../segments/editorSpan";
-import { selectStretch, type Selection } from "./selection";
+import type { Span } from "../engine/segmentMatch";
+import { selectStretch, tooShort, type Selection } from "./selection";
 import type { Run } from "../engine/recording";
 
 export default function Explore() {
@@ -139,13 +140,15 @@ function Explorer({
 }) {
   const { fontScale } = useWindowDimensions();
   const narrow = area.width / fontScale < 335;
-  const [reader, setReader] = useState(false);
+  const [reader, setReader] = useState<boolean>();
   useEffect(() => {
     const subscription = AccessibilityInfo.addEventListener(
       "screenReaderChanged",
       setReader,
     );
-    void AccessibilityInfo.isScreenReaderEnabled().then(setReader, () => {});
+    void initialZoomButtons(AccessibilityInfo.isScreenReaderEnabled()).then(
+      (enabled) => setReader((current) => current ?? enabled),
+    );
     return () => subscription.remove();
   }, []);
   const [dates, setDates] = useState<Dates>();
@@ -167,20 +170,18 @@ function Explorer({
   const style = override ?? prefs.map;
   const [failed, fail] = useState(false);
   const unavailable = useCallback(() => fail(true), []);
-  const native = Platform.OS !== "web" && !isRunningInExpoGo();
   const zoomButtons = !native || reader;
-  const streets =
-    native && mapAvailable({ ...prefs, map: style }, network, failed);
-  const base = basemap(streets ? style : "Route", c);
-  const offline =
-    network.isConnected === false || network.isInternetReachable === false;
+  const effective = { ...prefs, map: style };
+  const showStreets = native && mapAvailable(effective, network, failed);
+  const base = basemap(showStreets ? style : "Route", c);
+  const isOffline = offline(network);
   const [layers, showLayers] = useState(false);
   const [frequency, setFrequency] = useState("runs");
   const [mode, setMode] = useState("Routes"),
     [tab, setTab] = useState("Runs");
   const [returnView, remember] = useState<{ view: Viewport; mode: string }>();
   const history = !!returnView;
-  const filtered = useMemo(() => periodAtlas(library, dates), [library, dates]);
+  const filtered = periodAtlas(library, dates);
   const atlas = history ? timelineAtlas(filtered) : filtered;
   const { exploreSegments } = segments;
   useEffect(() => {
@@ -243,7 +244,7 @@ function Explorer({
   function pick(hit: Hit) {
     select({ type: "pick", hit });
     say(
-      start && hit.d - start.d < minimumSpan
+      start && tooShort(start, hit)
         ? "Choose a finish at least " + u.distance(minimumSpan) + " later."
         : "",
     );
@@ -294,7 +295,9 @@ function Explorer({
           ),
           open: () => openCourse(g.id),
         }));
-    if (!near && tab === "Segments")
+    if (!near && tab === "Segments") {
+      const visible = ({ source, from, to }: Span & { source: Run }) =>
+        value?.visible.has(source) && intersects(source, from, to, box);
       return (segments.results ?? [])
         .map(({ route, efforts }) => ({
           route,
@@ -302,21 +305,15 @@ function Explorer({
             ? efforts.filter((e) => atlas.tracks.has(e.source))
             : efforts,
         }))
-        .filter(({ route: r, efforts }) =>
-          dates
-            ? efforts.some(
-                (e) =>
-                  value?.visible.has(e.source) &&
-                  intersects(e.source, e.from, e.to, box),
-              )
-            : value?.visible.has(r.source) &&
-              intersects(r.source, r.from, r.to, box),
+        .filter(({ route, efforts }) =>
+          dates ? efforts.some(visible) : visible(route),
         )
         .map(({ route: r, efforts }) => ({
           title: r.name,
           detail: count(efforts.length, "effort"),
           open: () => segments.open(r),
         }));
+    }
     const list = near
       ? near.map((h) => h.run)
       : Array.from(value?.visible ?? []).sort((a, b) => b.start - a.start);
@@ -365,10 +362,6 @@ function Explorer({
   const period = dates?.second
     ? dates.first.label + " vs " + dates.second.label
     : (dates?.first.label ?? "All time");
-  const ordered = useMemo(
-    () => (atlas.order ? Array.from(atlas.tracks.keys()) : []),
-    [atlas],
-  );
   const panel = comparing ? "Totals" : "History";
   function toggleHistory() {
     clear();
@@ -472,17 +465,14 @@ function Explorer({
               press={() => showLayers(true)}
             />
           )}
-          {native &&
-            prefs.online === "On" &&
-            style !== "Route" &&
-            (offline || failed) && (
-              <Action
-                label={offline ? "Offline" : "Retry streets"}
-                disabled={offline}
-                press={() => fail(false)}
-                style={{ flexShrink: 1 }}
-              />
-            )}
+          {native && streets(effective) && (isOffline || failed) && (
+            <Action
+              label={isOffline ? "Offline" : "Retry streets"}
+              disabled={isOffline}
+              press={() => fail(false)}
+              style={{ flexShrink: 1 }}
+            />
+          )}
           <View style={{ flex: 1 }} pointerEvents="none" />
           {!indexing && atlas.tracks.size > 0 && (
             <IconButton
@@ -504,7 +494,7 @@ function Explorer({
             style={{
               position: "absolute",
               right: 10,
-              bottom: streets ? 30 : 12,
+              bottom: showStreets ? 30 : 12,
               gap: 6,
             }}
           >
@@ -522,7 +512,7 @@ function Explorer({
             press={() => showLayers(true)}
             style={{
               position: "absolute",
-              bottom: streets ? 30 : 10,
+              bottom: showStreets ? 30 : 10,
               left: 10,
               maxWidth: zoomButtons ? "75%" : "94%",
               backgroundColor: ink.bg,
@@ -574,7 +564,7 @@ function Explorer({
             fail(false);
           }}
           native={native}
-          offline={offline}
+          offline={isOffline}
           failed={failed}
         />
       )}
@@ -589,9 +579,7 @@ function Explorer({
             choose(false);
             expand(false);
             const filtered = periodAtlas(library, range);
-            const nextView = filtered.tracks.size
-              ? fitBox(filtered.bounds, listSize)
-              : view;
+            const nextView = fitBox(filtered.bounds, listSize);
             move(nextView);
             const priorMode = returnView?.mode ?? mode;
             setMode(priorMode);
@@ -603,7 +591,7 @@ function Explorer({
       )}
       {full ? (
         <Row style={{ gap: 8 }}>
-          {history && !comparing && ordered.length > 1 && (
+          {history && !comparing && clock.runs.length > 1 && (
             <IconButton
               label={clock.play ? "Pause history" : "Play history"}
               icon={clock.play ? Pause : Play}
@@ -620,7 +608,7 @@ function Explorer({
               {history
                 ? comparing
                   ? "Totals"
-                  : date(ordered[clock.through - 1])
+                  : date(clock.runs[clock.through - 1])
                 : tab}
             </T>
           </Button>
@@ -698,10 +686,10 @@ function Explorer({
           ) : null}
           {history && !near && !source ? (
             <ScrollView contentContainerStyle={{ paddingBottom: 10 }}>
-              {comparing && dates ? (
+              {comparing ? (
                 <Comparison atlas={atlas} dates={dates} palette={ink} />
               ) : (
-                <Timeline atlas={atlas} ready={!!value} clock={clock} />
+                <Timeline ready={!!value} clock={clock} />
               )}
             </ScrollView>
           ) : source && end && start ? (
@@ -813,14 +801,12 @@ function Compare({ start, end }: { start: Hit; end: Hit }) {
         label={
           !active
             ? "Find efforts"
-            : value?.length
+            : value
               ? "View " + count(value[0].efforts.length, "effort")
               : "Finding efforts…"
         }
         loading={active && !value}
-        press={() =>
-          value?.length ? segments.compareStretch(value[0]) : go(true)
-        }
+        press={() => (value ? segments.compareStretch(value[0]) : go(true))}
       />
     </View>
   );

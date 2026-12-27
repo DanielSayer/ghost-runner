@@ -13,9 +13,10 @@ import {
 import type { Fix } from "../engine/recording";
 import { T, useTheme } from "../ui/theme";
 import { pins } from "./camera";
+import { useMapTimeout } from "./useMapTimeout";
 import { basemap, cameraView, lngLat } from "./basemap";
 import type { GeographicProps } from "./Geographic.native";
-import type { Runners } from "./mapProps";
+import { gainStyle, type Runners } from "./mapProps";
 import { useRunners } from "./useRunners";
 
 const Line = memo(function Line({
@@ -35,7 +36,6 @@ const Line = memo(function Line({
     () => ({ type: "LineString" as const, coordinates: points.map(lngLat) }),
     [points],
   );
-  if (points.length < 2) return null;
   return (
     <GeoJSONSource data={data}>
       {outline && (
@@ -129,26 +129,16 @@ export function Geographic({
   const [size, resize] = useState({ width: 0, height: 0 });
   const [loaded, load] = useState(false);
   const { width, height } = size;
-  const focus = mode === "section" && section?.length ? section : run.points;
+  const focus = mode === "section" && section ? section : run.points;
   const view = useMemo(
     () => (width && height ? cameraView(focus, width, height) : null),
     [width, height, focus],
   );
   const marks = useMemo(
-    () =>
-      segmentPreview && selected?.length
-        ? [
-            { point: selected[0], label: "Start" },
-            { point: selected[selected.length - 1], label: "End" },
-          ]
-        : pins(run, u.scale),
+    () => pins(run, u.scale, segmentPreview ? selected : undefined),
     [run, segmentPreview, selected, u.scale],
   );
-  useEffect(() => {
-    if (loaded) return;
-    const id = setTimeout(failed, 15000);
-    return () => clearTimeout(id);
-  }, [loaded, failed]);
+  useMapTimeout(!loaded, failed);
   useEffect(() => {
     if (!loaded || !view || mode === "manual") return;
     if (mode === "follow" && runners) {
@@ -164,9 +154,7 @@ export function Geographic({
   return (
     <View style={{ flex: 1 }}>
       <View
-        pointerEvents={
-          segmentPreview || (!runners && !interactive) ? "none" : "auto"
-        }
+        pointerEvents={interactive ? "auto" : "none"}
         style={{ flex: 1, overflow: "hidden" }}
         onLayout={(e) => resize(e.nativeEvent.layout)}
       >
@@ -198,14 +186,7 @@ export function Geographic({
                 key={i}
                 points={s.points}
                 width={5}
-                dashed={s.gain < -0.05}
-                color={
-                  Math.abs(s.gain) < 0.05
-                    ? c.sub
-                    : s.gain > 0
-                      ? c.you
-                      : c.warning
-                }
+                {...gainStyle(s.gain, c)}
               />
             ))}
             {selected && (

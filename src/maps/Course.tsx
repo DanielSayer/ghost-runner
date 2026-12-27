@@ -10,7 +10,7 @@ import Svg, {
 } from "react-native-svg";
 import type { Fix } from "../engine/recording";
 import { fit, outline } from "./fit";
-import type { MapProps } from "./mapProps";
+import { gainStyle, type MapProps } from "./mapProps";
 import { useTheme } from "../ui/theme";
 
 // Decorative contours only. The route itself uses projected track coordinates.
@@ -69,18 +69,19 @@ export function Course({
   const overlays = useMemo(
     () => (
       <G>
-        {segments?.map((s, i) => (
-          <Polyline
-            key={i}
-            points={s.points.map((p) => xy(p).join(",")).join(" ")}
-            fill="none"
-            strokeWidth={4}
-            strokeDasharray={s.gain < -0.05 ? "6 4" : undefined}
-            stroke={
-              Math.abs(s.gain) < 0.05 ? c.sub : s.gain > 0 ? c.you : c.warning
-            }
-          />
-        ))}
+        {segments?.map((s, i) => {
+          const { color, dashed } = gainStyle(s.gain, c);
+          return (
+            <Polyline
+              key={i}
+              points={s.points.map((p) => xy(p).join(",")).join(" ")}
+              fill="none"
+              strokeWidth={4}
+              strokeDasharray={dashed ? "6 4" : undefined}
+              stroke={color}
+            />
+          );
+        })}
         {selected && (
           <Polyline
             points={selected.map((p) => xy(p).join(",")).join(" ")}

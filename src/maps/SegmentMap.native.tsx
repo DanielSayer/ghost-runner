@@ -3,7 +3,7 @@ import { mapAvailable } from "../settings/preferences";
 import { useMemo, useState, useCallback } from "react";
 import { View } from "react-native";
 import { useNetInfo } from "@react-native-community/netinfo";
-import { slice } from "../segments/editorSpan";
+import { sectionPoints } from "../engine/analysis";
 import { Geographic } from "./Geographic.native";
 import type { SegmentMapProps } from "./SegmentMap";
 
@@ -12,9 +12,9 @@ export function SegmentMap({ run, span, focus, children }: SegmentMapProps) {
   const network = useNetInfo();
   const [failed, fail] = useState(false);
   const unavailable = useCallback(() => fail(true), []);
-  const selected = useMemo(() => slice(run, run.points, span), [run, span]);
+  const selected = useMemo(() => sectionPoints(run, span), [run, span]);
   const section = useMemo(
-    () => focus && slice(run, run.points, focus),
+    () => focus && sectionPoints(run, focus),
     [run, focus],
   );
   const { prefs } = useAppearance();

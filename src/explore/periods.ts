@@ -1,6 +1,7 @@
 import type { Run } from "../engine/recording";
 import { localDay } from "../library/discovery";
-import type { Atlas, Box } from "./atlas";
+import { formatDate } from "../library/runLabel";
+import { blank, includeBox, type Atlas } from "./atlas";
 
 export type Period = { from: number; to: number; label: string };
 export type Dates = { first: Period; second?: Period };
@@ -8,12 +9,7 @@ export const includesDay = (period: Period, day: number) =>
   period.from <= day && day <= period.to;
 export const overlap = (a: Period, b: Period) =>
   a.from <= b.to && b.from <= a.to;
-export const dayLabel = (day: number) =>
-  new Date(day).toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export const dayLabel = (day: number) => formatDate(new Date(day));
 export function span(from: number, to: number): Period {
   return {
     from,
@@ -54,10 +50,14 @@ export function splitDates(days: number[]): Dates {
     second: span(days[middle], days[days.length - 1]),
   };
 }
+// Apply needs the bounds immediately, then the next render needs the same tracks.
+const periods = new WeakMap<Dates, { library: Atlas; filtered: Atlas }>();
 export function periodAtlas(atlas: Atlas, dates: Dates | undefined): Atlas {
   if (!dates) return atlas;
+  const cached = periods.get(dates);
+  if (cached?.library === atlas) return cached.filtered;
   const tracks: Atlas["tracks"] = new Map();
-  const bounds: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  const bounds = blank();
   const first = new Set<Run>();
   for (const [run, track] of atlas.tracks) {
     const day = localDay(run);
@@ -65,14 +65,13 @@ export function periodAtlas(atlas: Atlas, dates: Dates | undefined): Atlas {
       if (dates.second) first.add(run);
     } else if (!dates.second || !includesDay(dates.second, day)) continue;
     tracks.set(run, track);
-    const b = track.bounds;
-    bounds[0] = Math.min(bounds[0], b[0]);
-    bounds[1] = Math.min(bounds[1], b[1]);
-    bounds[2] = Math.max(bounds[2], b[2]);
-    bounds[3] = Math.max(bounds[3], b[3]);
+    includeBox(bounds, track.bounds);
   }
-  if (dates?.second) return { tracks, bounds, comparison: first };
-  return { tracks, bounds };
+  const filtered = dates.second
+    ? { tracks, bounds, comparison: first }
+    : { tracks, bounds };
+  periods.set(dates, { library: atlas, filtered });
+  return filtered;
 }
 
 // A chronological view shares the indexed points and its three buffered

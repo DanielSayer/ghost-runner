@@ -16,9 +16,13 @@ test("stretch selection clears pass choices and requires a later finish", () => 
   });
   let state: Selection = { mode: "browse" };
   state = selectStretch(state, { type: "near", hits: [hit(50)] });
+  assert.deepEqual(state, { mode: "browse", near: [hit(50)] });
   state = selectStretch(state, { type: "source", run });
+  assert.deepEqual(state, { mode: "start", source: run });
   state = selectStretch(state, { type: "pick", hit: hit(50) });
   state = selectStretch(state, { type: "near", hits: [hit(20), hit(160)] });
+  assert.ok(state.mode === "finish");
+  assert.deepEqual(state.near, [hit(20), hit(160)]);
   state = selectStretch(state, { type: "pick", hit: hit(20) });
   assert.deepEqual(state, {
     mode: "finish",
@@ -26,12 +30,13 @@ test("stretch selection clears pass choices and requires a later finish", () => 
     start: hit(50),
     near: undefined,
   });
-  state = selectStretch(state, { type: "pick", hit: hit(160) });
+  assert.deepEqual(selectStretch(state, { type: "pick", hit: hit(149) }), state);
+  state = selectStretch(state, { type: "pick", hit: hit(150) });
   assert.deepEqual(state, {
     mode: "stretch",
     source: run,
     start: hit(50),
-    end: hit(160),
+    end: hit(150),
   });
   assert.deepEqual(selectStretch(state, { type: "clear" }), { mode: "browse" });
 });

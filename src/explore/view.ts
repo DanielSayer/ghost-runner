@@ -1,6 +1,10 @@
 import type { Atlas, Box, XY, Scene } from "./atlas";
 export type Size = { width: number; height: number };
 export type Viewport = { center: XY; scale: number };
+// Keep zoom accessible if the native screen reader query fails.
+export const initialZoomButtons = (reader: Promise<boolean>) =>
+  reader.catch(() => true);
+
 // Repainting after a list resize keeps the same camera and recordings.
 // A pan or filter change must pause playback until new coverage is ready.
 export function canContinueHistory(

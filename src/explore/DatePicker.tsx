@@ -184,14 +184,14 @@ export function DatePicker({
                   const position = days.indexOf(selected[key]);
                   const label =
                     key === "from" ? "First run day" : "Last run day";
-                  function move(i: number) {
+                  const move = (i: number) => {
                     const day = days[Math.round(i)];
                     update(
                       key === "from"
-                        ? span(day, Math.max(day, selected!.to))
-                        : span(Math.min(day, selected!.from), day),
+                        ? span(day, Math.max(day, selected.to))
+                        : span(Math.min(day, selected.from), day),
                     );
-                  }
+                  };
                   return (
                     <View key={key}>
                       <Row>
