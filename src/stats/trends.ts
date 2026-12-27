@@ -1,0 +1,77 @@
+import { median } from "../engine/statistics";
+import { sample } from "../engine/sampling";
+import type { Run } from "../engine/recording";
+import { dateOf, type Annual, type History } from "./calendar";
+
+export function performanceData(
+  data: Annual,
+  rows: History,
+  scale: number,
+  distance: number,
+) {
+  const months = data.monthly.map(() => [] as Run[]);
+  for (const { d, run } of data.current)
+    months[dateOf(d).getUTCMonth()].push(run);
+  const pace = (r: Run) => (r.duration * scale) / r.distance;
+  const paces = months.map((m) => (m.length ? median(m.map(pace)) : undefined));
+  const negative = months.map((m) =>
+    m.length
+      ? (100 *
+          m.filter((r) => sample(r, "d", r.distance / 2).t > r.duration / 2)
+            .length) /
+        m.length
+      : undefined,
+  );
+  let best = Infinity;
+  const opening = (r: Run) => Math.round(sample(r, "d", distance).t);
+  for (const { d, run } of rows) {
+    if (d >= data.start) break;
+    if (run.distance >= distance) best = Math.min(best, opening(run));
+  }
+  const fastest = months.map((m) => {
+    const splits = m.filter((r) => r.distance >= distance).map(opening);
+    return splits.length ? Math.min(...splits) : undefined;
+  });
+  const progression = fastest.map((v) => {
+    if (v !== undefined) best = Math.min(best, v);
+    return isFinite(best) ? best : undefined;
+  });
+  const times = data.current.map((r) => pace(r.run));
+  const width = Math.max(
+    30,
+    Math.ceil((Math.max(...times) - Math.min(...times)) / 240) * 30,
+  );
+  const base = Math.floor(Math.min(...times) / width) * width;
+  const bins = Array.from(
+    { length: 1 + Math.floor((Math.max(...times) - base) / width) },
+    () => 0,
+  );
+  for (const t of times) bins[Math.floor((t - base) / width)]++;
+  return { paces, negative, fastest, progression, base, width, bins };
+}
+
+// Equal course weighting prevents a favourite loop dominating the result.
+export function matched(data: Annual, groups: { runs: Run[] }[]) {
+  const dates = new Map(data.current.map((r) => [r.run, r.d]));
+  const changes: number[] = [];
+  let attempts = 0;
+  for (const g of groups) {
+    const early: number[] = [],
+      late: number[] = [];
+    for (const r of g.runs) {
+      const d = dates.get(r);
+      if (d === undefined) continue;
+      (d <= Math.floor((data.start + data.end) / 2) ? early : late).push(
+        r.duration,
+      );
+    }
+    if (early.length < 2 || late.length < 2) continue;
+    changes.push(100 * (1 - median(late) / median(early)));
+    attempts += early.length + late.length;
+  }
+  return {
+    change: changes.length ? median(changes) : undefined,
+    attempts,
+    courses: changes.length,
+  };
+}

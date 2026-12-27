@@ -49,3 +49,40 @@ test("rolling weeks cross years and exclude day eight", () => {
     5000,
   );
 });
+import { matched, performanceData } from "../src/stats/trends";
+test("monthly opening splits preserve previous PBs and empty months", () => {
+  const rows = history([
+    run("2024-12-01", 5000, 1200),
+    run("2025-02-01", 10000, 3000),
+    run("2025-02-02", 5000, 1550),
+  ]);
+  const data = annual(rows, 2025, day(2025, 2, 5));
+  const result = performanceData(data, rows, 1000, 5000);
+  assert.deepEqual(result.fastest, [undefined, 1500, undefined]);
+  assert.deepEqual(result.progression, [1200, 1200, 1200]);
+  assert.deepEqual(result.paces, [undefined, 305, undefined]);
+  assert.equal(
+    result.bins.reduce((a, b) => a + b),
+    2,
+  );
+});
+test("matched courses require two visits in each half and weight courses equally", () => {
+  const attempts = (time: number) =>
+    ["01-01", "02-01", "10-01", "11-01"].map((d, i) =>
+      run("2025-" + d, 5000, i < 2 ? 1500 : time),
+    );
+  const groups = [
+    { runs: attempts(1350) },
+    { runs: attempts(1500) },
+    { runs: attempts(600).slice(1) },
+  ];
+  const data = annual(
+    history(groups.flatMap((g) => g.runs)),
+    2025,
+    day(2025, 11, 31),
+  );
+  const result = matched(data, groups);
+  assert.equal(result.courses, 2);
+  assert.equal(result.attempts, 8);
+  assert.equal(result.change?.toFixed(1), "5.0");
+});

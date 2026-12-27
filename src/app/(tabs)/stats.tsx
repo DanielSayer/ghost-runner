@@ -15,11 +15,14 @@ import {
 } from "../../ui/theme";
 import { useLibrary } from "../../library/session";
 import { annual, history, records, local, dateOf } from "../../stats/calendar";
+import { Performance } from "../../stats/Performance";
+import { Segmented } from "../../ui/theme";
 import { Volume } from "../../stats/Volume";
 export default function Stats() {
   const { runs, busy, failed, retry } = useLibrary(),
     layout = useScreenLayout(),
     c = useTheme();
+  const [section, switchTo] = useState(0);
   const [today, setToday] = useState(() => local(new Date()));
   useFocusEffect(
     useCallback(() => {
@@ -77,9 +80,20 @@ export default function Stats() {
             </>
           )}
         </Row>
+        {!!years.length && (
+          <Segmented
+            role="tab"
+            options={[
+              { text: "Volume", value: 0 },
+              { text: "Performance", value: 1 },
+            ]}
+            value={section}
+            change={switchTo}
+          />
+        )}
       </View>
       <ScrollView
-        key={year}
+        key={year + "-" + section}
         contentContainerStyle={{ ...layout, gap: 12, paddingTop: 4 }}
       >
         {failed || !years.length ? (
@@ -94,6 +108,8 @@ export default function Stats() {
               press={failed ? retry : () => router.push("/import")}
             />
           </Card>
+        ) : section ? (
+          <Performance data={data} rows={rows} />
         ) : (
           <Volume data={data} bests={bests} />
         )}
