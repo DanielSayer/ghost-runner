@@ -1,3 +1,4 @@
+import { dateRangeInsets } from "../src/stats/dateRangeInsets";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { annual, day, history, records } from "../src/stats/calendar";
@@ -142,4 +143,15 @@ test("all time spans gaps and keeps the same month in different years distinct",
     ).yearly[1].runs,
     0,
   );
+});
+
+test("date range choices clear the gesture bar and screen edges", () => {
+  for (const bottom of [0, 24, 48]) {
+    const padding = dateRangeInsets({ left: 0, right: 0, bottom });
+    assert.equal(padding.paddingBottom - bottom, 16);
+    assert.equal(padding.paddingLeft, 20);
+    assert.equal(padding.paddingRight, 20);
+  }
+  const landscape = dateRangeInsets({ left: 44, right: 32, bottom: 0 });
+  assert.ok(landscape.paddingLeft >= 44 && landscape.paddingRight >= 32);
 });

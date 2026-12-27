@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { dateRangeInsets } from "../../stats/dateRangeInsets";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronDown, Check } from "lucide-react-native";
 import { Screen, tabEdges } from "../../ui/Screen";
@@ -31,6 +33,7 @@ export default function Stats() {
   const { runs, busy, failed, retry } = useLibrary(),
     layout = useScreenLayout(),
     c = useTheme();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [today, setToday] = useState(() => local(new Date()));
   useFocusEffect(
@@ -92,7 +95,10 @@ export default function Stats() {
           )}
         >
           {(dismiss) => (
-            <ScrollView>
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={dateRangeInsets(insets)}
+            >
               {(["All time", ...[...years].reverse()] as const).map((y) => (
                 <Button
                   key={y}
