@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Trash2, X } from "lucide-react-native";
 import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
-import { date, runLabel } from "./runLabel";
+import { runLabels } from "./runLabel";
 import { identity } from "../engine/recording";
 import { useLibrary, useSessionSegments } from "./session";
 import { confirm as haptic } from "../ui/haptics";
@@ -26,12 +26,12 @@ export function ManageRun({
   const segments = useSessionSegments();
   const anchored = segments.saved?.filter((s) => s.sourceId === identity(run));
   const [confirm, ask] = useState(deleting);
-  const [name, setName] = useState(runLabel(run));
+  const { title, subtitle } = runLabels(run);
+  const [name, setName] = useState(title);
   const [error, setError] = useState("");
   const cancel = (dismiss: Dismiss) => {
     if (!busy) dismiss();
   };
-  const title = runLabel(run);
   const canSave = name.trim().length > 0 && name.trim() !== title && !busy;
   async function save(dismiss: Dismiss) {
     if (busy || (!confirm && !canSave)) return;
@@ -77,8 +77,7 @@ export function ManageRun({
             <>
               <T>
                 {title}
-                {title !== date(run) ? ", " + date(run) : ""},{" "}
-                {clock(run.duration)}
+                {subtitle ? ", " + subtitle : ""}, {clock(run.duration)}
               </T>
               <T color={c.sub}>
                 This removes the saved run from this device. The original file

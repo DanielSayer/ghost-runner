@@ -1,10 +1,9 @@
 import { useUnits } from "../ui/Appearance";
-import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Path, Rect, Line } from "react-native-svg";
 import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
-import { sensorTrace, type Sensor } from "./sensorTrace";
+import type { sensorTrace, Sensor } from "./sensorTrace";
 import { Row, T, useTheme } from "../ui/theme";
 
 export function color(colors: string[], index: number, count: number) {
@@ -14,14 +13,15 @@ export function SensorChart({
   run,
   sensor,
   label,
+  trace,
 }: {
   run: Run;
   sensor: Sensor;
   label: string;
+  trace: ReturnType<typeof sensorTrace>;
 }) {
   const u = useUnits();
   const c = useTheme();
-  const trace = useMemo(() => sensorTrace(run, sensor), [run, sensor]);
   const height = sensor === "hr" ? 180 : 136;
   const { seconds = [], boundaries } =
     sensor === "hr" ? (run.session?.hrZones ?? {}) : {};

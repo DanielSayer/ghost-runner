@@ -44,16 +44,18 @@ export function CourseResult({ run }: { run: Run }) {
   const c = useTheme();
   const attempts = groups.find((g) => g.runs.includes(run))?.runs;
   const result = useMemo(
-    () => attempts && courseResult(run, attempts),
+    () =>
+      attempts && attempts.length >= 2
+        ? { ...courseResult(run, attempts), count: attempts.length }
+        : undefined,
     [run, attempts],
   );
-  if (!result || !attempts || attempts.length < 2) return null;
+  if (!result) return null;
   return (
     <View style={{ gap: 12 }}>
       <Row style={{ gap: 8, flexWrap: "wrap" }}>
         <T display size={18}>
-          {result.tied ? "Tied " : ""}#{result.rank} of {attempts.length} on
-          course
+          {result.tied ? "Tied " : ""}#{result.rank} of {result.count} on course
         </T>
         {!!result.badge && (
           <T weight="semi" color={c.you}>

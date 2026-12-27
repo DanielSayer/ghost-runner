@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play, X } from "lucide-react-native";
 import type { Run } from "../engine/recording";
 import { clock } from "../engine/clock";
-import { mismatch, suggestions } from "./catalog";
+import { suggestions, preferredGhost } from "./catalog";
 import { Action, IconButton, Row, T, useTheme } from "../ui/theme";
 import { Sheet } from "../ui/Sheet";
 import { tick } from "../ui/haptics";
@@ -15,11 +15,17 @@ import { useLibrary } from "./session";
 
 import { useRecordedSections } from "./useRecordedSections";
 import { theoreticalBest } from "./theoretical";
-import { date, runLabel } from "./runLabel";
-function Summary({ run }: { run: Run }) {
+import { runLabels } from "./runLabel";
+function Summary({
+  run,
+  labels = runLabels(run),
+}: {
+  run: Run;
+  labels?: ReturnType<typeof runLabels>;
+}) {
   const u = useUnits();
   const c = useTheme();
-  const title = date(run);
+  const { date: title, customName } = labels;
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <Row style={{ flexWrap: "wrap", gap: 4, alignItems: "baseline" }}>
@@ -30,9 +36,9 @@ function Summary({ run }: { run: Run }) {
           {clock(run.duration)}
         </T>
       </Row>
-      {runLabel(run) !== title && (
+      {customName !== undefined && (
         <T color={c.sub} size={13}>
-          {run.name}
+          {customName}
         </T>
       )}
       <T color={c.sub} size={13}>
@@ -63,18 +69,28 @@ export function ComparisonSheet({
     () => (rows && group ? theoreticalBest(group.runs).ghost : undefined),
     [group, rows],
   );
-  const { fastest, previous } = suggestions(you, runs);
+  const { fastest, previous, options, reason } = useMemo(() => {
+    const result = suggestions(you, runs);
+    result.options.sort(
+      (a, b) =>
+        Number(b === result.fastest) - Number(a === result.fastest) ||
+        b.start - a.start,
+    );
+    return result;
+  }, [you, runs]);
   const { prefs } = useAppearance();
   const [ghost, choose] = useState(
-    prefs.ghost === "Previous" ? (previous ?? fastest) : fastest,
+    () => preferredGhost(prefs.ghost, previous, fastest).ghost,
   );
 
-  const others = runs
-    .filter((r) => r !== you)
-    .sort((a, b) => b.start - a.start);
-  const options = others
-    .filter((r) => !mismatch(you, r))
-    .sort((a, b) => Number(b === fastest) - Number(a === fastest));
+  const card = (selected: boolean) => ({
+    padding: 14,
+    marginBottom: 8,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: selected ? c.ghost : c.line,
+    backgroundColor: c.bg,
+  });
   function pick(run: Run) {
     if (run !== ghost) tick();
     choose(run);
@@ -139,7 +155,7 @@ export function ComparisonSheet({
             {options.length === 0 && (
               <T color={c.sub} style={{ lineHeight: 21 }}>
                 Import another run on this course to compare.
-                {others.length === 1 ? " " + mismatch(you, others[0]) : ""}
+                {reason ? " " + reason : ""}
               </T>
             )}
             {!rows && group && (
@@ -160,15 +176,7 @@ export function ComparisonSheet({
                   ", not a recorded run"
                 }
                 onPress={() => pick(composite)}
-                style={{
-                  padding: 14,
-                  marginBottom: 8,
-                  borderRadius: 16,
-                  borderWidth: 1.5,
-                  borderColor: ghost === composite ? c.ghost : c.line,
-                  backgroundColor: c.bg,
-                  gap: 6,
-                }}
+                style={{ ...card(ghost === composite), gap: 6 }}
               >
                 <Row style={{ flexWrap: "wrap", gap: 8 }}>
                   <T weight="semi" color={c.ghost}>
@@ -185,6 +193,7 @@ export function ComparisonSheet({
             )}
             {options.map((r, i) => {
               const selected = ghost === r;
+              const labels = runLabels(r);
               const tags = [
                 r === fastest && "Fastest",
                 r === previous && "Previous",
@@ -198,27 +207,20 @@ export function ComparisonSheet({
                   aria-checked={selected}
                   accessibilityState={{ checked: selected }}
                   accessibilityLabel={[
-                    date(r),
-                    runLabel(r) !== date(r) && r.name,
+                    labels.date,
+                    labels.customName,
                     clock(r.duration),
                     tags,
                   ]
                     .filter(Boolean)
                     .join(", ")}
                   onPress={() => pick(r)}
-                  style={{
-                    borderRadius: 16,
-                    padding: 14,
-                    marginBottom: 8,
-                    borderWidth: 1.5,
-                    borderColor: selected ? c.ghost : c.line,
-                    backgroundColor: c.bg,
-                  }}
+                  style={card(selected)}
                 >
                   <Row style={{ gap: 14 }}>
                     <View style={{ flex: 1, gap: 6 }}>
                       <Row>
-                        <Summary run={r} />
+                        <Summary run={r} labels={labels} />
                       </Row>
                       {!!tags && (
                         <T weight="semi" size={13} color={c.ghost}>

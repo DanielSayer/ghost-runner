@@ -1,8 +1,8 @@
-import { median } from "../engine/statistics";
+import { median, recentCut } from "../engine/statistics";
 import { heartRate, type Run } from "../engine/recording";
 import { paceOf } from "../summary/summary";
-import { statistics } from "./history";
-import { recordedTiming } from "./splitTiming";
+import { chronological } from "./history";
+import { eligibleSection, recordedTiming } from "./splitTiming";
 
 function change(earlier: number[], recent: number[]) {
   const before = Math.round(median(earlier));
@@ -23,11 +23,11 @@ function deviations(times: number[]) {
 }
 
 export function finishTrends(runs: Run[]) {
-  const { chronological } = statistics(runs);
   if (runs.length < 2) return;
-  const cut = runs.length - Math.min(5, Math.floor(runs.length / 2));
-  const earlier = chronological.slice(0, cut);
-  const recent = chronological.slice(cut);
+  const ordered = [...runs].sort(chronological);
+  const cut = recentCut(runs.length);
+  const earlier = ordered.slice(0, cut);
+  const recent = ordered.slice(cut);
   const seconds = (r: Run) => Math.round(r.duration);
   const a = earlier.map(seconds),
     b = recent.map(seconds);
@@ -40,23 +40,43 @@ export function finishTrends(runs: Run[]) {
   };
 }
 
-// A session average alone doesn't tell us how much of the run was observed.
-// As in the activity summary, prefer the watch average over a time-weighted trace.
-function reliableAverage(run: Run) {
+// Integrate only measured intervals within the requested time range.
+export function observedHeartRate(
+  points: Run["points"],
+  start: number,
+  end: number,
+) {
+  let low = 0,
+    high = points.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (points[mid].t <= start) low = mid + 1;
+    else high = mid;
+  }
   let time = 0,
     sum = 0;
-  for (let i = 1; i < run.points.length; i++) {
-    const a = run.points[i - 1],
-      b = run.points[i];
+  for (let i = Math.max(1, low); i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    if (a.t >= end) break;
     const left = heartRate(a.hr),
       right = heartRate(b.hr);
     const dt = b.t - a.t;
-    if (left == null || right == null || dt > 10 || dt <= 0) continue;
-    time += dt;
-    sum += ((left + right) * dt) / 2;
+    if (left == null || right == null || dt > 10) continue;
+    const from = Math.max(a.t, start),
+      to = Math.min(b.t, end);
+    const fraction = ((from + to) / 2 - a.t) / dt;
+    time += to - from;
+    sum += (left + fraction * (right - left)) * (to - from);
   }
-  if (time < run.duration * 0.8 || !time) return;
-  return Math.round(heartRate(run.session?.avgHr) ?? sum / time);
+  if (time >= (end - start) * 0.8) return sum / time;
+}
+
+// A watch average alone doesn't tell us how much of the run was observed.
+function reliableAverage(run: Run) {
+  const average = observedHeartRate(run.points, 0, run.duration);
+  if (average !== undefined)
+    return Math.round(heartRate(run.session?.avgHr) ?? average);
 }
 
 export function measureAttempt(reference: Run, run: Run) {
@@ -67,7 +87,7 @@ export function measureAttempt(reference: Run, run: Run) {
     halfway > 0 &&
     halfway < run.duration &&
     !run.warning &&
-    splits.every((s) => !s.gap && s.elapsed > 0);
+    splits.every(eligibleSection);
   const half = reference.distance / 2;
   const halves = complete
     ? {
@@ -132,7 +152,7 @@ function sectionTrends(a: Attempt[], b: Attempt[]) {
     const times = (group: Attempt[]) =>
       group.flatMap(({ splits }) => {
         const s = splits[i];
-        return s && !s.gap && s.elapsed > 0 ? [s.seconds] : [];
+        return eligibleSection(s) ? [s.seconds] : [];
       });
     const before = times(a),
       now = times(b);

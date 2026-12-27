@@ -1,3 +1,5 @@
+import { clock } from "../engine/clock";
+import type { Run } from "../engine/recording";
 import { palettes } from "../ui/palettes";
 import { splitLengths } from "../engine/stretch";
 export const mile = 1609.344;
@@ -41,7 +43,7 @@ export function preferences(input: unknown): Preferences {
     Object.keys(value).length !== Object.keys(choices).length ||
     !Object.entries(choices).every(([key, options]) =>
       (options as readonly unknown[]).includes(
-        (value as Preferences)[key as keyof Preferences],
+        (value as Record<string, unknown>)[key],
       ),
     )
   )
@@ -60,6 +62,7 @@ export function units(p: Preferences) {
   return {
     scale,
     paceScale,
+    paceClock: (run: Run) => clock((run.duration * paceScale) / run.distance),
     number,
     range: (s: { from: number; to: number }, digits = 3) =>
       number(s.from, digits) + "–" + number(s.to, digits) + " " + p.distance,
@@ -89,15 +92,17 @@ export function savedPreferences(raw: string): Preferences {
   }
   return result;
 }
+type Network = {
+  isConnected: boolean | null;
+  isInternetReachable: boolean | null;
+};
+export function offline(network: Network) {
+  return network.isConnected === false || network.isInternetReachable === false;
+}
 export function mapAvailable(
   p: Preferences,
-  network: { isConnected: boolean | null; isInternetReachable: boolean | null },
+  network: Network,
   failed: boolean,
 ) {
-  return (
-    streets(p) &&
-    !failed &&
-    network.isConnected !== false &&
-    network.isInternetReachable !== false
-  );
+  return streets(p) && !failed && !offline(network);
 }

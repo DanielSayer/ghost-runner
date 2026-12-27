@@ -24,8 +24,9 @@ export function createLibraryStore(
   persistence: Persistence,
   pick: ImportReader,
 ) {
+  const library: Library = { runs: [], ...reconcile([], []) };
   let snapshot = {
-    library: { runs: [], ...reconcile([], []) } as Library,
+    library,
     busy: true,
     failed: false,
   };

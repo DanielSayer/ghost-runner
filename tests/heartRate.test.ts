@@ -30,7 +30,7 @@ const garmin = (f: Fix) =>
   `<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${f.hr}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>`;
 const plain = () => "";
 
-function fitFile(hr: boolean, session = true) {
+function fitFile(hr: boolean) {
   const e = new Encoder();
   for (const f of fixes) {
     const record = {
@@ -51,7 +51,7 @@ function fitFile(hr: boolean, session = true) {
     totalDistance: 111,
     ...(hr ? { avgHeartRate: 125, maxHeartRate: 130 } : {}),
   };
-  if (session) e.writeMesg(summary);
+  e.writeMesg(summary);
   return e.close();
 }
 
@@ -122,11 +122,10 @@ test("heart rate survives storage and invalid saved bpm is rejected", () => {
     points: run.points.map((p) => ({ ...p, hr: "x" })),
   };
   assert.throws(() => decodeRuns(JSON.stringify([corrupt])));
-  const badSession = {
-    ...run,
-    session: { ...run.session, avgHr: null, maxHr: -1 },
-  };
-  assert.throws(() => decodeRuns(JSON.stringify([badSession])));
+  for (const invalid of [{ avgHr: -1 }, { maxHr: -1 }]) {
+    const session = { ...run.session, ...invalid };
+    assert.throws(() => decodeRuns(JSON.stringify([{ ...run, session }])));
+  }
 });
 
 test("re-import enriches saved run with heart rate and keeps its identity", () => {

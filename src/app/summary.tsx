@@ -13,7 +13,7 @@ import { ScrollView, type TextStyle, View } from "react-native";
 import { Screen } from "../ui/Screen";
 import { identity } from "../engine/recording";
 import { clock } from "../engine/clock";
-import { date, runLabel } from "../library/runLabel";
+import { runLabels } from "../library/runLabel";
 import { useLibrary } from "../library/session";
 import { summarise, Split } from "../summary/summary";
 import { ManageRun } from "../library/ManageRun";
@@ -123,14 +123,15 @@ export default function ActivitySummary() {
   const data = useMemo(() => run && summarise(run, u.scale), [run, u.scale]);
   if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;
 
+  const { title, subtitle } = runLabels(run);
   return (
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View style={{ ...layout, paddingBottom: 12 }}>
           <ScreenHeader
-            title={runLabel(run)}
+            title={title}
             subtitle={
-              (runLabel(run) !== date(run) ? date(run) + ", " : "") +
+              (subtitle ? subtitle + ", " : "") +
               new Date(run.start * 1000).toLocaleTimeString("en-AU", {
                 hour: "numeric",
                 minute: "2-digit",

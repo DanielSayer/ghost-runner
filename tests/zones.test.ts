@@ -12,13 +12,13 @@ function recording(
   samples = false,
 ) {
   const e = new Encoder();
-  for (let i = 0; i <= 10; i++) {
+  for (let i = 0; i <= 20; i++) {
     const point = {
       mesgNum: 20,
-      timestamp: new Date(1600000000000 + i * 10000),
+      timestamp: new Date(1600000000000 + i * 5000),
       positionLat: 0,
       positionLong: i * 1000,
-      heartRate: 110 + i * 5,
+      heartRate: 110 + Math.round(i * 2.5),
       ...(samples &&
         i !== 4 && { cadence: 80 + i, power: i * 25, altitude: i - 5 }),
     };
@@ -61,6 +61,10 @@ test("FIT session zones survive storage and refresh without counting laps", () =
 });
 test("heart trace breaks across missing measurements and hides absent data", () => {
   const run = recording("none");
+  // Removing the whole fix leaves a valid 10 s interval. A missing
+  // measurement at that same fix must explicitly break the line.
+  const skipped = { ...run, points: run.points.filter((_, i) => i !== 3) };
+  assert.equal(sensorTrace(skipped, "hr")?.path.match(/M/g)?.length, 1);
   delete run.points[3].hr;
   assert.equal(sensorTrace(run, "hr")?.path.match(/M/g)?.length, 2);
   for (const point of run.points) delete point.hr;

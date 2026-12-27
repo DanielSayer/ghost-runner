@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { bestSections } from "../src/library/theoretical";
 import { recordedSplits } from "../src/library/splitTiming";
 import assert from "node:assert/strict";
 import { track } from "../src/engine/recording";
@@ -48,6 +49,7 @@ test("statistics use displayed seconds, competition rank, arithmetic mean and ch
     b = run(1, 600.4),
     c = run(2, 610);
   const stats = statistics([c, a, b]);
+  assert.deepEqual(stats.chronological, [a, b, c]);
   assert.equal(stats.latest, c);
   assert.equal(stats.best, 600);
   assert.equal(stats.rank(a), 1);
@@ -77,7 +79,12 @@ test("aligned split clocks sum to finish and use one set of course boundaries", 
 test("GPS gaps cannot set a recorded best split", () => {
   const a = run(0);
   const b = { ...a, points: a.points.filter((_, i) => i < 90 || i > 110) };
-  assert.ok(recordedSplits(a, b).some((s) => s.gap));
+  const slower = run(1, 630);
+  const fast = recordedSplits(a, b);
+  const valid = recordedSplits(a, slower);
+  assert.ok(fast[0].gap);
+  assert.ok(fast[0].elapsed < valid[0].elapsed);
+  assert.equal(bestSections([fast, valid])[0].run, slower);
 });
 test("invalid course metadata is rejected instead of overwritten", () => {
   assert.deepEqual(decodeCourses(null), []);
@@ -123,6 +130,8 @@ test("aligned splits compare GPS sections when recorded route distances differ",
   const splits = recordedSplits(a, b);
   assert.ok(splits.length > 1);
   assert.equal(splits.at(-1)?.to, a.distance);
+  const crossing = (1000 / b.distance) * b.duration;
+  assert.ok(Math.abs(splits[0].end - crossing) < 0.01);
   assert.equal(
     splits.reduce((sum, s) => sum + s.seconds, 0),
     Math.round(b.duration),

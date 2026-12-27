@@ -19,7 +19,7 @@ import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
 
 import { useAppearance } from "../ui/Appearance";
-import { suggestions } from "../library/catalog";
+import { suggestions, preferredGhost } from "../library/catalog";
 import { confirm } from "../ui/haptics";
 import { Reveal, Swap } from "../ui/motion";
 import {
@@ -59,9 +59,9 @@ export default function CourseHistory() {
     showTarget ? "target" : "history",
   );
   if (!group || !stats) return busy ? <Loading /> : <ReturnToLibrary />;
-  async function save(value: string) {
+  const save = async (value: string) => {
     if (busy) return;
-    if (await editCourse(group!.id, { name: value })) {
+    if (await editCourse(group.id, { name: value })) {
       confirm();
       edit(false);
       setError("");
@@ -69,10 +69,13 @@ export default function CourseHistory() {
       setError(
         "Couldn’t save the course name. Check device storage and try again.",
       );
-  }
+  };
   const { fastest, previous } = suggestions(stats.latest, group.runs);
-  const prefer = prefs.ghost === "Previous" && previous;
-  const other = prefer || fastest;
+  const { ghost: other, usePrevious: prefer } = preferredGhost(
+    prefs.ghost,
+    previous,
+    fastest,
+  );
   const replayLabel = prefer
     ? "Replay latest vs previous"
     : other && Math.round(other.duration) === stats.best

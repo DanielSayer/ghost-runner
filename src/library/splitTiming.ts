@@ -17,12 +17,14 @@ function alignedTiming(reference: Run, run: Run, plannedDistance?: number) {
   if (alignment && !alignment.matches)
     return { splits: [], halfway: undefined };
   const distance = plannedDistance ?? reference.distance;
-  const middle = distance / 2;
   const position = (d: number) =>
     plannedDistance
       ? (d / plannedDistance) * run.distance
       : (alignment?.ghostDistance(d) ?? d);
-  const halfway = sample(run, "d", position(middle)).t;
+  const halfway =
+    plannedDistance === undefined
+      ? sample(run, "d", position(distance / 2)).t
+      : undefined;
   const splits = splitRanges(distance).map((s) => {
     const from = position(s.from);
     const to = position(s.to);
@@ -62,6 +64,12 @@ function alignedTiming(reference: Run, run: Run, plannedDistance?: number) {
   });
   return { splits, halfway };
 }
+export function eligibleSection(
+  section: { gap: boolean; elapsed: number } | undefined,
+) {
+  return !!section && !section.gap && section.elapsed > 0;
+}
+
 export function recordedSplits(reference: Run, run: Run) {
   return recordedTiming(reference, run).splits;
 }

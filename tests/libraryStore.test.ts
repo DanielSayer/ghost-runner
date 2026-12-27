@@ -16,6 +16,7 @@ function fixture(saved = [run]) {
   const values = new Map([[runsKey, JSON.stringify(saved)]]);
   let unreadable = false;
   let full = false;
+  let rejected = 0;
   let rejectStage = false;
   const storage = libraryStorage({
     async getItem(key) {
@@ -23,7 +24,10 @@ function fixture(saved = [run]) {
       return values.get(key) ?? null;
     },
     async setItem(key, value) {
-      if (full && key === coursesKey) throw Error("full");
+      if (full && key === coursesKey) {
+        rejected++;
+        throw Error("full");
+      }
       if (value === null) values.delete(key);
       else values.set(key, value);
     },
@@ -41,6 +45,7 @@ function fixture(saved = [run]) {
     failReads(value: boolean) {
       unreadable = value;
     },
+    rejectedCourseWrites: () => rejected,
     failCourseWrites() {
       full = true;
     },
@@ -51,13 +56,14 @@ function fixture(saved = [run]) {
 }
 
 test("a failed reconciliation write is retried on the next runs-only edit", async () => {
-  const { store, values, failCourseWrites } = fixture();
+  const { store, values, failCourseWrites, rejectedCourseWrites } = fixture();
   failCourseWrites();
   await store.load();
   const { library, failed } = store.snapshot();
   assert.equal(failed, false);
   assert.equal(library.runs.length, 1);
   assert.equal(library.groups.length, 1);
+  assert.equal(rejectedCourseWrites(), 1);
   assert.equal(values.has(coursesKey), false);
   assert.equal(
     await store.editRun({
@@ -128,7 +134,16 @@ test("an overlapping import leaves its reader untouched and can retry", async ()
 });
 
 test("import distinguishes reader and persistence failures and retains the prior library", async () => {
-  const { store, values, failStaging } = fixture([]);
+  const prior = track("Saved", [
+    { lat: 0, lon: 0, t: 300 },
+    { lat: 0, lon: 0.001, t: 400 },
+  ]);
+  const { store, values, failStaging } = fixture([prior]);
+  const saved = JSON.parse(values.get(runsKey)!);
+  function assertRetained() {
+    assert.deepEqual(store.snapshot().library.runs, saved);
+    assert.deepEqual(JSON.parse(values.get(runsKey)!), saved);
+  }
   await store.load();
   assert.deepEqual(
     await store.importRuns(async () => {
@@ -140,13 +155,12 @@ test("import distinguishes reader and persistence failures and retains the prior
       outcomes: [],
     },
   );
+  assertRetained();
   failStaging();
   const result = await store.importRuns(async () => [file]);
   assert.equal(result.status, "failed");
-  if (result.status !== "failed") assert.fail();
   assert.equal(result.step, "save");
   assert.equal(result.outcomes[0].status, "Failed");
   assert.equal(result.outcomes[0].error, "Not saved.");
-  assert.equal(store.snapshot().library.runs.length, 0);
-  assert.equal(JSON.parse(values.get(runsKey)!).length, 0);
+  assertRetained();
 });

@@ -17,10 +17,39 @@ import { useLibrary, useSessionNavigation } from "../../library/session";
 import {
   distances as metric,
   filterRows,
+  rowsForDay,
   historyRows,
   sport,
 } from "../../library/discovery";
 import { Calendar } from "../../library/Calendar";
+
+function FilterStrip<T>({
+  options,
+  value,
+  select,
+}: {
+  options: { label: string; value: T }[];
+  value: T;
+  select: (value: T) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 6 }}
+    >
+      {options.map((option) => (
+        <Action
+          key={option.label}
+          selected={value === option.value}
+          kind={value === option.value ? "primary" : "secondary"}
+          label={option.label}
+          press={() => select(option.value)}
+        />
+      ))}
+    </ScrollView>
+  );
+}
 
 export default function Runs() {
   const c = useTheme();
@@ -47,10 +76,7 @@ export default function Runs() {
     [rows, query, distance, type],
   );
   const visible = useMemo(
-    () =>
-      matches
-        .filter((r) => day === undefined || day === r.day)
-        .map((r) => r.run),
+    () => rowsForDay(matches, day).map((r) => r.run),
     [day, matches],
   );
   if (busy && !runs.length) return <Loading />;
@@ -125,37 +151,23 @@ export default function Runs() {
                   </Row>
                   {filters && (
                     <Reveal style={{ gap: 10 }}>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 6 }}
-                      >
-                        {distances.map((label, i) => (
-                          <Action
-                            key={label}
-                            selected={distance === i}
-                            kind={distance === i ? "primary" : "secondary"}
-                            label={label}
-                            press={() => setDistance(i)}
-                          />
-                        ))}
-                      </ScrollView>
+                      <FilterStrip
+                        options={distances.map((label, value) => ({
+                          label,
+                          value,
+                        }))}
+                        value={distance}
+                        select={setDistance}
+                      />
                       {(types.length > 1 || type) && (
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
-                          contentContainerStyle={{ gap: 6 }}
-                        >
-                          {[undefined, ...types].map((t) => (
-                            <Action
-                              key={t ?? "all"}
-                              selected={t === type}
-                              kind={t === type ? "primary" : "secondary"}
-                              label={t ?? "All activities"}
-                              press={() => setType(t)}
-                            />
-                          ))}
-                        </ScrollView>
+                        <FilterStrip
+                          options={[undefined, ...types].map((value) => ({
+                            label: value ?? "All activities",
+                            value,
+                          }))}
+                          value={type}
+                          select={setType}
+                        />
                       )}
                     </Reveal>
                   )}

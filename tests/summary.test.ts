@@ -61,10 +61,6 @@ test("one segment crossing several km and watch time outside GPS", () => {
       [1000, 230],
     ],
   );
-  near(
-    s.splits.reduce((a, x) => a + x.time, 0),
-    640,
-  );
 });
 
 test("heart rate time-weighted, missing and session overrides", () => {

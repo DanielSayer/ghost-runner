@@ -1,7 +1,7 @@
-import { type Run } from "../engine/recording";
+import { type Run, type sensorKeys } from "../engine/recording";
 
 // One column per logical pixel, retaining peaks and breaks in the sensor feed.
-export type Sensor = "hr" | "spm" | "power" | "altitude";
+export type Sensor = (typeof sensorKeys)[number];
 export function sensorTrace(run: Run, sensor: Sensor) {
   const columns: { x: number; min: number; max: number; gap: boolean }[] = [];
   let previous: number | undefined;

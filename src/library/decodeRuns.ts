@@ -22,20 +22,26 @@ function validPoint(p: Point, previous?: Point) {
 }
 
 function validSession(session: Run["session"]) {
-  const zones = session?.hrZones;
+  if (session === undefined) return true;
+  if (!session || typeof session !== "object" || Array.isArray(session))
+    return false;
+  const zones = session.hrZones;
   return (
-    [session?.distance, session?.timer].every(
+    [session.start, session.elapsed].every(
+      (n) => n === undefined || Number.isFinite(n),
+    ) &&
+    [session.distance, session.timer].every(
       (n) => n == null || Number.isFinite(n),
     ) &&
-    (session?.sport == null || typeof session.sport === "string") &&
+    (session.sport == null || typeof session.sport === "string") &&
     watchFields.every(
-      (key) => session?.[key] == null || Number.isFinite(session[key]),
+      (key) => session[key] == null || Number.isFinite(session[key]),
     ) &&
     (zones == null ||
       (validZoneTimes(zones.seconds) &&
         (zones.boundaries == null ||
           validBoundaries(zones.boundaries, zones.seconds.length)))) &&
-    [session?.avgHr, session?.maxHr].every((n) => n == null || validHr(n))
+    [session.avgHr, session.maxHr].every((n) => n == null || validHr(n))
   );
 }
 
@@ -54,7 +60,7 @@ function validRun(run: Run) {
     Array.isArray(run.points) &&
     run.points.length >= 2 &&
     run.points.every((point, i) => validPoint(point, run.points[i - 1])) &&
-    (typeof run.warning === "string" || !run.warning) &&
+    (typeof run.warning === "string" || run.warning === undefined) &&
     validSession(run.session)
   );
 }

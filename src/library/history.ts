@@ -21,6 +21,7 @@ export function decodeCourses(raw: string | null): CourseRecord[] {
         typeof r.id === "string" &&
         typeof r.name === "string" &&
         typeof r.fallback === "string" &&
+        (r.favourite === undefined || typeof r.favourite === "boolean") &&
         Array.isArray(r.members) &&
         r.members.every((m: unknown) => typeof m === "string"),
     ) ||
@@ -92,11 +93,13 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
     );
   return { records: next, groups: resolved };
 }
+export function chronological(a: Run, b: Run) {
+  return a.start - b.start || identity(a).localeCompare(identity(b));
+}
+
 export function statistics(runs: Run[]) {
-  const chronological = [...runs].sort(
-    (a, b) => a.start - b.start || identity(a).localeCompare(identity(b)),
-  );
-  const latest = chronological[chronological.length - 1];
+  const ordered = [...runs].sort(chronological);
+  const latest = ordered[ordered.length - 1];
   const best = Math.min(...runs.map((r) => Math.round(r.duration)));
   const counts = new Map<number, number>();
   for (const r of runs) {
@@ -112,7 +115,7 @@ export function statistics(runs: Run[]) {
   const rank = (run: Run) => ranks.get(Math.round(run.duration))!;
   const tied = (run: Run) => counts.get(Math.round(run.duration))! > 1;
   return {
-    chronological,
+    chronological: ordered,
     latest,
     best,
     average: runs.reduce((sum, r) => sum + r.duration, 0) / runs.length,

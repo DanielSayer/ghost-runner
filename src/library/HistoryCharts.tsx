@@ -27,7 +27,7 @@ export function Progression({ runs }: { runs: Run[] }) {
   const x = (r: Run, i: number) =>
     54 +
     (last === first
-      ? i / Math.max(1, runs.length - 1)
+      ? i / (runs.length - 1)
       : (r.start - first) / (last - first)) *
       (width - 70);
   const y = (r: Run) =>
@@ -79,7 +79,7 @@ export function Progression({ runs }: { runs: Run[] }) {
         }}
       >
         <Svg width="100%" height={144} viewBox={`0 6 ${width} 144`}>
-          {[24, 132].map((v, i) => (
+          {[24, 132].map((v) => (
             <Line
               key={v}
               x1={54}
@@ -147,7 +147,8 @@ export function BestSplits({ runs }: { runs: Run[] }) {
     () => (rows ? theoreticalBest(runs) : undefined),
     [rows, runs],
   );
-  const sections = rows ? bestSections(rows) : [];
+  const sections =
+    result?.ghost?.composite?.sections ?? (rows ? bestSections(rows) : []);
   const clocks = sectionClocks(sections);
   return (
     <Card style={{ gap: 12 }}>
@@ -162,7 +163,6 @@ export function BestSplits({ runs }: { runs: Run[] }) {
         </T>
       ) : (
         sections.map((section, i) => {
-          const best = section.run ? section.seconds : undefined;
           const owners = section.ties;
           return (
             <Row
@@ -193,7 +193,7 @@ export function BestSplits({ runs }: { runs: Run[] }) {
                 style={{ minWidth: 60, textAlign: "right" }}
                 color={c.you}
               >
-                {best === undefined ? "—" : clock(clocks[i])}
+                {section.run ? clock(clocks[i]) : "—"}
               </T>
             </Row>
           );

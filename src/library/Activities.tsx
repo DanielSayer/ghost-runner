@@ -17,7 +17,7 @@ import { useContentWidth, useScreenLayout } from "../ui/ScreenHeader";
 import { identity } from "../engine/recording";
 import { useLibrary } from "./session";
 import { statistics } from "./history";
-import { date, runLabel } from "./runLabel";
+import { runLabels } from "./runLabel";
 import { RouteThumb } from "../maps/RouteThumb";
 import { tint } from "../ui/palettes";
 import { ComparisonSheet } from "./ComparisonSheet";
@@ -126,14 +126,9 @@ export function Activities({
   }
   function row(r: Run, i: number) {
     const pb = stats && stats.best === Math.round(r.duration);
-    const title = date(r);
+    const { date: title, customName } = runLabels(r);
     const subtitle = [
-      ...new Set(
-        [
-          runLabel(r) !== title ? r.name : undefined,
-          history && names.get(r),
-        ].filter(Boolean),
-      ),
+      ...new Set([customName, history && names.get(r)].filter(Boolean)),
     ].join(" / ");
     const time = clock(r.duration);
     return (
@@ -222,24 +217,16 @@ export function Activities({
                       {subtitle}
                     </T>
                   )}
-                  <Row
-                    style={{
-                      justifyContent: "flex-start",
-                      gap: 5,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <T color={c.sub} size={13}>
-                      {stats
-                        ? (stats.tied(r) ? "Tied " : "") + "#" + stats.rank(r)
-                        : u.distance(r.distance) +
-                          " · " +
-                          clock((r.duration * u.paceScale) / r.distance) +
-                          " " +
-                          u.per}
-                      {!r.watchTime && ", GPS time"}
-                    </T>
-                  </Row>
+                  <T color={c.sub} size={13}>
+                    {stats
+                      ? (stats.tied(r) ? "Tied " : "") + "#" + stats.rank(r)
+                      : u.distance(r.distance) +
+                        " · " +
+                        u.paceClock(r) +
+                        " " +
+                        u.per}
+                    {!r.watchTime && ", GPS time"}
+                  </T>
                 </View>
                 <Row style={{ gap: 8 }}>
                   {pb && (

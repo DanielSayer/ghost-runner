@@ -1,14 +1,13 @@
 import { identity } from "../engine/recording";
+import { chronological } from "./history";
 import { mismatch } from "./catalog";
-import { recordedSplits } from "./splitTiming";
+import { eligibleSection, recordedSplits } from "./splitTiming";
 import { type Point, type Run } from "../engine/recording";
 import { compare } from "../engine/alignment";
 import { sample } from "../engine/sampling";
 
 export const courseReference = (runs: Run[]) =>
-  [...runs].sort(
-    (a, b) => a.start - b.start || identity(a).localeCompare(identity(b)),
-  )[0];
+  [...runs].sort(chronological)[0];
 
 // Round cumulative boundaries so displayed rows add to the displayed total.
 export function sectionClocks(sections: { seconds: number }[]) {
@@ -24,9 +23,7 @@ export function sectionClocks(sections: { seconds: number }[]) {
 
 export function bestSections(rows: ReturnType<typeof recordedSplits>[]) {
   return (rows[0] ?? []).map((section, i) => {
-    const eligible = rows
-      .map((r) => r[i])
-      .filter((s) => s && !s.gap && s.elapsed > 0);
+    const eligible = rows.map((r) => r[i]).filter(eligibleSection);
     const seconds = Math.min(...eligible.map((s) => s.elapsed));
     const ties = eligible
       .filter((s) => Math.abs(s.elapsed - seconds) < 1e-6)
@@ -41,6 +38,8 @@ export function bestSections(rows: ReturnType<typeof recordedSplits>[]) {
       to: section.to,
       seconds,
       run: ties[0]?.run,
+      start: ties[0]?.start,
+      end: ties[0]?.end,
       ties: ties.map((s) => s.run),
     };
   });
@@ -78,8 +77,7 @@ function build(runs: Run[]): { ghost?: Run; reason?: string } {
     }
     const sourceDistance = alignment?.ghostDistance ?? ((d: number) => d);
     const referenceDistance = alignment?.courseDistance ?? ((d: number) => d);
-    const start = sample(run, "d", sourceDistance(section.from)).t;
-    const end = sample(run, "d", sourceDistance(section.to)).t;
+    const { start, end } = section;
     // Include every fix (including stationary fixes) and every mapping knot.
     // This preserves pacing under the piecewise linear geographic alignment.
     const events = [

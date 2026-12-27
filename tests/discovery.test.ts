@@ -7,6 +7,7 @@ import {
   filterRows,
   latestComparison,
   localDay,
+  rowsForDay,
 } from "../src/library/discovery";
 
 function run(day: number, distance: number, sport?: string): Run {
@@ -37,7 +38,6 @@ test("history interleaves courses and combines name, local date, sport and dista
       query: " RIV ",
       distance: 2,
       type: "running",
-      day: localDay(b),
     }).map((r) => r.run),
     [b],
   );
@@ -54,9 +54,15 @@ test("history interleaves courses and combines name, local date, sport and dista
     [c],
   );
   assert.deepEqual(
-    filterRows(rows, { query: "", distance: 2, day: localDay(c) }),
+    filterRows(rows, { query: "Hill", distance: 2, type: "running" }),
     [],
   );
+  assert.deepEqual(
+    filterRows(rows, { query: "River", distance: 2, type: "cycling" }),
+    [],
+  );
+  assert.deepEqual(rowsForDay(rows, localDay(b)), [rows[1]]);
+  assert.deepEqual(rowsForDay(rows), rows);
 });
 test("Home keeps legacy attempts and skips conflicting sports, suspect timing and simultaneous starts", () => {
   const latest = run(6, 5000, "running"),

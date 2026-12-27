@@ -1,6 +1,7 @@
 import { useUnits } from "../ui/Appearance";
 import { SensorChart } from "./SensorChart";
-import type { Sensor } from "./sensorTrace";
+import { useMemo } from "react";
+import { sensorTrace, type Sensor } from "./sensorTrace";
 import { View } from "react-native";
 import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
@@ -18,10 +19,15 @@ function Group({
   chart?: { run: Run; sensor: Sensor; label: string };
 }) {
   const c = useTheme();
-  const visible = readings.filter(([, value]) => value != null);
-  const showChart =
-    chart && chart.run.points.some((p) => p[chart.sensor] != null);
-  if (!visible.length && !showChart) return null;
+  const visible = readings.filter(
+    (row): row is [string, number, string?, number?] => row[1] != null,
+  );
+  const { run, sensor } = chart ?? {};
+  const trace = useMemo(
+    () => run && sensor && sensorTrace(run, sensor),
+    [run, sensor],
+  );
+  if (!visible.length && !trace) return null;
   return (
     <View style={{ gap: 10 }}>
       <T display size={20}>
@@ -42,17 +48,17 @@ function Group({
               {label}
             </T>
             <T weight="semi" size={16}>
-              {unit === "time" ? clock(value!) : value!.toFixed(precision)}
+              {unit === "time" ? clock(value) : value.toFixed(precision)}
               {unit && unit !== "time" ? " " + unit : ""}
             </T>
           </Row>
         ))}
-        {showChart && (
+        {chart && trace && (
           <View>
             <T size={12} color={c.sub}>
               {chart.label}
             </T>
-            <SensorChart {...chart} />
+            <SensorChart {...chart} trace={trace} />
           </View>
         )}
       </Card>

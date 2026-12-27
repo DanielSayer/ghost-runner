@@ -94,7 +94,6 @@ const TargetProvider = memo(function TargetProvider({
 });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [storage] = useState(() => libraryStorage(Storage));
   const [importProgress, showProgress] = useState("");
   const [message, say] = useState("");
   const [outcomes, report] = useState<Outcome[]>([]);
@@ -104,7 +103,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return reader();
   }, []);
   const [store] = useState(() =>
-    createLibraryStore(storage, () => readImport(() => pick(showProgress))),
+    createLibraryStore(libraryStorage(Storage), () =>
+      readImport(() => pick(showProgress)),
+    ),
   );
   const snapshot = useSyncExternalStore(
     store.subscribe,

@@ -1,4 +1,4 @@
-import { compatibleSport } from "../library/discovery";
+import { priorAttempts } from "../library/discovery";
 import { analyse } from "../engine/analysis";
 import { compare } from "../engine/alignment";
 import { type Run } from "../engine/recording";
@@ -6,15 +6,8 @@ import { statistics } from "../library/history";
 
 export function courseResult(run: Run, attempts: Run[]) {
   const stats = statistics(attempts);
-  const prior = stats.chronological.filter(
-    (r) => r.start < run.start && compatibleSport(r, run),
-  );
-  const previous = prior.at(-1);
+  const { previous, best: pb } = priorAttempts(run, attempts);
   const seconds = (r: Run) => Math.round(r.duration);
-  const pb = prior.reduce<Run | undefined>(
-    (best, r) => (!best || seconds(r) <= seconds(best) ? r : best),
-    undefined,
-  );
   const delta = (other: Run) => seconds(run) - seconds(other);
   const rank = stats.rank(run);
   const tied = stats.tied(run);

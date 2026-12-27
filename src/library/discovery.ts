@@ -1,5 +1,6 @@
 import { type Result, duration as effortTime } from "../segments/model";
 import type { Run } from "../engine/recording";
+import { chronological } from "./history";
 import { date } from "./runLabel";
 
 export function localDay(run: Run) {
@@ -21,11 +22,10 @@ export const distances = [
   "5–10 km",
   "10+ km",
 ] as const;
-export type Filters = {
+type Filters = {
   query: string;
   distance: number;
   type?: string;
-  day?: number;
 };
 export function historyRows(groups: { name: string; runs: Run[] }[]) {
   return groups
@@ -42,36 +42,43 @@ export function historyRows(groups: { name: string; runs: Run[] }[]) {
 }
 export function filterRows(
   rows: ReturnType<typeof historyRows>,
-  { query, distance, type, day }: Filters,
+  { query, distance, type }: Filters,
 ) {
   const q = query.toLowerCase().trim();
   return rows.filter((row) => {
     const km = row.run.distance / 1000;
     return (
       (!q || row.search.includes(q)) &&
-      (day === undefined || row.day === day) &&
       (!type || sport(row.run) === type) &&
       (!distance || distance === (km < 5 ? 1 : km < 10 ? 2 : 3))
     );
   });
 }
 
-// Course members are already matched and newest first. Never infer an activity type from a filename.
+export function rowsForDay(rows: ReturnType<typeof historyRows>, day?: number) {
+  return day === undefined ? rows : rows.filter((row) => row.day === day);
+}
+
+export function priorAttempts(run: Run, attempts: Run[]) {
+  let previous: Run | undefined, best: Run | undefined;
+  for (const attempt of attempts) {
+    if (attempt.start >= run.start || !compatibleSport(attempt, run)) continue;
+    if (!previous || chronological(attempt, previous) > 0) previous = attempt;
+    if (
+      !best ||
+      Math.round(attempt.duration) < Math.round(best.duration) ||
+      (Math.round(attempt.duration) === Math.round(best.duration) &&
+        chronological(attempt, best) > 0)
+    )
+      best = attempt;
+  }
+  return { previous, best };
+}
+
+// Home only suggests comparisons with reliable timing.
 export function latestComparison([latest, ...rest]: Run[]) {
-  const prior = rest.filter(
-    (r) =>
-      r.start < latest.start &&
-      !r.warning &&
-      !latest.warning &&
-      compatibleSport(r, latest),
-  );
-  const previous = prior.at(0);
-  const best = prior.reduce<Run | undefined>(
-    (pb, r) =>
-      !pb || Math.round(r.duration) < Math.round(pb.duration) ? r : pb,
-    undefined,
-  );
-  return { latest, previous, best };
+  const attempts = latest.warning ? [] : rest.filter((r) => !r.warning);
+  return { latest, ...priorAttempts(latest, attempts) };
 }
 
 // Use only observed crossings. Prefer a new best, then the most familiar stretch.

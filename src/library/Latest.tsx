@@ -18,7 +18,8 @@ import {
   useSessionTargets,
 } from "./session";
 import { identity } from "../engine/recording";
-import { date, runLabel } from "./runLabel";
+import { whenIdle } from "./idle";
+import { date, runLabels } from "./runLabel";
 import { latestComparison, familiarStretch } from "./discovery";
 
 function useChange(latest: Run, previous?: Run) {
@@ -50,12 +51,7 @@ function useChange(latest: Run, previous?: Run) {
               change.where,
           });
       };
-      if (typeof requestIdleCallback === "undefined") {
-        const timer = setTimeout(analyse, 100);
-        return () => clearTimeout(timer);
-      }
-      const task = requestIdleCallback(analyse);
-      return () => cancelIdleCallback(task);
+      return whenIdle(analyse, 100);
     }, [latest, previous, result]),
   );
   return result?.latest === latest && result.previous === previous
@@ -72,6 +68,7 @@ export function Latest() {
   const c = useTheme(),
     group = groups[0];
   const { latest, previous, best } = latestComparison(group.runs);
+  const { date: day, customName } = runLabels(latest);
   const change = useChange(latest, previous);
   const summary = () =>
     router.push({ pathname: "/summary", params: { id: identity(latest) } });
@@ -128,7 +125,7 @@ export function Latest() {
         <T display size={26}>
           Latest run
         </T>
-        <T color={c.sub}>{date(latest)}</T>
+        <T color={c.sub}>{day}</T>
       </Row>
       <Card style={{ gap: 16 }}>
         <Button
@@ -139,13 +136,10 @@ export function Latest() {
           <RouteThumb run={latest} />
           <View style={{ flex: 1, gap: 3 }}>
             <T weight="bold" size={17}>
-              {group.named || runLabel(latest) === date(latest)
-                ? group.name
-                : runLabel(latest)}
+              {group.named ? group.name : (customName ?? group.name)}
             </T>
             <T color={c.sub}>
-              {u.distance(latest.distance)} ·{" "}
-              {clock((latest.duration * u.paceScale) / latest.distance)} {u.per}
+              {u.distance(latest.distance)} · {u.paceClock(latest)} {u.per}
             </T>
           </View>
           <ChevronRight size={20} color={c.sub} />

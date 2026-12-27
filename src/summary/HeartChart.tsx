@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { sensorTrace } from "./sensorTrace";
 import { View } from "react-native";
 import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
@@ -6,6 +8,7 @@ import { SensorChart, color } from "./SensorChart";
 
 export function HeartChart({ run }: { run: Run }) {
   const c = useTheme();
+  const trace = useMemo(() => sensorTrace(run, "hr"), [run]);
   const { seconds = [], boundaries } = run.session?.hrZones ?? {};
   const total = seconds.reduce((a, b) => a + b, 0);
   return (
@@ -13,6 +16,7 @@ export function HeartChart({ run }: { run: Run }) {
       <SensorChart
         run={run}
         sensor="hr"
+        trace={trace}
         label="Heart rate in beats per minute"
       />
       {total > 0 && (
@@ -55,7 +59,7 @@ export function HeartChart({ run }: { run: Run }) {
                 >
                   <View
                     style={{
-                      width: (percent + "%") as `${number}%`,
+                      width: `${percent}%`,
                       height: 8,
                       borderRadius: 4,
                       backgroundColor: tint,

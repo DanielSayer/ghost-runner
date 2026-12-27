@@ -1,6 +1,8 @@
+import { whenIdle } from "../../library/idle";
 import { useScreenLayout } from "../../ui/ScreenHeader";
 import { router, useFocusEffect } from "expo-router";
 import { importComparison } from "../../library/catalog";
+import { changedImport } from "../../imports/results";
 import { importSummary } from "../../imports/importFiles";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -48,11 +50,7 @@ export default function Home() {
       if (presented.current === outcomes) return;
       presented.current = outcomes;
       showDetails(false);
-      if (
-        outcomes.some(
-          (o) => o.status === "Imported" || o.status === "Refreshed",
-        )
-      ) {
+      if (outcomes.some((o) => changedImport(o.status))) {
         router.push("/results");
       }
     }, [outcomes]),
@@ -61,12 +59,7 @@ export default function Home() {
   useEffect(() => {
     if (busy) return;
     const warm = () => tabs.forEach((tab) => router.prefetch(tab));
-    if (typeof requestIdleCallback === "undefined") {
-      const timer = setTimeout(warm, 300);
-      return () => clearTimeout(timer);
-    }
-    const task = requestIdleCallback(warm);
-    return () => cancelIdleCallback(task);
+    return whenIdle(warm, 300);
   }, [busy]);
   if (busy && !runs.length) return <Loading />;
   const importButton = (

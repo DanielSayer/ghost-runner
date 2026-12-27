@@ -3,7 +3,7 @@ import type { Outcome } from "../imports/results";
 import { identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
 import type { Run } from "../engine/recording";
-import { compare, coverageMismatch } from "../engine/alignment";
+import { compare } from "../engine/alignment";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
 const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
@@ -11,7 +11,7 @@ export function mismatch(a: Run, b: Run) {
   let row = matches.get(a);
   if (!row) matches.set(a, (row = new WeakMap()));
   if (!row.has(b)) {
-    const reason = coverageMismatch(a, b) ?? compare(a, b).reason ?? null;
+    const reason = compare(a, b).reason ?? null;
     row.set(b, reason);
     let reverse = matches.get(b);
     if (!reverse) matches.set(b, (reverse = new WeakMap()));
@@ -35,9 +35,19 @@ export function courses(runs: Run[]) {
 }
 
 export function suggestions(you: Run, runs: Run[]) {
+  const options: Run[] = [];
+  let rejected = 0,
+    reason: string | undefined;
   let fastest: Run | undefined, previous: Run | undefined;
   for (const run of runs) {
-    if (run === you || mismatch(you, run)) continue;
+    if (run === you) continue;
+    const problem = mismatch(you, run);
+    if (problem) {
+      rejected++;
+      reason = problem;
+      continue;
+    }
+    options.push(run);
     if (
       !fastest ||
       run.duration < fastest.duration ||
@@ -47,7 +57,21 @@ export function suggestions(you: Run, runs: Run[]) {
     if (run.start < you.start && (!previous || run.start > previous.start))
       previous = run;
   }
-  return { fastest, previous };
+  return {
+    fastest,
+    previous,
+    options,
+    reason: rejected === 1 ? reason : undefined,
+  };
+}
+
+export function preferredGhost(
+  preference: "Previous" | "Fastest",
+  previous?: Run,
+  fastest?: Run,
+) {
+  const usePrevious = preference === "Previous" && !!previous;
+  return { ghost: usePrevious ? previous : fastest, usePrevious };
 }
 
 export type Pair = [Run, Run];

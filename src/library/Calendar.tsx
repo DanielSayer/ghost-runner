@@ -57,10 +57,10 @@ export function Calendar({
         {Array.from(
           { length: offset + new Date(y, m + 1, 0).getDate() },
           (_, i) => {
-            const n = i - offset + 1,
-              d = new Date(y, m, n).getTime(),
-              active = n > 0 && days.has(d);
+            const n = i - offset + 1;
             if (n < 1) return <View key={i} style={{ width: "14.28%" }} />;
+            const d = new Date(y, m, n).getTime();
+            const active = days.has(d);
             return (
               <Pressable
                 accessibilityLabel={
@@ -81,14 +81,12 @@ export function Calendar({
                   backgroundColor: day === d ? c.you : "transparent",
                 }}
               >
-                {n > 0 && (
-                  <T
-                    color={day === d ? c.onAccent : active ? c.you : c.sub}
-                    weight={active ? "bold" : "body"}
-                  >
-                    {n}
-                  </T>
-                )}
+                <T
+                  color={day === d ? c.onAccent : active ? c.you : c.sub}
+                  weight={active ? "bold" : "body"}
+                >
+                  {n}
+                </T>
                 {active && (
                   <View
                     style={{
