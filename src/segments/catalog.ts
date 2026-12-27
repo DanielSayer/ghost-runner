@@ -1,5 +1,6 @@
 import { identity } from "../engine/recording";
 import type { Run } from "../engine/recording";
+import type { units } from "../settings/preferences";
 import { duplicate } from "./discover";
 import { discoveredName, segmentKey, type Result, type Segment } from "./model";
 
@@ -28,8 +29,7 @@ export function mergeResults(
   saved: Segment[],
   cache: MatchCache | undefined,
   discovered: Result[],
-  unit: string,
-  scale: number,
+  { unit, distance }: ReturnType<typeof units>,
 ) {
   const mine = saved.flatMap((s) => {
     const row = cache?.get(segmentKey(s));
@@ -48,12 +48,7 @@ export function mergeResults(
           ...item,
           route: {
             ...route,
-            name: discoveredName(
-              route.kind,
-              route.to - route.from,
-              unit,
-              scale,
-            ),
+            name: discoveredName(route.kind, route.to - route.from, distance),
           },
         };
       }),

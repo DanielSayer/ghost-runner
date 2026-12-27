@@ -23,9 +23,10 @@ import Svg, {
 } from "react-native-svg";
 import type { Point, Run } from "../engine/recording";
 import { identity } from "../engine/recording";
-import { date, runLabel } from "../library/runLabel";
+import { runLabels } from "../library/runLabel";
 import { Terrain } from "../maps/Course";
-import { fit } from "../maps/fit";
+import type { Span } from "../engine/segmentMatch";
+import { fit, outline } from "../maps/fit";
 import { SegmentMap } from "../maps/SegmentMap";
 import { RouteThumb } from "../maps/RouteThumb";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
@@ -40,6 +41,7 @@ import {
 } from "../ui/theme";
 import {
   initialSpan,
+  lastStart,
   minimumSpan,
   moveBoundary,
   readDraft,
@@ -49,7 +51,6 @@ import {
   toDraft,
   trace,
   usable,
-  type Span,
 } from "./editorSpan";
 
 type Save = (run: Run, span: Span, name: string) => Promise<boolean>;
@@ -162,9 +163,8 @@ function SourceRow({
 }) {
   const u = useUnits();
   const c = useTheme();
-  const title = runLabel(run);
-  const detail =
-    (title === date(run) ? "" : date(run) + " · ") + u.distance(run.distance);
+  const { title, subtitle } = runLabels(run);
+  const detail = (subtitle ? subtitle + " · " : "") + u.distance(run.distance);
   const style = {
     flexDirection: "row",
     alignItems: "center",
@@ -276,7 +276,7 @@ function Details({
       text={draft[key]}
       value={span[key]}
       minimum={key === "from" ? 0 : minimumSpan}
-      maximum={key === "from" ? Math.floor(distance - minimumSpan) : distance}
+      maximum={key === "from" ? lastStart(distance) : distance}
       locked={saving}
       type={(text) => type(key, text)}
       slide={(metres) => slide(key, metres)}
@@ -513,10 +513,10 @@ function Diagram({ run, span, focus }: { run: Run; span: Span; focus?: Span }) {
       37,
       39,
     );
-    return { points, xy, route: line(points, xy) };
+    return { points, xy, route: outline(points, xy, points.length) };
   }, [run, from, to]);
   const segment = slice(run, points, span);
-  const highlight = line(segment, xy);
+  const highlight = outline(segment, xy, segment.length);
   const marker = (p: Point, name: string, color: string, above: boolean) => {
     const [x, y] = xy(p),
       dy = above ? -34 : 14;
@@ -579,12 +579,3 @@ function Diagram({ run, span, focus }: { run: Run; span: Span; focus?: Span }) {
     </View>
   );
 }
-
-const line = (points: Point[], xy: ReturnType<typeof fit>) =>
-  points
-    .map((p) =>
-      xy(p)
-        .map((v) => v.toFixed(1))
-        .join(","),
-    )
-    .join(" ");

@@ -1,3 +1,4 @@
+import { gaussianNoise } from "./gaussianNoise";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { track } from "../src/engine/recording";
@@ -16,12 +17,6 @@ type Options = {
   // Drop fixes strictly inside these path distances.
   gaps?: XY[];
 };
-function random(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) % 2 ** 32;
-    return seed / 2 ** 32;
-  };
-}
 function lengthOf(path: XY[]) {
   return path.reduce(
     (sum, p, i) =>
@@ -33,11 +28,8 @@ function lengthOf(path: XY[]) {
 function record(path: XY[], options: Options = {}): Run {
   const { speed = 4, every = 2, noise = 0, shift = [0, 0] } = options;
   const { pauses = [], gaps = [], seed = 1 } = options;
-  const next = random(seed);
-  const gauss = () =>
-    noise *
-    Math.sqrt(-2 * Math.log(1 - next())) *
-    Math.cos(2 * Math.PI * next());
+  const gauss = gaussianNoise(seed, noise);
+
   const along = [0];
   for (let i = 1; i < path.length; i++)
     along.push(along[i - 1] + lengthOf([path[i - 1], path[i]]));
@@ -388,9 +380,25 @@ test("shortcuts are rejected", () => {
   );
   const corner = record([
     [0, 0],
-    [50, 0],
-    [50, 50],
+    [80, 0],
+    [80, 80],
   ]);
+  times(
+    findEfforts(
+      corner,
+      whole(corner),
+      record(
+        [
+          [0, 0],
+          [80, 0],
+          [80, 80],
+        ],
+        { every: 1 },
+      ),
+    ),
+    [[0, 40]],
+    0.1,
+  );
   assert.deepEqual(
     findEfforts(
       corner,
@@ -398,7 +406,7 @@ test("shortcuts are rejected", () => {
       record([
         [-100, -100],
         [0, 0],
-        [50, 50],
+        [80, 80],
         [150, 150],
       ]),
     ),
@@ -500,7 +508,14 @@ test("a gap across a bend cannot prove the route", () => {
   const session = record(laps(3), {
     gaps: [[lap * 1.2, lap * 1.75]],
   });
-  assert.equal(findEfforts(one, whole(one), session).length, 2);
+  times(
+    findEfforts(one, whole(one), session),
+    [
+      [0, lap / 4],
+      [lap / 2, (3 * lap) / 4],
+    ],
+    1,
+  );
 });
 
 test("marked occurrence survives its own missing data, flagged", () => {
@@ -586,6 +601,7 @@ test("a legacy marked span uses the activity's session-relative clock", () => {
     [0, 0],
     [400, 0],
   ]);
+  delete legacy.gpsStart;
   const shift = 8;
   const activity = {
     ...legacy,

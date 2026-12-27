@@ -1,21 +1,37 @@
 import { coverage, index } from "../src/segments/routeIndex";
+import { gaussianNoise } from "./gaussianNoise";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { track } from "../src/engine/recording";
-import { compare } from "../src/engine/alignment";
+import { compare, compatibleDistances } from "../src/engine/alignment";
 import type { Fix, Run } from "../src/engine/recording";
 import { clipEffort } from "../src/engine/effort";
+import { defaults, units } from "../src/settings/preferences";
+import { mergeResults, recordMatches } from "../src/segments/catalog";
 import { duplicate, resolveSaved, scan } from "../src/segments/discover";
 import { definition, isLoop, Segment, windows } from "../src/segments/model";
 import { courses } from "../src/library/catalog";
 
 function collect(runs: Run[], saved: Segment[] = []) {
-  const work = scan(runs, saved);
+  const automatic = drain(scan(runs));
+  if (!saved.length) return automatic;
+  const cache = recordMatches(
+    undefined,
+    saved,
+    drain(resolveSaved(runs, saved)),
+  );
+  return mergeResults(saved, cache, automatic, units(defaults));
+}
+function drain<T>(work: Generator<void, T>) {
   for (;;) {
     const step = work.next();
     if (step.done) return step.value;
   }
 }
+test("the effort picker follows replay at the floating-point distance boundary", () => {
+  assert.equal(compatibleDistances(90.009, 100.01), false);
+  assert.equal(compatibleDistances(100, 90), true);
+});
 function synthetic(
   count: number,
   day: number,
@@ -76,7 +92,8 @@ test("noisy circuits are deduplicated and a saved discovery stays anchored", () 
   const saved = definition(route.source, route, "Park");
   const again = collect(runs, [saved]).filter((r) => isLoop(r.route));
   assert.equal(again.length, 1);
-  assert.equal(again[0].route.name, "Park");
+  assert.deepEqual(again[0].route, { ...saved, source: route.source });
+  assert.equal(again[0].route.source, route.source);
 });
 test("a whole 5 km and nested manual segments coexist in a longer run", () => {
   const a = synthetic(1000, 3, (i) => [i * 5, 0]);
@@ -89,6 +106,14 @@ test("a whole 5 km and nested manual segments coexist in a longer run", () => {
     ],
   );
   assert.equal(results.length, 3);
+  assert.deepEqual(
+    results.map(({ route }) => [route.name, route.from, route.to]),
+    [
+      ["Hill", 20, 250],
+      ["First km", 0, 1000],
+      ["5.00 km route", 0, a.distance],
+    ],
+  );
   assert.deepEqual(
     results.map((r) => r.efforts.length),
     [2, 2, 2],
@@ -104,28 +129,23 @@ test("unrelated runs have only a middle stretch in common, opposite direction ex
   const reverse = synthetic(400, 3, (i) => [2000 - i * 5, 0]);
   const results = collect([a, b, reverse]);
   assert.equal(results.length, 1);
+  assert.deepEqual(
+    new Set(results[0].efforts.map((e) => e.source)),
+    new Set([a, b]),
+  );
   assert.equal(results[0].efforts.length, 2);
   assert.ok(Math.abs(results[0].route.to - results[0].route.from - 1000) < 40);
 });
 
 type XY = [number, number];
-function random(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) % 2 ** 32;
-    return seed / 2 ** 32;
-  };
-}
 // One fix a second with slowly wandering error, like a real watch.
 function watch(
   path: XY[],
   { noise = 0, seed = 1 }: { noise?: number; seed?: number } = {},
 ) {
   const rho = 0.97,
-    next = random(seed * 7919);
-  const gauss = () =>
-    noise *
-    Math.sqrt(-2 * Math.log(1 - next())) *
-    Math.cos(2 * Math.PI * next());
+    gauss = gaussianNoise(seed * 7919, noise);
+
   const fixes: Fix[] = [];
   const fresh = Math.sqrt(1 - rho * rho);
   let ex = gauss(),
@@ -248,21 +268,22 @@ test("a noisy 5 km stays whole inside a longer run with a jittery stop", () => {
       assert.equal(results[0].efforts.length, 2, what);
     }
 });
-test("repeat visits add little work and few suggestions", () => {
+test("discovery yields cooperatively across repeat visits with few suggestions", () => {
   function work(count: number) {
     const runs = Array.from({ length: count }, (_, i) =>
       watch(session(5 + (i % 4)), { noise: 2, seed: i + 1 }),
     );
-    const it = scan(runs, []);
+    const it = scan(runs);
     let steps = 0;
     for (;;) {
       const step = it.next();
-      steps++;
       if (step.done) return { steps, results: step.value };
+      steps++;
     }
   }
   const few = work(8),
     many = work(32);
+  assert.ok(few.steps >= 8 && many.steps >= 32);
   assert.ok(many.steps < few.steps * 5, `${few.steps} to ${many.steps}`);
   assert.equal(many.results.length, 3);
   assert.equal(many.results[0].efforts.length, 8 * (5 + 6 + 7 + 8));
@@ -285,13 +306,12 @@ test("saved segments resolve alone and hide their automatic twins", () => {
     mine,
     { ...mine, sourceId: "deleted", name: "Gone" },
   ]);
-  let step = work.next();
-  while (!step.done) step = work.next();
+  const resolved = drain(work);
   assert.deepEqual(
-    step.value.map((r) => r.route.name),
+    resolved.map((r) => r.route.name),
     ["Park"],
   );
-  const left = auto.filter((r) => !duplicate(r.route, step.value!));
+  const left = auto.filter((r) => !duplicate(r.route, resolved));
   assert.equal(left.length, auto.length - 1);
   assert.ok(left.every((r) => !isLoop(r.route)));
 });

@@ -2,7 +2,7 @@ import { metres, projectNear } from "../engine/geometry";
 import type { Run } from "../engine/recording";
 import { sample } from "../engine/sampling";
 import { Crossing } from "../engine/effort";
-import { findEfforts } from "../engine/segmentMatch";
+import { findEfforts, type Span } from "../engine/segmentMatch";
 import { identity } from "../engine/recording";
 import {
   definition,
@@ -22,7 +22,6 @@ const maxAttempts = 24;
 // Leave room for both complete courses and the stretches many visits share.
 const maxPaths = 12;
 
-type Span = { from: number; to: number };
 function* prepare(runs: Run[]): Generator<void, Index[]> {
   const tracks: Index[] = [];
   for (const run of [...runs].sort((a, b) => b.start - a.start)) {
@@ -214,8 +213,7 @@ function tighten(source: Run, { from, to }: Span, other: Run) {
   }
 }
 
-// Which part of a region has the other run nearby, in either direction.
-// Follow the same ground through distance drift. After a noisy stretch or a
+// Follow the other run forward through distance drift. After a noisy stretch or a
 // jittery stop, only rejoin further along the other run.
 function follow(a: Index, b: Index, from: number, pass: Pass, limit: number) {
   const pieces: Span[] = [];
@@ -246,14 +244,19 @@ function follow(a: Index, b: Index, from: number, pass: Pass, limit: number) {
   return pieces;
 }
 
-function* shared(a: Index, b: Index, region: Span): Generator<void, Span[]> {
+type PathSpan = Span & { verified?: boolean };
+function* shared(
+  a: Index,
+  b: Index,
+  region: Span,
+): Generator<void, PathSpan[]> {
   const near = coverage(a, b, region);
   if (near.longest < minPath) return [];
   // A complete course beats its pieces, even if noise would break it up.
   if (near.share > 0.9) {
     const whole = tighten(a.run, region, b.run);
     yield;
-    if (whole) return [whole];
+    if (whole) return [{ ...whole, verified: true }];
   }
   const spans: Span[] = [];
   const limit = region.to;
@@ -289,12 +292,15 @@ function* resolve(route: Route, tracks: Index[]): Generator<void, Result> {
   const marks = Array.from({ length: 9 }, (_, i) =>
     sample(route.source, "d", route.from + ((route.to - route.from) * i) / 8),
   );
+  function covers(t: Index) {
+    if (!t.visits(marks[0])) return false;
+    let misses = 0;
+    for (let i = 1; i < marks.length; i++)
+      if (!t.visits(marks[i]) && ++misses === 2) return false;
+    return true;
+  }
   for (const t of tracks) {
-    if (
-      t.run !== route.source &&
-      (!t.visits(marks[0]) || marks.filter((p) => !t.visits(p)).length > 1)
-    )
-      continue;
+    if (t.run !== route.source && !covers(t)) continue;
     for (const hit of findEfforts(route.source, route, t.run))
       efforts.push({ ...hit, source: t.run });
     yield;
@@ -369,10 +375,7 @@ function visitors(result: Result) {
 const proven = (result: Result) =>
   result.efforts.filter((e) => !e.uncertain).length >= 2;
 
-function* findLoops(
-  tracks: Index[],
-  saved: Result[],
-): Generator<void, Result[]> {
+function* findLoops(tracks: Index[]): Generator<void, Result[]> {
   const loops: Result[] = [];
   for (const t of tracks) {
     // Laps recognised from another visit need no second search.
@@ -383,9 +386,8 @@ function* findLoops(
       if (!lap) break;
       from = lap.end - stride;
       const route = candidate(t.run, lap, "loop");
-      if (duplicate(route, [...saved, ...loops])) continue;
-      const result = yield* resolve(route, tracks);
-      if (proven(result)) loops.push(result);
+      if (duplicate(route, loops)) continue;
+      loops.push(yield* resolve(route, tracks));
     }
     yield;
   }
@@ -404,10 +406,9 @@ function* findLoops(
 function complete(run: Run, s: Span) {
   return s.from <= 60 && s.to >= run.distance - 60;
 }
-type Shared = Span & { source: Index; others: Set<Index>; score: number };
+type Shared = PathSpan & { source: Index; others: Set<Index>; score: number };
 function* findPaths(
   tracks: Index[],
-  saved: Result[],
   loops: Result[],
 ): Generator<void, Result[]> {
   // Shorter references find complete courses within longer activities.
@@ -435,7 +436,7 @@ function* findPaths(
   for (let i = 0; i < groups.length; i++) {
     const [a, ...same] = groups[i];
     const mine: Shared[] = [];
-    for (const region of regions(a.run, [...saved, ...loops])) {
+    for (const region of regions(a.run, loops)) {
       if (same.length)
         mine.push({ ...region, source: a, others: new Set(same), score: 0 });
       for (const group of groups.slice(i + 1)) {
@@ -446,7 +447,7 @@ function* findPaths(
     }
     // Everyone who covered a longer stretch also covered this one.
     for (const s of mine) {
-      const all = new Set(s.others);
+      const all = new Set<Index>();
       for (const o of mine)
         if (o.from <= s.from + 35 && o.to >= s.to - 35)
           for (const t of o.others) all.add(t);
@@ -467,31 +468,34 @@ function* findPaths(
     const group = whole ? 0 : 1;
     if (attempts[group] >= maxAttempts || kept[group] >= maxPaths) continue;
     const kind = whole ? "route" : "shared path";
-    const existing = [...saved, ...loops, ...paths];
+    const existing = [...loops, ...paths];
     yield;
     if (duplicate(candidate(run, s, kind), existing)) continue;
     attempts[group]++;
     const [other] = s.others;
-    const route = candidate(run, tighten(run, s, other.run) ?? s, kind);
+    const bounds = s.verified ? s : (tighten(run, s, other.run) ?? s);
+    const route = candidate(run, bounds, kind);
     yield;
     const result = yield* resolve(route, tracks);
     if (!proven(result)) continue;
     // Part of a longer suggestion is only useful if more visits share it, and a
     // slightly longer one is not worth fewer visits.
-    const count = visitors(result),
-      length = s.to - s.from;
-    const redundant = paths.some((p) =>
-      p.efforts.some((e) => {
-        if (e.source !== run) return false;
-        const inside = e.from <= s.from + 35 && e.to >= s.to - 35,
-          around = s.from <= e.from + 35 && s.to >= e.to - 35;
-        return (
-          (inside && count <= visitors(p)) ||
-          (around && length < (e.to - e.from) * 1.25 && count <= visitors(p))
-        );
-      }),
-    );
-    if (whole || !redundant) {
+    const length = s.to - s.from;
+    const count = whole ? 0 : visitors(result);
+    const redundant =
+      !whole &&
+      paths.some((p) =>
+        p.efforts.some((e) => {
+          if (e.source !== run) return false;
+          const inside = e.from <= s.from + 35 && e.to >= s.to - 35,
+            around = s.from <= e.from + 35 && s.to >= e.to - 35;
+          return (
+            (inside || (around && length < (e.to - e.from) * 1.25)) &&
+            count <= visitors(p)
+          );
+        }),
+      );
+    if (!redundant) {
       paths.push(result);
       kept[group]++;
     }
@@ -501,13 +505,9 @@ function* findPaths(
 
 // Yield between searches so the caller can budget work by frame and cancel
 // a stale scan on import. Only keep verified results, never whole alignments.
-export function* scan(
-  runs: Run[],
-  saved: Segment[],
-): Generator<void, Result[]> {
+export function* scan(runs: Run[]): Generator<void, Result[]> {
   const tracks = yield* prepare(runs);
-  const kept = yield* match(runs, saved, tracks);
-  const loops = yield* findLoops(tracks, kept);
-  const paths = yield* findPaths(tracks, kept, loops);
-  return [...kept, ...loops, ...paths];
+  const loops = yield* findLoops(tracks);
+  const paths = yield* findPaths(tracks, loops);
+  return [...loops, ...paths];
 }

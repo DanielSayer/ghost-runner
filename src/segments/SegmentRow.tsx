@@ -6,7 +6,14 @@ import Svg, { Circle, Polyline } from "react-native-svg";
 import { Button, Row, T, useTheme } from "../ui/theme";
 import { slice } from "./editorSpan";
 import { fit, outline } from "../maps/fit";
-import { Result, Route, best, duration, formatSegmentDistance } from "./model";
+import {
+  Result,
+  Route,
+  best,
+  duration,
+  segmentDistance,
+  formatSegmentDistance,
+} from "./model";
 import { count } from "../library/runLabel";
 import { clock } from "../engine/clock";
 import type { Run } from "../engine/recording";
@@ -46,7 +53,7 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
   const c = useTheme();
   const local = run ? efforts.filter((e) => e.source === run) : efforts;
   const fastest = best(local);
-  const pb = best(efforts);
+  const pb = run ? best(efforts) : fastest;
   const record =
     fastest && pb && Math.round(duration(fastest)) === Math.round(duration(pb));
   const info = [
@@ -54,9 +61,7 @@ export function SegmentRow({ result, run }: { result: Result; run?: Run }) {
       formatSegmentDistance(route.to - route.from) + " ",
     ) &&
       !route.name.startsWith(u.distance(route.to - route.from) + " ") &&
-      (u.unit === "mi"
-        ? u.distance(route.to - route.from)
-        : formatSegmentDistance(route.to - route.from)),
+      segmentDistance(route, u),
     count(local.length, "effort"),
     !run && count(new Set(local.map((e) => e.source)).size, "run"),
   ]

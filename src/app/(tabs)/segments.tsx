@@ -42,7 +42,7 @@ export default function Segments() {
   const c = useTheme();
   const layout = useScreenLayout();
   const mine = new Set(saved?.map(segmentKey));
-  const discovered = results?.filter((r) => !mine.has(segmentKey(r.route)));
+  const discovered = results?.filter((r) => !mine.has(segmentKey(r.route))) ?? [];
   return (
     <Screen edges={tabEdges}>
       <ScrollView contentContainerStyle={{ ...layout, gap: 12 }}>
@@ -102,17 +102,17 @@ export default function Segments() {
             {segments.scanning ? (
               <T color={c.sub}>Looking for loops and shared paths…</T>
             ) : (
-              !discovered?.length && (
+              !discovered.length && (
                 <T color={c.sub}>
                   Repeated loops and shared paths will appear here as you import
                   runs.
                 </T>
               )
             )}
-            {discovered?.slice(0, limit).map((r) => (
+            {discovered.slice(0, limit).map((r) => (
               <SegmentRow key={segmentKey(r.route)} result={r} />
             ))}
-            {discovered && discovered.length > limit && (
+            {discovered.length > limit && (
               <Action
                 label="Show more discoveries"
                 press={() => more(limit + 10)}

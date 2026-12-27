@@ -14,7 +14,7 @@ import {
 } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
 import {
-  formatSegmentDistance,
+  segmentDistance,
   segmentKey,
   Route,
   windows,
@@ -41,7 +41,7 @@ function Manage({
   const [name, rename] = useState(route.name);
   const [failed, fail] = useState(false);
   const [confirm, ask] = useState(false);
-  async function change(remove = false) {
+  async function change(remove: boolean) {
     if (
       !(await segments.write(
         { ...route, name: remove ? route.name : name },
@@ -127,9 +127,7 @@ export default function SegmentDetail() {
     );
   const { route, efforts } = result;
   const subtitle = [
-    u.unit === "mi"
-      ? u.distance(route.to - route.from)
-      : formatSegmentDistance(route.to - route.from),
+    segmentDistance(route, u),
     count(efforts.length, "effort"),
     count(new Set(efforts.map((e) => e.source)).size, "run"),
   ].join(" · ");

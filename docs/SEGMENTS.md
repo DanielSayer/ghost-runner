@@ -26,4 +26,4 @@ The local segment store contains the source recording fingerprint, two GPS dista
 
 ## Checks for future changes
 
-Use synthetic recordings for automated tests. On a phone check the 1 km approach, five to ten park laps, rests, a partial last lap and the return home. Check both directions, a separate 800 m circuit, a noisy 5 km inside a longer run, two sessions with different training intensities and gaps at the gates. Verify save, rename, removal, cold-start replay restoration, large text and offline performance on a large library. Keep personal traces out of Git.
+Use synthetic recordings for automated tests. On a phone check the 1 km approach, five to ten park laps, rests, a partial last lap and the return home. Check both directions, a separate 800 m circuit, a noisy 5 km inside a longer run, two sessions with different training intensities and gaps at the gates. Verify save, rename, removal, replay continuity after a rename, large text and offline performance on a large library. Keep personal traces out of Git.

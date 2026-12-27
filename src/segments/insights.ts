@@ -1,6 +1,6 @@
-import { median } from "../engine/statistics";
+import { median, recentCut } from "../engine/statistics";
 import type { Crossing } from "../engine/effort";
-import { heartRate } from "../engine/recording";
+import { observedHeartRate } from "../library/trends";
 import type { Run } from "../engine/recording";
 import { duration } from "./model";
 
@@ -50,9 +50,7 @@ export function segmentInsights(efforts: Crossing[]) {
   for (const s of sessions)
     if (!records.length || s.best < records.at(-1)!.best) records.push(s);
   // The latest half of sessions, up to five, as in course trends.
-  const recent = sessions.slice(
-    sessions.length - Math.min(5, Math.floor(sessions.length / 2)),
-  );
+  const recent = sessions.slice(recentCut(sessions.length));
   const spreads = sessions.flatMap((s) => s.spread ?? []);
   return {
     count: sessions.reduce((n, s) => n + s.count, 0),
@@ -79,32 +77,8 @@ export type Insights = NonNullable<ReturnType<typeof segmentInsights>>;
 // Average only the part of the trace inside the effort. The watch average
 // belongs to the whole activity, and heart rate barely responds within 30s.
 export function effortHeartRate(e: Crossing) {
-  const { points } = e.source;
-  const total = duration(e);
-  if (total < 30) return;
-  let l = 0,
-    r = points.length;
-  while (l < r) {
-    const mid = (l + r) >> 1;
-    if (points[mid].t <= e.start) l = mid + 1;
-    else r = mid;
-  }
-  let time = 0,
-    sum = 0;
-  for (let i = Math.max(1, l); i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i];
-    if (a.t >= e.end) break;
-    const left = heartRate(a.hr),
-      right = heartRate(b.hr);
-    if (left == null || right == null || b.t - a.t > 10) continue;
-    const from = Math.max(a.t, e.start),
-      to = Math.min(b.t, e.end);
-    const f = ((from + to) / 2 - a.t) / (b.t - a.t);
-    time += to - from;
-    sum += (left + f * (right - left)) * (to - from);
-  }
-  return time >= total * 0.8 ? sum / time : undefined;
+  if (duration(e) < 30) return;
+  return observedHeartRate(e.source.points, e.start, e.end);
 }
 
 // Fixed 10 bpm bands, offered on sample support alone and never on the times.

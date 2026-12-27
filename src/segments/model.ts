@@ -1,3 +1,4 @@
+import type { units } from "../settings/preferences";
 import type { Run } from "../engine/recording";
 import { metres } from "../engine/geometry";
 import { sample } from "../engine/sampling";
@@ -61,14 +62,9 @@ export function formatSegmentDistance(d: number) {
 export function discoveredName(
   kind: string,
   length: number,
-  unit = "km",
-  scale = 1000,
+  format = formatSegmentDistance,
 ) {
-  const distance =
-    unit === "km"
-      ? formatSegmentDistance(length)
-      : (length / scale).toFixed(2) + " mi";
-  return distance + " " + kind;
+  return format(length) + " " + kind;
 }
 export function isLoop(s: Route) {
   const distance = metres(
@@ -95,7 +91,7 @@ function connection(a: Crossing, b: Crossing) {
   if (a.source !== b.source || b.from < a.to - 12) return;
   if (Math.abs(b.from - a.to) <= 12 && b.start - a.end <= 10)
     return { uncertain: false };
-  if (b.start <= a.end || b.start > a.source.duration) return;
+  if (b.start <= a.end) return;
   const gate = sample(a.source, "t", a.end);
   const near = (p: typeof gate) => metres(gate, p) <= 20;
   if (!near(sample(b.source, "t", b.start))) return;
@@ -113,6 +109,7 @@ function connection(a: Crossing, b: Crossing) {
 
 // Sliding windows include the elapsed time between the outer crossings.
 export function windows(efforts: Crossing[], count: number): Choice[] {
+  if (count <= 0) return [];
   const choices: Choice[] = [];
   let number = 0,
     consecutive = 0,
@@ -126,7 +123,7 @@ export function windows(efforts: Crossing[], count: number): Choice[] {
     if (join?.uncertain) lastEstimate = i - 1;
     if (last.uncertain) lastEstimate = i;
     const start = i - count + 1;
-    if (consecutive >= count && count > 0)
+    if (consecutive >= count)
       choices.push({
         ...efforts[start],
         to: last.to,
@@ -139,7 +136,14 @@ export function windows(efforts: Crossing[], count: number): Choice[] {
   return choices;
 }
 export function best(efforts: Crossing[]) {
-  return efforts
-    .filter((e) => !e.uncertain)
-    .sort((a, b) => duration(a) - duration(b))[0] as Crossing | undefined;
+  let winner: Crossing | undefined;
+  for (const effort of efforts)
+    if (!effort.uncertain && (!winner || duration(effort) < duration(winner)))
+      winner = effort;
+  return winner;
+}
+
+export function segmentDistance(route: Segment, u: ReturnType<typeof units>) {
+  const metres = route.to - route.from;
+  return u.unit === "mi" ? u.distance(metres) : formatSegmentDistance(metres);
 }

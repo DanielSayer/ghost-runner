@@ -4,19 +4,17 @@ import { FlatList, Modal, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronDown, Play } from "lucide-react-native";
 import { clipEffort } from "../engine/effort";
-import { compare } from "../engine/alignment";
+import { compare, compatibleDistances } from "../engine/alignment";
 import type { Run } from "../engine/recording";
 import { preciseTime } from "../engine/stretch";
 import { useSessionNavigation } from "../library/session";
 import { Action, Button, Card, Row, T, useTheme } from "../ui/theme";
 import { ScreenHeader, useScreenLayout } from "../ui/ScreenHeader";
-import { Choice, duration, label } from "./model";
+import { best, Choice, duration, label } from "./model";
 import { Preview } from "./SegmentEditor";
 
 function compatibleLength(a: Choice, b: Choice) {
-  const x = a.to - a.from,
-    y = b.to - b.from;
-  return Math.min(x, y) >= 0.9 * Math.max(x, y);
+  return compatibleDistances(a.to - a.from, b.to - b.from);
 }
 function chooseGhost(items: Choice[], you: Choice) {
   const ranked = items
@@ -116,9 +114,8 @@ export function EffortRace({
         No complete crossings found. Check the boundaries or GPS coverage.
       </T>
     );
-  const fastest = items
-    .filter((e) => !e.uncertain)
-    .reduce((n, e) => Math.min(n, duration(e)), Infinity);
+  const winner = best(items);
+  const fastest = winner && duration(winner);
   function race() {
     const a = clipEffort({ ...you, title }, label(you)),
       b = clipEffort({ ...ghost, title }, label(ghost));
@@ -186,33 +183,35 @@ export function EffortRace({
                 />
               }
               keyExtractor={(_, i) => String(i)}
-              renderItem={({ item }) => (
-                <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
-                  <Entry
-                    item={item}
-                    note={
-                      !compatibleLength(item, picker === "You" ? ghost : you)
-                        ? "Different GPS length"
-                        : !item.uncertain && duration(item) === fastest
-                          ? "Fastest"
-                          : undefined
-                    }
-                    disabled={
-                      item === (picker === "You" ? ghost : you) ||
-                      (picker === "Ghost" && !compatibleLength(item, you))
-                    }
-                    press={() => {
-                      if (picker === "You") {
-                        setYou(item);
-                        if (ghost && !compatibleLength(item, ghost))
-                          setGhost(chooseGhost(items, item));
-                      } else setGhost(item);
-                      fail("");
-                      pick(undefined);
-                    }}
-                  />
-                </View>
-              )}
+              renderItem={({ item }) => {
+                const opposite = picker === "You" ? ghost : you;
+                const compatible = compatibleLength(item, opposite);
+                return (
+                  <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
+                    <Entry
+                      item={item}
+                      note={
+                        !compatible
+                          ? "Different GPS length"
+                          : !item.uncertain && duration(item) === fastest
+                            ? "Fastest"
+                            : undefined
+                      }
+                      disabled={
+                        item === opposite || (picker === "Ghost" && !compatible)
+                      }
+                      press={() => {
+                        if (picker === "You") {
+                          setYou(item);
+                          if (!compatible) setGhost(chooseGhost(items, item));
+                        } else setGhost(item);
+                        fail("");
+                        pick(undefined);
+                      }}
+                    />
+                  </View>
+                );
+              }}
             />
           </SafeAreaView>
         </Modal>

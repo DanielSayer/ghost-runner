@@ -261,8 +261,8 @@ function Sessions({ sessions }: { sessions: Session[] }) {
 
 function Comparison({ now, before }: { now: Session; before: Session }) {
   const rows = [
-    { title: "Best", a: before.best, b: now.best, format: clock },
-    { title: "Median", a: before.median, b: now.median, format: clock },
+    { title: "Best", a: before.best, b: now.best },
+    { title: "Median", a: before.median, b: now.median },
   ];
   return (
     <Card style={{ gap: 10 }}>
@@ -276,11 +276,11 @@ function Comparison({ now, before }: { now: Session; before: Session }) {
         </Note>
       </View>
       {(now.count > 1 || before.count > 1 ? rows : rows.slice(0, 1)).map(
-        ({ title, a, b, format }) => (
+        ({ title, a, b }) => (
           <Line
             key={title}
             title={title}
-            value={format(a) + " → " + format(b)}
+            value={clock(a) + " → " + clock(b)}
             detail={change(b - a, "faster", "slower")}
           />
         ),
@@ -451,10 +451,10 @@ function HeartRateFilter({
 /** Facts from matched efforts. Each session counts once, however many reps. */
 export function SegmentInsights({
   efforts,
-  laps = 1,
+  laps,
 }: {
   efforts: Crossing[];
-  laps?: number;
+  laps: number;
 }) {
   const c = useTheme();
   const rolling =
@@ -470,10 +470,13 @@ export function SegmentInsights({
     () => (rolling ? sessionBests(efforts) : efforts),
     [efforts, rolling],
   );
-  const heart = useMemo(() => heartRateBands(eligible), [eligible]);
+  const heart = useMemo(
+    () => (rolling ? undefined : heartRateBands(eligible)),
+    [rolling, eligible],
+  );
   // A band that already holds every effort would filter nothing.
   const useful =
-    !rolling && heart.bands.some((b) => b.efforts.length < heart.total);
+    heart && heart.bands.some((b) => b.efforts.length < heart.total);
   const band = useful ? heart.bands.find((b) => b.low === low) : undefined;
   const data = useMemo(
     () => segmentInsights(band?.efforts ?? eligible),

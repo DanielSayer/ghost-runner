@@ -1,5 +1,6 @@
 import { keys } from "../storage/banks";
-import { useUnits } from "../ui/Appearance";
+import { units } from "../settings/preferences";
+import { useAppearance } from "../ui/Appearance";
 import {
   decodeSegments,
   definition,
@@ -56,20 +57,18 @@ export function useSegments(runs: Run[]) {
     () => (saved ? unmatched(saved, runs, cache) : undefined),
     [saved, cache, runs],
   );
-  const needsMatch = !!required?.length;
-  const { unit, scale } = useUnits();
+  const needsMatch = required !== undefined && required.length > 0;
+  const { prefs } = useAppearance();
   const results = useMemo(
     () =>
       saved && !needsMatch
-        ? mergeResults(saved, cache, automatic ?? [], unit, scale)
+        ? mergeResults(saved, cache, automatic ?? [], units(prefs))
         : undefined,
-    [saved, cache, automatic, needsMatch, unit, scale],
+    [saved, cache, automatic, needsMatch, prefs],
   );
-  const [generation, reset] = useState(0);
-  const discovery = useMemo(
-    () => ({ work: scan(runs, []), generation }),
-    [runs, generation],
-  );
+  // A failed generator is exhausted. Retry must start a fresh scan of the same runs.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const discovery = useMemo(() => scan(runs), [runs, retry]);
   useEffect(() => {
     let active = true;
     Storage.getItem(keys.segments)
@@ -93,7 +92,7 @@ export function useSegments(runs: Run[]) {
       (!needsMatch && automatic)
     )
       return;
-    const work = needsMatch ? resolveSaved(runs, required!) : discovery.work;
+    const work = needsMatch ? resolveSaved(runs, required) : discovery;
     return schedule(
       work,
       animationFrames,
@@ -103,7 +102,7 @@ export function useSegments(runs: Run[]) {
             runs,
             rows: recordMatches(
               previous?.runs === runs ? previous.rows : undefined,
-              required!,
+              required,
               value,
             ),
           }));
@@ -172,7 +171,6 @@ export function useSegments(runs: Run[]) {
     write,
     retry: () => {
       fail(false);
-      reset((n) => n + 1);
       reload((n) => n + 1);
     },
     create: (run?: Run) => {

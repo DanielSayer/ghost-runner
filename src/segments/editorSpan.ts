@@ -1,15 +1,16 @@
 import { clock } from "../engine/clock";
 import { sample } from "../engine/sampling";
 import type { Point, Run } from "../engine/recording";
+import type { Span } from "../engine/segmentMatch";
 
-export type Span = { from: number; to: number };
-export type Draft = { from: string; to: string };
+type Draft = { from: string; to: string };
 export const minimumSpan = 100;
 
 export const usable = (run: Run) =>
   !run.composite && !run.target && !run.effort && run.distance >= minimumSpan;
 
-const lastStart = (distance: number) => Math.floor(distance - minimumSpan);
+export const lastStart = (distance: number) =>
+  Math.floor(distance - minimumSpan);
 
 /** Whole metres, except that the run's end keeps its exact GPS distance. */
 function snap(distance: number, metres: number) {
@@ -42,7 +43,7 @@ export const toDraft = ({ from, to }: Span): Draft => ({
   to: String(Math.round(to)),
 });
 
-/** Typed values are never adjusted: they are used exactly or explained. */
+/** The rounded finish restores the exact GPS endpoint. Reject other invalid values. */
 export function readDraft(
   distance: number,
   draft: Draft,
@@ -81,7 +82,9 @@ export function trace(points: Point[], limit: number, focus?: Span) {
   const pad = focus ? focus.to - focus.from : 0;
   const near = (p: Point) =>
     !!focus && p.d >= focus.from - pad && p.d <= focus.to + pad;
-  const fine = Math.max(1, Math.ceil(points.filter(near).length / limit));
+  const fine = focus
+    ? Math.max(1, Math.ceil(points.filter(near).length / limit))
+    : 1;
   return points.filter(
     (p, i) =>
       i % step === 0 || i === points.length - 1 || (i % fine === 0 && near(p)),

@@ -52,14 +52,16 @@ test("no efforts, only uncertain efforts and a single effort", () => {
 test("rolling windows contribute only the fastest reliable effort per run", () => {
   const a = activity(0),
     b = activity(1);
-  const data = segmentInsights(
-    sessionBests([
-      effort(a, 620),
-      effort(a, 600, 120),
-      effort(a, 580, 240, true),
-      effort(b, 610),
-    ]),
-  )!;
+  const bestA = effort(a, 600, 120);
+  const bestB = effort(b, 610);
+  const winners = sessionBests([
+    effort(a, 620),
+    bestA,
+    effort(a, 580, 240, true),
+    bestB,
+  ]);
+  assert.deepEqual(winners, [bestA, bestB]);
+  const data = segmentInsights(winners)!;
   assert.equal(data.best.best, 600);
   assert.equal(data.count, 2);
   assert.equal(data.typical, 605);
@@ -105,13 +107,12 @@ test("progression has one dated best per session and ignores ties", () => {
 });
 
 test("recent best covers the latest half of sessions, up to five", () => {
-  const all = Array.from({ length: 12 }, (_, i) =>
-    session(i, [i === 1 ? 180 : 230 - i]),
-  );
+  const times = [230, 229, 228, 227, 226, 225, 180, 223, 222, 210, 220, 219];
+  const all = times.map((time, day) => session(day, [time]));
   const data = segmentInsights(all.flat())!;
   assert.equal(data.best.best, 180);
   assert.equal(data.recent!.count, 5);
-  assert.equal(data.recent!.best.best, 219);
+  assert.equal(data.recent!.best.best, 210);
   assert.equal(segmentInsights(all.slice(0, 3).flat())!.recent!.count, 1);
 });
 
@@ -173,13 +174,15 @@ test("bands need three efforts over two sessions and respect their edges", () =>
     ...session(1, [202], 140),
     ...session(2, [203, 204, 205], 150),
     ...session(3, [206]),
+    ...session(5, [207], 160),
+    ...session(6, [208], 169),
   ];
   const heart = heartRateBands(efforts);
   assert.deepEqual(
     heart.bands.map((b) => [b.low, b.efforts.length]),
     [[140, 3]],
   );
-  assert.deepEqual([heart.measured, heart.total, heart.short], [6, 7, false]);
+  assert.deepEqual([heart.measured, heart.total, heart.short], [8, 9, false]);
   assert.equal(segmentInsights(heart.bands[0].efforts)!.sessions.length, 2);
   const more = heartRateBands([...efforts, ...session(4, [100], 159)]);
   assert.deepEqual(
