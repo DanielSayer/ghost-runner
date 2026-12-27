@@ -1,5 +1,6 @@
 import { sameRecording, type Point, type Run } from "./recording";
 import { offset } from "./geometry";
+import { sectionPoints } from "./analysis";
 import { sample } from "./sampling";
 
 // Absolute source GPS metres.
@@ -43,12 +44,13 @@ function flatten(points: Point[], origin: Point): Flat[] {
 }
 
 // First index whose value reaches the target, or the last index.
-function reach(values: ArrayLike<number>, target: number) {
+function reach(values: number[] | Flat[], target: number) {
   let l = 0,
     r = values.length - 1;
   while (l < r) {
     const mid = (l + r) >> 1;
-    if (values[mid] < target) l = mid + 1;
+    const value = values[mid];
+    if ((typeof value === "number" ? value : value.d) < target) l = mid + 1;
     else r = mid;
   }
   return l;
@@ -66,11 +68,16 @@ function spike(fixes: Flat[], i: number) {
   );
 }
 
-function direction(path: Path, j: number, back: number, forward: number) {
+function arcRange(path: Path, j: number, back: number, forward: number) {
   let a = j,
     b = j;
   while (a > 0 && path.s[j] - path.s[a] < back) a--;
   while (b < path.s.length - 1 && path.s[b] - path.s[j] < forward) b++;
+  return [a, b];
+}
+
+function direction(path: Path, j: number, back: number, forward: number) {
+  const [a, b] = arcRange(path, j, back, forward);
   const x = path.x[b] - path.x[a],
     y = path.y[b] - path.y[a],
     size = Math.hypot(x, y) || 1;
@@ -163,11 +170,8 @@ function cross(
   tolerance: number,
   shortfall: number,
 ) {
-  let l = j,
-    r = j;
   const reachable = tolerance + 15;
-  while (l > 0 && path.s[j] - path.s[l] < reachable) l--;
-  while (r < path.s.length - 1 && path.s[r] - path.s[j] < reachable) r++;
+  const [l, r] = arcRange(path, j, reachable, reachable);
   const { heading: h } = gate;
   let crossing: number | undefined,
     lateral = Infinity,
@@ -289,9 +293,8 @@ function follow(route: Path, path: Path, first: number, tolerance: number) {
 }
 
 // Interpolated arrival at a source distance, using recorded fixes only.
-function arrival(run: Run, distances: number[], d: number) {
-  const r = reach(distances, d),
-    b = run.points[r];
+function arrival(run: Run, r: number, d: number) {
+  const b = run.points[r];
   if (!r || d >= b.d) return b.t;
   const a = run.points[r - 1];
   return a.t + ((d - a.d) / (b.d - a.d)) * (b.t - a.t);
@@ -343,14 +346,7 @@ export function findEfforts(
   )
     return [];
 
-  const stretch = flatten(
-    [
-      origin,
-      ...reference.points.filter((p) => p.d > span.from && p.d < span.to),
-      sample(reference, "d", span.to),
-    ],
-    origin,
-  );
+  const stretch = flatten(sectionPoints(reference, span), origin);
   const route = trace(stretch);
   const path = trace(fixes);
   const last = route.s.length - 1,
@@ -452,14 +448,13 @@ export function findEfforts(
       a.to = b.from = shared;
     }
 
-  const distances = activity.points.map((p) => p.d);
   const final = fixes[fixes.length - 1];
   // Standing at the line belongs to neither side: start on departure and finish
   // on arrival. Marked ends keep their exact distance, so only fixes there count.
   function settle(d: number, side: 1 | -1, marked?: boolean) {
-    const t = arrival(activity, distances, d),
+    let i = reach(fixes, d);
+    const t = arrival(activity, i, d),
       line = place(d);
-    let i = reach(distances, d);
     if (side < 0 && fixes[i].d >= d) i--;
     let rest: Flat | undefined;
     for (; i >= 0 && i < fixes.length; i += side) {

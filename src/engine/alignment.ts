@@ -1,28 +1,29 @@
-import { metres, projectNear } from "./geometry";
-import type { Point, Run } from "./recording";
+import { type Coordinate, metres, projectNear } from "./geometry";
+import type { Run } from "./recording";
 import { sample } from "./sampling";
 
 // Constrain projection by course progress to disambiguate nearby laps and returns.
-function project(p: Point, expected: number, ghost: Run) {
-  const window = Math.min(150, ghost.distance * 0.05);
-  return projectNear(p, expected, ghost, expected - window, expected + window);
+const projectionWindow = (run: Run) => Math.min(150, run.distance * 0.05);
+
+export function compatibleDistances(a: number, b: number) {
+  return Math.min(a, b) / Math.max(a, b) >= 0.9;
+}
+
+export function endpointsMatch(a: Coordinate, b: Coordinate) {
+  return metres(a, b) <= 35;
 }
 
 export function coverageMismatch(you: Run, ghost: Run) {
-  if (metres(you.points[0], ghost.points[0]) > 35)
+  if (!endpointsMatch(you.points[0], ghost.points[0]))
     return "Start points are too far apart.";
   if (
-    metres(
+    !endpointsMatch(
       you.points[you.points.length - 1],
       ghost.points[ghost.points.length - 1],
-    ) > 35
+    )
   )
     return "Finish points are too far apart.";
-  if (
-    Math.min(you.distance, ghost.distance) /
-      Math.max(you.distance, ghost.distance) <
-    0.9
-  )
+  if (!compatibleDistances(you.distance, ghost.distance))
     return "GPS distances differ by more than 10%. Check lap counts.";
   for (const run of [you, ghost]) {
     if (
@@ -34,7 +35,7 @@ export function coverageMismatch(you: Run, ghost: Run) {
   }
 }
 
-export type Alignment = {
+type Alignment = {
   matches: boolean;
   reason: string | undefined;
   ghostDistance: (d: number) => number;
@@ -44,12 +45,26 @@ export type Alignment = {
 };
 
 export function compare(you: Run, ghost: Run): Alignment {
-  return (ghost.composite || ghost.target) && !you.composite
-    ? alignSynthetic(you, ghost)
-    : alignGps(you, ghost);
+  const mapping =
+    ghost.composite || ghost.target
+      ? alignSynthetic(you, ghost)
+      : alignGps(you, ghost);
+  return {
+    matches: mapping.matches,
+    reason: mapping.reason,
+    ghostDistance: mapping.ghostDistance,
+    courseDistance: mapping.courseDistance,
+    gap: (d) =>
+      sample(ghost, "d", mapping.ghostDistance(d)).t - sample(you, "d", d).t,
+    analysisKnots: () => [
+      ...you.points.map((p) => p.d),
+      ...ghost.points.map((p) => mapping.courseDistance(p.d)),
+      ...mapping.extraKnots(),
+    ],
+  };
 }
 
-function alignSynthetic(you: Run, ghost: Run): Alignment {
+function alignSynthetic(you: Run, ghost: Run) {
   const reference = ghost.composite?.reference ?? you;
   const alignment = reference === you ? undefined : compare(reference, you);
   const ghostDistance = ghost.target
@@ -67,38 +82,30 @@ function alignSynthetic(you: Run, ghost: Run): Alignment {
     reason: alignment?.reason,
     ghostDistance,
     courseDistance,
-    gap: (d) => sample(ghost, "d", ghostDistance(d)).t - sample(you, "d", d).t,
-    analysisKnots: () => [
-      ...you.points.map((p) => p.d),
-      ...ghost.points.map((p) => courseDistance(p.d)),
-      ...(alignment?.analysisKnots().map(courseDistance) ?? []),
-    ],
+    extraKnots: () => alignment?.analysisKnots().map(courseDistance) ?? [],
   };
 }
 
-function alignGps(you: Run, ghost: Run): Alignment {
+function alignGps(you: Run, ghost: Run): ReturnType<typeof projectAlignment> {
   const reason = coverageMismatch(you, ghost);
   if (!reason) return projectAlignment(you, ghost);
 
   // A verdict alone needs no projection. Replay can still use the original
   // distance mapping for a mismatched pair.
-  let projected: Alignment | undefined;
-  const mapping = () => (projected ??= projectAlignment(you, ghost, reason));
+  let projected: ReturnType<typeof projectAlignment> | undefined;
+  const mapping = () => (projected ??= projectAlignment(you, ghost));
   return {
     matches: false,
     reason,
     ghostDistance: (d) => mapping().ghostDistance(d),
     courseDistance: (d) => mapping().courseDistance(d),
-    gap: (d) => mapping().gap(d),
-    analysisKnots: () => mapping().analysisKnots(),
+    extraKnots: () => mapping().extraKnots(),
   };
 }
 
-function projectAlignment(
-  you: Run,
-  ghost: Run,
-  coverageReason?: string,
-): Alignment {
+function projectAlignment(you: Run, ghost: Run) {
+  const window = projectionWindow(ghost);
+  const reverseWindow = projectionWindow(you);
   const n = Math.min(
     2000,
     Math.max(50, Math.ceil(Math.max(you.distance, ghost.distance) / 10)),
@@ -111,7 +118,6 @@ function projectAlignment(
     const f = i / n,
       p = sample(you, "d", f * you.distance);
     const global = f * ghost.distance;
-    const window = Math.min(150, ghost.distance * 0.05);
     // Follow accepted progress through turns instead of snapping to a nearby
     // outbound leg when GPS distance drift is uneven across the recording.
     const expected = Math.max(
@@ -125,10 +131,13 @@ function projectAlignment(
       global - window,
       global + window,
     );
-    const reverse = project(
-      sample(ghost, "d", f * ghost.distance),
-      f * you.distance,
+    const progress = f * you.distance;
+    const reverse = projectNear(
+      sample(ghost, "d", global),
+      progress,
       you,
+      progress - reverseWindow,
+      progress + reverseWindow,
     );
     if (Math.max(match.error, reverse.error) > 35) {
       bad++;
@@ -138,7 +147,6 @@ function projectAlignment(
     return last;
   });
   function mismatch() {
-    if (coverageReason) return coverageReason;
     if (
       bad / n >= 0.05 ||
       (longest / n) * Math.max(you.distance, ghost.distance) > 100
@@ -149,12 +157,9 @@ function projectAlignment(
   const matches = !reason;
   function ghostDistance(d: number) {
     if (d >= you.distance) return ghost.distance;
-    const x = Math.min(n, (d / you.distance) * n),
+    const x = (d / you.distance) * n,
       i = Math.min(n - 1, Math.floor(x));
     return aligned[i] + (aligned[i + 1] - aligned[i]) * (x - i);
-  }
-  function gap(d: number) {
-    return sample(ghost, "d", ghostDistance(d)).t - sample(you, "d", d).t;
   }
   function courseDistance(d: number) {
     if (d <= 0) return 0;
@@ -170,10 +175,11 @@ function projectAlignment(
       (you.distance * (l + (d - aligned[l]) / (aligned[r] - aligned[l]))) / n
     );
   }
-  const analysisKnots = () => [
-    ...you.points.map((p) => p.d),
-    ...ghost.points.map((p) => courseDistance(p.d)),
-    ...aligned.map((_, i) => (you.distance * i) / n),
-  ];
-  return { matches, reason, ghostDistance, courseDistance, gap, analysisKnots };
+  return {
+    matches,
+    reason,
+    ghostDistance,
+    courseDistance,
+    extraKnots: () => aligned.map((_, i) => (you.distance * i) / n),
+  };
 }

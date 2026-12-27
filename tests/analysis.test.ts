@@ -21,7 +21,6 @@ test("split changes add to the finish gap and highlight both directions", () => 
   assert.equal(a.best?.index, 0);
   assert.equal(a.worst?.index, 1);
   assert.equal(a.splits[1].ghost, 260);
-  assert.equal(a.values[200], -20);
   assert.equal(
     a.splits.reduce((s, x) => s + x.gain, 0),
     -20,
@@ -35,7 +34,9 @@ test("split changes add to the finish gap and highlight both directions", () => 
   );
 });
 test("ties and one-sided races do not manufacture highlights", () => {
-  assert.equal(analyse(run, () => 0).best, undefined);
+  const tie = analyse(run, () => 0);
+  assert.equal(tie.best, undefined);
+  assert.equal(tie.worst, undefined);
   assert.equal(analyse(run, (d) => d / 10).worst, undefined);
   assert.equal(analyse(run, (d) => -d / 10).best, undefined);
 });
@@ -60,8 +61,12 @@ test("overlay sections interpolate edges and join adjacent gains only once", () 
     [1000, 1500, 2000],
   );
   assert.deepEqual(
-    sectionPoints(paused, { from: 1250, to: 1750 }).map((p) => p.d),
-    [1250, 1500, 1750],
+    sectionPoints(paused, { from: 1250, to: 1750 }).map((p) => [p.d, p.t]),
+    [
+      [1250, 150],
+      [1500, 180],
+      [1750, 210],
+    ],
   );
   const layers = gainSections(paused, analyse(paused, (d) => d / 100).splits);
   assert.equal(layers.length, 1);

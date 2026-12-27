@@ -1,6 +1,5 @@
-import { Split, splitRanges } from "./analysis";
+import { type Split, splitRanges, timedSplit } from "./analysis";
 import { type Run } from "./recording";
-import { sample } from "./sampling";
 
 export const splitLengths = [100, 250, 500, 1000] as const;
 export function playbackWindow(s: Split) {
@@ -17,27 +16,12 @@ export function stretch(
 ): Split {
   const from = Math.max(0, Math.min(run.distance, Math.min(a, b)));
   const to = Math.max(from, Math.min(run.distance, Math.max(a, b)));
-  const start = sample(run, "d", from).t,
-    end = sample(run, "d", to).t;
-  const before = gap(from),
-    after = gap(to),
-    gain = after - before;
-  return {
-    index: -1,
-    from,
-    to,
-    start,
-    end,
-    before,
-    after,
-    gain,
-    elapsed: end - start,
-    ghost: end - start + gain,
-  };
+  return timedSplit(run, gap, from, to, -1);
 }
 
-// Gap is piecewise linear. A fixed-length window reaches its extrema when
-// either endpoint crosses a timing/alignment knot, including shifted knots.
+// For continuous piecewise-linear gaps, extrema occur when either endpoint
+// crosses a knot. At a stop, sampling gives first arrival at the knot but
+// departure just beyond it, so this search can miss a one-sided loss.
 export function granular(
   run: Run,
   gap: (d: number) => number,
@@ -49,15 +33,14 @@ export function granular(
     throw Error("Invalid split length");
   const usePlan = planned && length === 1000;
   const splits: Split[] = usePlan
-    ? splitRanges(run.distance).map(({ from, to, index }) => ({
-        ...stretch(run, gap, from, to),
-        index,
-      }))
+    ? splitRanges(run.distance).map(({ from, to, index }) =>
+        timedSplit(run, gap, from, to, index),
+      )
     : [];
   if (!usePlan)
     for (let from = 0; from < run.distance - 1e-6; from += length)
       splits.push({
-        ...stretch(run, gap, from, Math.min(run.distance, from + length)),
+        ...stretch(run, gap, from, from + length),
         index: splits.length,
       });
   const window = Math.min(length, run.distance),
@@ -78,16 +61,11 @@ export function granular(
     )
       worst = candidate;
   }
-  const best = splits.reduce<Split | undefined>(
-    (a, b) => (!a || b.gain > a.gain ? b : a),
-    undefined,
-  );
   return {
     splits,
     values: Array.from({ length: 201 }, (_, i) =>
       gap((run.distance * i) / 200),
     ),
-    best: best && best.gain >= 0.05 ? best : undefined,
     worst,
   };
 }
@@ -104,4 +82,12 @@ export function leadLabel(t: number) {
   return Math.abs(t) < 0.05
     ? "level"
     : `${Math.abs(t).toFixed(1)}s ${t > 0 ? "ahead" : "behind"}`;
+}
+
+export function stretchClocks(s: Split) {
+  return `You ${preciseTime(s.elapsed)}, ghost ${preciseTime(s.ghost)}`;
+}
+
+export function leadRange(s: Split) {
+  return `${leadLabel(s.before)} to ${leadLabel(s.after)}`;
 }

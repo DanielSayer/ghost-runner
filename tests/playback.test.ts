@@ -22,11 +22,13 @@ test("playing a split and restarting from its end keeps playback in the clip", (
     0,
     60,
   );
-  assert.equal(selected.seek, 15);
-  assert.equal(selected.state.playing, true);
   const finished = { ...selected.state, time: 30, playing: false };
   const restarted = transition(finished, { type: "toggle" }, 30, 60);
-  assert.deepEqual(restarted, { ...selected, seek: 15 });
+  for (const result of [selected, restarted]) {
+    assert.equal(result.seek, 15);
+    assert.equal(result.state.clip, clip);
+    assert.deepEqual(result.state, { time: 15, playing: true, speed: 1, clip });
+  }
 });
 
 test("seeking to a clip boundary retains it, and seeking past it clears it", () => {
@@ -34,6 +36,9 @@ test("seeking to a clip boundary retains it, and seeking past it clears it", () 
   const within = transition(state, { type: "seek", time: 30 }, 20, 60);
   assert.equal(within.state.clip, clip);
   assert.equal(within.state.playing, false);
+  const pastClip = transition(state, { type: "seek", time: 31 }, 20, 60);
+  assert.equal(pastClip.seek, 31);
+  assert.equal(pastClip.state.clip, undefined);
   const outside = transition(state, { type: "seek", time: 61 }, 20, 60);
   assert.equal(outside.seek, 60);
   assert.equal(outside.state.clip, undefined);

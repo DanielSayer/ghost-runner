@@ -11,7 +11,8 @@ import Svg, {
   Stop,
   Rect,
 } from "react-native-svg";
-import { Analysis, Split, signed } from "../engine/analysis";
+import type { granular } from "../engine/stretch";
+import { Split, signed } from "../engine/analysis";
 import { type Run } from "../engine/recording";
 import { tick } from "../ui/haptics";
 import { useContentWidth } from "../ui/ScreenHeader";
@@ -19,7 +20,7 @@ import { useWidth } from "../ui/useWidth";
 import { T, Row, useTheme } from "../ui/theme";
 
 export type GapChartProps = {
-  analysis: Analysis;
+  analysis: ReturnType<typeof granular>;
   clip?: Split;
   run: Run;
   distance: number;

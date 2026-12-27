@@ -36,8 +36,10 @@ test("two attempts from one activity race from zero without leaking session edge
   assert.equal(b.points[0].d, 0);
   assert.equal(b.session, undefined);
   assert.equal(b.points[10].hr, 140);
-  assert.equal(compare(a, b).gap(0), 0);
-  assert.equal(compare(a, b).gap(a.distance), 20);
+  const race = compare(a, b);
+  assert.ok(race.matches, race.reason);
+  assert.equal(race.gap(0), 0);
+  assert.equal(race.gap(a.distance), 20);
   assert.throws(() => decodeRuns(JSON.stringify([b])));
 });
 test("effort recipes restore same-run swaps without copying tracks or accepting stale timings", () => {
@@ -45,9 +47,16 @@ test("effort recipes restore same-run swaps without copying tracks or accepting 
   assert.ok(!JSON.stringify(saved).includes("points"));
   const resumed = restore([{ ...source, name: "Renamed" }], saved);
   assert.equal(resumed?.time, 180);
-  assert.equal(resumed?.pair[0].duration, 180);
+  assert.deepEqual(
+    resumed?.pair.map(({ effort, duration }) => [
+      effort?.from, effort?.to, effort?.start, effort?.end, duration,
+    ]),
+    [
+      [source.points[80].d, source.distance, 166, 346, 180],
+      [0, source.points[80].d, 6, 166, 160],
+    ],
+  );
   assert.equal(restore([], saved), undefined);
   assert.equal(restore([{ ...source, duration: 354 }], saved), undefined);
-  assert.equal(restore([source], { ...saved, recipe: [null, {}] }), undefined);
   assert.equal(restore([source], bookmark([lap(0), lap(0)], 0)), undefined);
 });

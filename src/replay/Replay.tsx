@@ -26,8 +26,8 @@ import {
   granular,
   stretch,
   changeLabel,
-  preciseTime,
-  leadLabel,
+  stretchClocks,
+  leadRange,
 } from "../engine/stretch";
 import { type Run } from "../engine/recording";
 import { sample } from "../engine/sampling";
@@ -70,15 +70,17 @@ export function Replay({
       prefs.speed,
       Math.max(you.duration, ghost.duration),
     );
+  const ghostAt = useCallback(
+    (t: number) =>
+      sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
+    [you, ghost, race],
+  );
   const runners = useMemo<Runners>(
     () => ({
       clock: timeline,
-      at: (t) => [
-        sample(you, "t", t),
-        sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
-      ],
+      at: (t) => [sample(you, "t", t), ghostAt(t)],
     }),
-    [timeline, you, ghost, race],
+    [timeline, you, ghostAt],
   );
   const [heat, showHeat] = useState(false);
   const [open, expand] = useState(false);
@@ -104,12 +106,10 @@ export function Replay({
     // Both runners move on the same clock, so the ghost may already be past this split.
     for (let i = 0; i <= 32; i++) {
       const t = start + ((stop - start) * i) / 32;
-      points.push(
-        sample(you, "d", race.courseDistance(sample(ghost, "t", t).d)),
-      );
+      points.push(ghostAt(t));
     }
     return points;
-  }, [you, ghost, race, selected, start, stop]);
+  }, [ghostAt, selected, start, stop]);
   const show = useCallback(() => {
     pause();
     expand(true);
@@ -119,7 +119,6 @@ export function Replay({
   const choose = (clip: Split) => act({ type: "clip", clip, playing: false });
   function replay(clip: Split) {
     act({ type: "clip", clip, playing: true });
-    close();
   }
   const p = sample(you, "t", time);
   const lead = Math.round(race.gap(p.d)),
@@ -192,7 +191,9 @@ export function Replay({
           distance. Your time is unchanged.
         </T>
       )}
-      {ghost.composite && <TheoreticalDetails ghost={ghost} />}
+      {ghost.composite && (
+        <TheoreticalDetails sections={ghost.composite.sections} />
+      )}
       <Row
         style={{
           marginBottom: 12,
@@ -212,8 +213,7 @@ export function Replay({
           race.matches &&
           !you.effort &&
           !ghost.target &&
-          !ghost.composite &&
-          !you.composite && (
+          !ghost.composite && (
             <Action
               label="Share full race video"
               text="Share video"
@@ -345,11 +345,9 @@ export function Replay({
                   </T>
                 </Button>
               </Row>
-              <T size={12}>
-                You {preciseTime(clip.elapsed)}, ghost {preciseTime(clip.ghost)}
-              </T>
+              <T size={12}>{stretchClocks(clip)}</T>
               <T size={12} color={c.sub} style={{ marginVertical: 5 }}>
-                Lead {leadLabel(clip.before)} to {leadLabel(clip.after)}
+                Lead {leadRange(clip)}
               </T>
             </View>
           )}

@@ -2,8 +2,8 @@ import { offset, projectNear } from "./geometry";
 import { sample } from "./sampling";
 import { type Fix, type Run } from "./recording";
 
-export type Observation = Fix & { accuracy?: number };
-export type LiveReading = {
+type Observation = Fix & { accuracy?: number };
+type LiveReading = {
   elapsed: number;
   progress: number;
   ghostProgress: number;

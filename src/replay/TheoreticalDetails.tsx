@@ -8,14 +8,20 @@ import { date, runLabel } from "../library/runLabel";
 import { Reveal } from "../ui/motion";
 import { T, useTheme } from "../ui/theme";
 
-const sourceLabel = (run: Run) =>
-  runLabel(run) === date(run) ? date(run) : `${runLabel(run)} · ${date(run)}`;
+function sourceLabel(run: Run) {
+  const label = runLabel(run);
+  const day = date(run);
+  return label === day ? day : `${label} · ${day}`;
+}
 
-export function TheoreticalDetails({ ghost }: { ghost: Run }) {
+export function TheoreticalDetails({
+  sections,
+}: {
+  sections: NonNullable<Run["composite"]>["sections"];
+}) {
   const [open, expand] = useState(false);
   const u = useUnits();
   const c = useTheme();
-  const sections = ghost.composite!.sections;
   const clocks = sectionClocks(sections);
   const count = new Set(sections.map((s) => s.run)).size;
 

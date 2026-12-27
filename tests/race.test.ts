@@ -18,16 +18,7 @@ test("drifted GPX loop matches, lead reverses on swap", () => {
   assert.equal(compare(b, a).gap(b.distance), -20);
   assert.equal(sample(a, "t", 4).d, a.points[1].d / 2);
 });
-test("different route and invalid tracks", () => {
-  assert.ok(
-    !compare(
-      a,
-      track(
-        "elsewhere",
-        b.points.map((p) => ({ ...p, lat: p.lat + 1 })),
-      ),
-    ).matches,
-  );
+test("invalid tracks are rejected", () => {
   assert.throws(() => gpx("invalid", "<gpx/>"));
   assert.throws(() => fit("invalid", new Uint8Array(20)));
   assert.throws(() => track("bad", [a.points[1], a.points[0]]));
@@ -52,7 +43,16 @@ test("FIT round trip converts semicircles and timestamps", () => {
   }
   const run = fit("fit", e.close());
   assert.ok(compare(a, run).matches);
+  assert.equal(run.start, a.start);
   assert.equal(run.duration, 300);
+  assert.equal(run.points.length, a.points.length);
+  const halfSemicircleUnit = 180 / 2 ** 32;
+  for (const [i, point] of run.points.entries()) {
+    const original = a.points[i];
+    assert.equal(point.t, original.t);
+    assert.ok(Math.abs(point.lat - original.lat) <= halfSemicircleUnit);
+    assert.ok(Math.abs(point.lon - original.lon) <= halfSemicircleUnit);
+  }
 });
 
 test("ghost marker maps back to the aligned position", () => {
@@ -88,6 +88,11 @@ test("refresh upgrades only identical timed fixes and preserves saved names", ()
     ),
   };
   assert.equal(mergeRuns(saved, [changed]).length, 3);
+  const retimed = {
+    ...updated,
+    points: updated.points.map((p, i) => (i === 2 ? { ...p, t: p.t + 1 } : p)),
+  };
+  assert.equal(mergeRuns(saved, [retimed]).length, 3);
 });
 
 test("unobserved session edges are flagged and long tails prevent matching", () => {

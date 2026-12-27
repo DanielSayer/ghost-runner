@@ -20,6 +20,8 @@ import {
   changeLabel,
   preciseTime,
   leadLabel,
+  stretchClocks,
+  leadRange,
 } from "../engine/stretch";
 import { clock } from "../engine/clock";
 import {
@@ -76,8 +78,10 @@ export function AnalysisSheet({
       }),
     [show],
   );
+  function gainColour(gain: number) {
+    return Math.abs(gain) < 0.05 ? c.sub : gain > 0 ? c.you : c.warning;
+  }
   function highlight(s: Split, title: string, dismiss: Dismiss) {
-    const tint = s.gain > 0 ? c.you : c.warning;
     return (
       <Button
         label={title + ", replay " + u.range(s)}
@@ -95,10 +99,10 @@ export function AnalysisSheet({
           {title}
         </T>
         <Row>
-          <T display size={19} color={tint}>
+          <T display size={19} color={c.warning}>
             {changeLabel(s.gain)}
           </T>
-          <Play size={15} color={tint} fill={tint} />
+          <Play size={15} color={c.warning} fill={c.warning} />
         </Row>
         <T size={12}>{u.range(s)}</T>
       </Button>
@@ -206,24 +210,12 @@ export function AnalysisSheet({
                       <T display size={19}>
                         {u.range(active)}
                       </T>
-                      <T>
-                        You {preciseTime(active.elapsed)}, ghost{" "}
-                        {preciseTime(active.ghost)}
-                      </T>
-                      <T
-                        color={
-                          Math.abs(active.gain) < 0.05
-                            ? c.sub
-                            : active.gain > 0
-                              ? c.you
-                              : c.warning
-                        }
-                      >
+                      <T>{stretchClocks(active)}</T>
+                      <T color={gainColour(active.gain)}>
                         {changeLabel(active.gain)} in this stretch
                       </T>
                       <T color={c.sub} size={12}>
-                        Lead: {leadLabel(active.before)} to{" "}
-                        {leadLabel(active.after)}
+                        Lead: {leadRange(active)}
                       </T>
                       <Action
                         kind="primary"
@@ -292,15 +284,7 @@ export function AnalysisSheet({
                         <T
                           key={j}
                           size={13}
-                          color={
-                            j === 3
-                              ? Math.abs(s.gain) < 0.05
-                                ? c.sub
-                                : s.gain > 0
-                                  ? c.you
-                                  : c.warning
-                              : c.ink
-                          }
+                          color={j === 3 ? gainColour(s.gain) : c.ink}
                           style={{
                             flex: 1,
                             textAlign: j ? "right" : "left",

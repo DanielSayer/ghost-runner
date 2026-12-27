@@ -46,7 +46,7 @@ export function useReplaySession(
     const previous = known.current;
     known.current = runs;
     if (!previous) return;
-    const decision = resolveReplay(previous, runs, pair, elapsed.current);
+    const decision = resolveReplay(runs, pair, elapsed.current);
     if (decision.action === "keep") return;
     if (decision.action === "resolve") setReplay(decision.pair, decision.time);
     else {

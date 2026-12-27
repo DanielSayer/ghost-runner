@@ -6,18 +6,17 @@ const replayRestoreError =
   "Couldn’t restore the replay. Choose two runs to start again.";
 
 export function resolveReplay(
-  previous: Run[],
   runs: Run[],
   pair: Pair | undefined,
   time: number,
 ) {
-  if (previous === runs || !pair) return { action: "keep" } as const;
+  if (!pair) return { action: "keep" } as const;
   try {
     const value = bookmark(pair, time);
     const replay = restore(runs, value);
     return replay
       ? ({ action: "resolve", ...replay } as const)
-      : ({ action: "drop", message: unavailableReplay(value, true) } as const);
+      : ({ action: "drop", message: unavailableReplay(value) } as const);
   } catch {
     return { action: "drop", message: replayRestoreError } as const;
   }

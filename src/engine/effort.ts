@@ -6,7 +6,7 @@ export type Crossing = NonNullable<Run["effort"]>;
 // The crossing times come from observed GPS fixes. Session edges and summaries
 // (including watch distance and average HR) belong only to the original run.
 export function clipEffort(e: Crossing, name: string): Run {
-  const { source, from, to, start, end, uncertain } = e;
+  const { source, from, to, start, end } = e;
   const points = [
     { ...sample(source, "d", from), t: start },
     ...source.points.filter(
@@ -21,9 +21,6 @@ export function clipEffort(e: Crossing, name: string): Run {
     start: source.start + start,
     distance: to - from,
     duration: end - start,
-    warning: uncertain
-      ? "Uncertain GPS coverage. Times and positions are estimates."
-      : undefined,
   };
 }
 

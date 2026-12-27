@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, TextInput, Keyboard } from "react-native";
 import { Split } from "../engine/analysis";
+import { customBounds } from "./customBounds";
 import Slider from "@react-native-community/slider";
 import { type Run } from "../engine/recording";
 import { Action, T, Row, useTheme } from "../ui/theme";
@@ -15,6 +16,14 @@ export function CustomStretch({
   custom: (a: number, b: number) => void;
 }) {
   const c = useTheme();
+  const slider = {
+    minimumValue: 0,
+    maximumValue: run.distance,
+    step: 1,
+    minimumTrackTintColor: c.you,
+    thumbTintColor: c.you,
+    style: { height: 44 },
+  };
   const [editing, edit] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -68,57 +77,40 @@ export function CustomStretch({
             text="Apply stretch"
             label="Apply custom stretch"
             press={() => {
-              const a = Number(from),
-                b = Number(to);
-              if (
-                !from.trim() ||
-                !to.trim() ||
-                !Number.isFinite(a) ||
-                !Number.isFinite(b) ||
-                a < 0 ||
-                b > Math.ceil(run.distance) ||
-                b <= a
-              ) {
+              const bounds = customBounds(from, to, run.distance);
+              if (!bounds) {
                 setError("Enter a start before the end, within the course.");
                 return;
               }
               setError("");
               Keyboard.dismiss();
-              custom(a, b);
+              custom(bounds.from, bounds.to);
             }}
           />
           {!!error && <T color={c.warning}>{error}</T>}
           <T size={12}>Start {Math.round(active.from)} m</T>
           <Slider
             accessibilityLabel="Stretch start"
-            minimumValue={0}
-            maximumValue={run.distance}
-            step={1}
+            {...slider}
             value={active.from}
             onValueChange={(v) => {
-              custom(Math.min(v, active.to - 1), active.to);
-              setFrom(String(Math.round(Math.min(v, active.to - 1))));
+              const start = Math.max(0, Math.min(v, active.to - 1));
+              custom(start, active.to);
+              setFrom(String(Math.round(start)));
               setTo(String(Math.round(active.to)));
             }}
-            minimumTrackTintColor={c.you}
-            thumbTintColor={c.you}
-            style={{ height: 44 }}
           />
           <T size={12}>End {Math.round(active.to)} m</T>
           <Slider
             accessibilityLabel="Stretch end"
-            minimumValue={0}
-            maximumValue={run.distance}
-            step={1}
+            {...slider}
             value={active.to}
             onValueChange={(v) => {
-              custom(active.from, Math.max(active.from + 1, v));
+              const end = Math.min(run.distance, Math.max(active.from + 1, v));
+              custom(active.from, end);
               setFrom(String(Math.round(active.from)));
-              setTo(String(Math.round(Math.max(active.from + 1, v))));
+              setTo(String(Math.round(end)));
             }}
-            minimumTrackTintColor={c.you}
-            thumbTintColor={c.you}
-            style={{ height: 44 }}
           />
         </>
       )}

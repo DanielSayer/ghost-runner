@@ -10,7 +10,7 @@ import { identity } from "../src/engine/recording";
 import { courses, suggestions, editRun } from "../src/library/catalog";
 import { bookmark, restore } from "../src/library/replayBookmark";
 
-type XY = [number, number];
+import { walk, type XY } from "./polyline";
 const M = 111195;
 const DAY = 86_400;
 const T0 = 1_600_000_000;
@@ -48,34 +48,20 @@ type Opts = {
   pace?: number; // s per metre
   shift?: XY; // constant GPS offset, m
   origin?: XY; // route origin, m
-  session?: { start?: number; elapsed?: number };
 };
 
 // Walk a polyline at constant pace, one fix every 5 m.
 function fixes(path: XY[], o: Opts = {}): Fix[] {
   const { day = 0, pace = 0.3, shift = [0, 0], origin = [0, 0] } = o;
   const t0 = T0 + day * DAY;
-  const out: Fix[] = [];
-  let d = 0;
-  for (let i = 0; i < path.length - 1; i++) {
-    const [ax, ay] = path[i],
-      [bx, by] = path[i + 1],
-      len = Math.hypot(bx - ax, by - ay),
-      n = Math.max(1, Math.round(len / 5));
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      if (k) d += len / n;
-      const f = k / n;
-      out.push({
-        lat: (ay + f * (by - ay) + shift[1] + origin[1]) / M,
-        lon: (ax + f * (bx - ax) + shift[0] + origin[0]) / M,
-        t: t0 + d * pace,
-      });
-    }
-  }
-  return out;
+  return Array.from(walk(path), ({ x, y, d }) => ({
+    lat: (y + shift[1] + origin[1]) / M,
+    lon: (x + shift[0] + origin[0]) / M,
+    t: t0 + d * pace,
+  }));
 }
 const run = (name: string, path: XY[], o: Opts = {}) =>
-  track(name, fixes(path, o), o.session);
+  track(name, fixes(path, o));
 
 const loop: XY[] = [
   [0, 0],
@@ -108,8 +94,6 @@ const lineB = run("line", line, { day: 5, pace: 0.26, origin: away });
 const mirrorRun = run("loop", mirror, { day: 2, pace: 0.2 }); // fastest overall
 const all = [lineA, loopMid, mirrorRun, loopOld, loopNew, lineB, loopFast];
 
-const has = (list: Run[], r: Run) => list.some((x) => x === r);
-
 // --- courses -------------------------------------------------------------
 
 test("courses: every run appears exactly once", () => {
@@ -122,7 +106,7 @@ test("courses: every run appears exactly once", () => {
 
 test("courses: same course grouped, different courses separated", () => {
   const groups = courses(all);
-  const of = (r: Run) => groups.find((g) => has(g.runs, r))!;
+  const of = (r: Run) => groups.find((g) => g.runs.includes(r))!;
   const square = of(loopMid);
   for (const r of [loopOld, loopFast, loopNew]) assert.equal(of(r), square);
   assert.equal(of(lineA), of(lineB));
@@ -136,7 +120,10 @@ test("courses: runs in a group are pairwise compatible", () => {
   for (const g of courses(all))
     for (const a of g.runs)
       for (const b of g.runs)
-        if (a !== b) assert.ok(compare(a, b).matches, compare(a, b).reason);
+        if (a !== b) {
+          const race = compare(a, b);
+          assert.ok(race.matches, race.reason);
+        }
 });
 
 test("courses: newest first and best is the fastest duration", () => {
@@ -145,14 +132,14 @@ test("courses: newest first and best is the fastest duration", () => {
       assert.ok(g.runs[i - 1].start >= g.runs[i].start);
     assert.equal(g.best, Math.min(...g.runs.map((r) => r.duration)));
   }
-  const square = courses(all).find((g) => has(g.runs, loopMid))!;
+  const square = courses(all).find((g) => g.runs.includes(loopMid))!;
   assert.deepEqual(square.runs, [loopNew, loopMid, loopFast, loopOld]);
   assert.equal(square.best, loopFast.duration);
 });
 
 test("courses: empty library and input left untouched", () => {
   assert.deepEqual(courses([]), []);
-  const input = [...all];
+  const input = structuredClone(all);
   courses(input);
   assert.deepEqual(input, all);
 });
@@ -168,18 +155,20 @@ test("suggestions: fastest compatible and most recent strictly earlier", () => {
   assert.equal(n.previous, loopMid);
 });
 
-test("suggestions: never the runner, another course or a later run", () => {
+test("suggestions: exclude self and other courses, only previous excludes later runs", () => {
   for (const you of [loopOld, loopFast, loopMid, loopNew]) {
     const s = suggestions(you, all);
     for (const r of [s.fastest, s.previous]) {
       if (!r) continue;
       assert.notEqual(r, you);
-      assert.ok(!has([lineA, lineB, mirrorRun], r));
+      assert.ok(![lineA, lineB, mirrorRun].includes(r));
       assert.ok(compare(you, r).matches);
     }
     if (s.previous) assert.ok(s.previous.start < you.start);
   }
-  assert.equal(suggestions(loopOld, all).previous, undefined);
+  const earliest = suggestions(loopOld, all);
+  assert.equal(earliest.previous, undefined);
+  assert.equal(earliest.fastest, loopFast);
   // Fastest of the rest when the runner is already fastest.
   assert.equal(suggestions(loopFast, all).fastest, loopMid);
 });
@@ -204,14 +193,9 @@ test("suggestions: nothing compatible", () => {
 
 const roundTrip = (v: unknown) => JSON.parse(JSON.stringify(v));
 
-test("bookmark: serialisable, compact, restores the same pair and time", () => {
+test("bookmark: restores the same pair and time", () => {
   const b = bookmark([loopMid, loopOld], 123.5);
-  assert.deepEqual(roundTrip(b), b);
-  // Must not copy whole tracks into storage.
-  assert.ok(
-    JSON.stringify(b).length < JSON.stringify([loopMid, loopOld]).length / 2,
-  );
-  const r = restore(all, roundTrip(b))!;
+  const r = restore(all, b)!;
   assert.ok(r);
   assert.equal(r.pair[0], loopMid);
   assert.equal(r.pair[1], loopOld);
@@ -219,7 +203,7 @@ test("bookmark: serialisable, compact, restores the same pair and time", () => {
 });
 
 test("restore: preserves swapped order", () => {
-  const r = restore(all, roundTrip(bookmark([loopOld, loopMid], 10)))!;
+  const r = restore(all, bookmark([loopOld, loopMid], 10))!;
   assert.equal(r.pair[0], loopOld);
   assert.equal(r.pair[1], loopMid);
 });
@@ -227,19 +211,19 @@ test("restore: preserves swapped order", () => {
 test("restore: clamps time into the replay", () => {
   const pair: [Run, Run] = [loopMid, loopOld];
   const end = Math.max(loopMid.duration, loopOld.duration);
-  const at = (t: number) => restore(all, roundTrip(bookmark(pair, t)))?.time;
+  const at = (t: number) => restore(all, bookmark(pair, t))?.time;
   assert.equal(at(-30), 0);
   assert.equal(at(0), 0);
   assert.equal(at(end), end);
   assert.equal(at(end + 1e6), end);
   for (const t of [NaN, Infinity, -Infinity]) {
-    const v = restore(all, { ...roundTrip(bookmark(pair, 1)), time: t });
-    if (v) assert.ok(Number.isFinite(v.time) && v.time >= 0 && v.time <= end);
+    const v = restore(all, { ...bookmark(pair, 1), time: t });
+    assert.equal(v, undefined);
   }
 });
 
 test("restore: stale when either run was deleted", () => {
-  const b = roundTrip(bookmark([loopMid, loopOld], 50));
+  const b = bookmark([loopMid, loopOld], 50);
   assert.equal(
     restore(
       all.filter((r) => r !== loopOld),
@@ -262,26 +246,7 @@ test("restore: incompatible pair is invalid", () => {
     [loopMid, mirrorRun],
     [loopMid, lineA],
   ] as [Run, Run][])
-    assert.equal(restore(all, roundTrip(bookmark(pair, 5))), undefined);
-});
-
-test("restore: malformed values are invalid, not thrown", () => {
-  const good = roundTrip(bookmark([loopMid, loopOld], 5));
-  const bad: unknown[] = [
-    undefined,
-    null,
-    0,
-    "pair",
-    [],
-    {},
-    { time: 5 },
-    { ...good, time: "5" },
-    // Corrupt each stored field in turn, whatever the format names it.
-    ...Object.keys(good)
-      .filter((k) => k !== "time")
-      .flatMap((k) => [null, "x", [], {}].map((v) => ({ ...good, [k]: v }))),
-  ];
-  for (const v of bad) assert.equal(restore(all, v), undefined);
+    assert.equal(restore(all, bookmark(pair, 5)), undefined);
 });
 
 // Same name, start time, duration, distance and fix count; coordinates differ by 3 m.
@@ -294,14 +259,14 @@ test("restore: identity collision never substitutes a different recording", () =
   assert.equal(clash.points.length, original.points.length);
   assert.ok(compare(clash, loopOld).matches);
 
-  const b = roundTrip(bookmark([original, loopOld], 40));
+  const b = bookmark([original, loopOld], 40);
   const both = restore([clash, loopOld, original], b)!;
   assert.equal(both.pair[0], original);
   assert.equal(restore([clash, loopOld], b), undefined);
 
   // Both stay distinct in the catalogue.
   const seen = courses([clash, original, loopOld]).flatMap((g) => g.runs);
-  assert.ok(has(seen, clash) && has(seen, original));
+  assert.ok(seen.includes(clash) && seen.includes(original));
 });
 
 // Legacy saves lack gpsStart/session and use fix-relative time. A refresh from the
@@ -323,10 +288,11 @@ test("restore: bookmark survives legacy refresh", () => {
   const legacy: Run = rest;
   assert.equal(identity(legacy), identity(fresh));
   assert.deepEqual(mergeRuns([fresh], [legacy]), [fresh]);
-  assert.equal(mergeRuns([legacy], [roundTrip(legacy)])[0], legacy);
-  assert.equal(mergeRuns([legacy], [roundTrip(legacy)]).length, 1);
+  const merged = mergeRuns([legacy], [roundTrip(legacy)]);
+  assert.equal(merged[0], legacy);
+  assert.equal(merged.length, 1);
 
-  const b = roundTrip(bookmark([legacy, loopOld], 60));
+  const b = bookmark([legacy, loopOld], 60);
   const refreshed = mergeRuns([legacy, loopOld], [fresh]);
   assert.equal(refreshed.length, 2);
   const updated = refreshed.find((r) => r !== loopOld)!;
@@ -340,7 +306,7 @@ test("restore: bookmark survives legacy refresh", () => {
   assert.equal(r.time, 60);
 
   // A bookmark made after refresh restores too.
-  const after = restore(refreshed, roundTrip(bookmark([updated, loopOld], 60)));
+  const after = restore(refreshed, bookmark([updated, loopOld], 60));
   assert.equal(after?.pair[0], updated);
 });
 

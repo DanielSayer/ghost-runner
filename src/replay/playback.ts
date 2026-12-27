@@ -1,6 +1,10 @@
 import type { Split } from "../engine/analysis";
 import { playbackWindow } from "../engine/stretch";
 
+import { choices } from "../settings/preferences";
+
+const speeds = [...choices.speed].sort((a, b) => a - b);
+
 export type Playback = {
   time: number;
   playing: boolean;
@@ -56,14 +60,7 @@ export function transition(
     case "clearClip":
       return { state: { ...state, clip: undefined } };
     case "cycleSpeed": {
-      const speed =
-        state.speed === 1
-          ? 5
-          : state.speed === 5
-            ? 20
-            : state.speed === 20
-              ? 60
-              : 1;
+      const speed = speeds.find((value) => value > state.speed) ?? speeds[0];
       return { state: { ...state, speed } };
     }
   }

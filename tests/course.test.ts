@@ -6,7 +6,7 @@ import { compare } from "../src/engine/alignment";
 import { track } from "../src/engine/recording";
 import type { Fix, Run } from "../src/engine/recording";
 
-type XY = [number, number];
+import { walk, type XY } from "./polyline";
 const M = 111195;
 
 // Walk a polyline (metres east/north) at constant pace, emitting a fix every `step` m.
@@ -24,30 +24,14 @@ function route(
   const { pace = 0.3, step = 5, shift = [0, 0], jitter = 0 } = o;
   const keep = o.keep ?? (() => true);
   const out: Fix[] = [];
-  let d = 0;
-  const push = (x: number, y: number, last = false) => {
-    if (!last && out.length && !keep(d)) return;
+  for (const { x, y, d, last } of walk(path, step)) {
+    if (!last && out.length && !keep(d)) continue;
     const w = jitter * Math.sin(d / 37);
     out.push({
       lat: (y + shift[1] + w) / M,
       lon: (x + shift[0] - w) / M,
       t: 1_000_000 + d * pace,
     });
-  };
-  for (let i = 0; i < path.length - 1; i++) {
-    const [ax, ay] = path[i],
-      [bx, by] = path[i + 1],
-      len = Math.hypot(bx - ax, by - ay),
-      n = Math.max(1, Math.round(len / step));
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      const f = k / n;
-      if (k) d += len / n;
-      push(
-        ax + f * (bx - ax),
-        ay + f * (by - ay),
-        i === path.length - 2 && k === n,
-      );
-    }
   }
   return track(name, out);
 }
@@ -79,7 +63,6 @@ function rejected(you: Run, ghost: Run) {
   const back = compare(ghost, you);
   assert.equal(back.matches, false);
   assert.equal(typeof back.reason, "string");
-  return race;
 }
 // you 0.30 s/m, ghost 0.31 s/m => ghost trails by d/100 seconds at every point.
 function trailsLinearly(race: ReturnType<typeof compare>, you: Run, tol = 2) {
@@ -223,12 +206,15 @@ test("detour on part of the course is rejected", () => {
   const detour: XY[] = [
     [0, 0],
     [700, 0],
-    [700, 250],
-    [1300, 250],
+    [700, 80],
+    [1300, 80],
     [1300, 0],
     [2000, 0],
   ];
-  rejected(route("direct", p), route("detour", detour));
+  const direct = route("direct", p);
+  const diverted = route("detour", detour);
+  assert.ok(direct.distance / diverted.distance > 0.9);
+  rejected(direct, diverted);
 });
 
 test("identical course matches itself with zero gap", () => {
@@ -275,7 +261,7 @@ test("scattered single drops across the run still match", () => {
 
 test("long dropout that cuts across the course is rejected", () => {
   const p = square(400, 2);
-  // Loses a whole lap's worth of corners: straight chord replaces ~half the course.
+  // A straight chord replaces just over 1 km of the 3.2 km route.
   rejected(
     route("full", p),
     route("gappy", p, { keep: (d) => d < 400 || d > 1400 }),

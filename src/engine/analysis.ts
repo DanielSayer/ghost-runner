@@ -21,40 +21,45 @@ export function splitRanges(distance: number) {
     return { index, from, to };
   });
 }
+export function timedSplit(
+  run: Run,
+  gap: (d: number) => number,
+  from: number,
+  to: number,
+  index: number,
+) {
+  const start = sample(run, "d", from).t,
+    end = sample(run, "d", to).t;
+  const before = gap(from),
+    after = gap(to);
+  const gain = after - before;
+  return {
+    index,
+    from,
+    to,
+    start,
+    end,
+    gain,
+    before,
+    after,
+    elapsed: end - start,
+    ghost: end - start + gain,
+  };
+}
+export type Split = ReturnType<typeof timedSplit>;
+
 export function analyse(run: Run, gap: (d: number) => number) {
-  const splits = splitRanges(run.distance).map(({ index, from, to }) => {
-    const start = sample(run, "d", from).t,
-      end = sample(run, "d", to).t;
-    const before = gap(from),
-      after = gap(to);
-    const gain = after - before;
-    return {
-      index,
-      from,
-      to,
-      start,
-      end,
-      gain,
-      before,
-      after,
-      elapsed: end - start,
-      ghost: end - start + gain,
-    };
-  });
-  const values = Array.from({ length: 201 }, (_, i) =>
-    gap(run.distance * (i / 200)),
+  const splits = splitRanges(run.distance).map(({ index, from, to }) =>
+    timedSplit(run, gap, from, to, index),
   );
   const best = splits.reduce((a, b) => (a.gain >= b.gain ? a : b));
   const worst = splits.reduce((a, b) => (a.gain <= b.gain ? a : b));
   return {
     splits,
-    values,
     best: Math.round(best.gain) > 0 ? best : undefined,
     worst: Math.round(worst.gain) < 0 ? worst : undefined,
   };
 }
-export type Analysis = ReturnType<typeof analyse>;
-export type Split = Analysis["splits"][number];
 export function sectionPoints(run: Run, split: Pick<Split, "from" | "to">) {
   // Skip all fixes at the start, including stationary samples.
   const { points } = run;

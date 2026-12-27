@@ -1,11 +1,22 @@
 import type { Run } from "./recording";
 
-type Coordinate = { lat: number; lon: number };
+export type Coordinate = { lat: number; lon: number };
 
 const longitudeScale = (lat: number) => Math.cos((lat * Math.PI) / 180);
 const east = (a: Coordinate, b: Coordinate, scale: number) =>
   (b.lon - a.lon) * 111195 * scale;
 const north = (a: Coordinate, b: Coordinate) => (a.lat - b.lat) * 111195;
+
+// Squared sine of half the central angle, including across the date line.
+export function haversine(a: Coordinate, b: Coordinate) {
+  const rad = Math.PI / 180;
+  return (
+    Math.sin(((a.lat - b.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) *
+      Math.cos(b.lat * rad) *
+      Math.sin(((a.lon - b.lon) * rad) / 2) ** 2
+  );
+}
 
 export function offset(a: Coordinate, b: Coordinate) {
   return {
