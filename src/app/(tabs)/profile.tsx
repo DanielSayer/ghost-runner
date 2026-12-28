@@ -1,3 +1,4 @@
+import { StreakCard } from "../../profile/StreakCard";
 import { AvatarCard } from "../../profile/AvatarCard";
 import { router } from "expo-router";
 import {
@@ -38,6 +39,7 @@ export default function Profile() {
           Profile
         </T>
         <AvatarCard />
+        <StreakCard />
         <Card style={{ paddingVertical: 2 }}>
           {destinations.map(([label, Icon, path], i) => (
             <Button
