@@ -2,6 +2,11 @@ import type { Run } from "./recording";
 
 export type Coordinate = { lat: number; lon: number };
 
+// Allow for GPS error as well as movement between observations.
+export function maxProgress(seconds: number) {
+  return Math.min(250, 12 + 9 * seconds);
+}
+
 const longitudeScale = (lat: number) => Math.cos((lat * Math.PI) / 180);
 const east = (a: Coordinate, b: Coordinate, scale: number) =>
   (b.lon - a.lon) * 111195 * scale;

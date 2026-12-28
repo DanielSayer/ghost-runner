@@ -1,4 +1,4 @@
-import { offset, projectNear } from "./geometry";
+import { maxProgress, offset, projectNear } from "./geometry";
 import { sample } from "./sampling";
 import { type Fix, type Run } from "./recording";
 
@@ -65,7 +65,7 @@ export function createLiveRace(ghost: Run) {
     const delta = offset(anchor ?? ghost.points[0], fix);
     const moved = Math.hypot(delta.x, delta.y);
     const prediction = anchor && dt <= 10 ? (speed * dt + moved) / 2 : moved;
-    const limit = Math.min(250, 12 + 9 * dt);
+    const limit = maxProgress(dt);
     const expected = progress + Math.min(prediction, limit);
     const match = projectNear(
       fix,
