@@ -139,7 +139,7 @@ function StreakImage({
         week streak
       </Text>
       <Text {...font} y={823} fontSize={50} fill={c.ghost}>
-        Longest · {weeks(longest)}
+        {"Longest · " + weeks(longest)}
       </Text>
       <Text {...font} y={990} fontSize={46} fill={c.ink}>
         Ghost Runner
