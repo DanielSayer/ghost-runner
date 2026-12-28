@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, type TextStyle, View } from "react-native";
 import { Screen } from "../ui/Screen";
-import { identity } from "../engine/recording";
+import { hasRoute, identity, indoorLabel } from "../engine/recording";
 import { clock } from "../engine/clock";
 import { runLabels } from "../library/runLabel";
 import { useLibrary } from "../library/session";
@@ -125,6 +125,7 @@ export default function ActivitySummary() {
   if (!run || !data) return busy ? <Loading /> : <ReturnToLibrary />;
 
   const { title, subtitle } = runLabels(run);
+  const route = hasRoute(run);
   return (
     <Screen>
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -132,6 +133,7 @@ export default function ActivitySummary() {
           <ScreenHeader
             title={title}
             subtitle={
+              (run.indoor ? indoorLabel(run) + " \u00b7 " : "") +
               (subtitle ? subtitle + ", " : "") +
               new Date(run.start * 1000).toLocaleTimeString("en-AU", {
                 hour: "numeric",
@@ -147,58 +149,80 @@ export default function ActivitySummary() {
             }
           />
         </View>
-        <ReplayMap run={run} />
+        {route && <ReplayMap run={run} />}
         <View style={{ ...layout, paddingTop: 20, gap: 24 }}>
           <Row style={{ gap: 8 }}>
-            <Metric label="GPS distance" value={u.distance(run.distance)} />
             <Metric
-              label={run.watchTime ? "Elapsed" : "GPS time"}
+              label={route ? "GPS distance" : "Watch distance"}
+              value={u.distance(run.distance)}
+            />
+            <Metric
+              label={
+                run.indoor && !run.session?.elapsed
+                  ? "Timer"
+                  : run.watchTime
+                    ? "Elapsed"
+                    : "GPS time"
+              }
               value={clock(run.duration)}
             />
             <Metric label={"Pace " + u.per} value={clock(u.pace(data.pace))} />
           </Row>
 
           <RunLogRow run={run} key={id} />
-          <CourseResult run={run} />
-          <ActivitySegments run={run} />
-          <View style={{ gap: 10 }}>
-            <T display size={20}>
-              Splits
-            </T>
-            <Splits splits={data.splits} />
-          </View>
-          <View style={{ gap: 10 }}>
-            <T display size={20}>
-              Heart rate
-            </T>
-            <Card style={{ gap: 14 }}>
-              {data.avgHr || data.maxHr ? (
-                <Row style={{ alignItems: "flex-end", gap: 8 }}>
-                  {data.avgHr != null && (
-                    <Metric
-                      label="Average bpm"
-                      value={String(Math.round(data.avgHr))}
-                    />
-                  )}
-                  {run.session?.minHr != null && (
-                    <Metric label="Min bpm" value={String(run.session.minHr)} />
-                  )}
-                  {data.maxHr != null && (
-                    <Metric
-                      label="Max bpm"
-                      value={String(Math.round(data.maxHr))}
-                    />
-                  )}
-                </Row>
-              ) : run.session?.hrZones ? null : (
-                <T color={c.sub} style={{ lineHeight: 20 }}>
-                  No heart rate saved. If your watch recorded it, re-import the
-                  original file.
+          {route && (
+            <>
+              <CourseResult run={run} />
+              <ActivitySegments run={run} />
+              <View style={{ gap: 10 }}>
+                <T display size={20}>
+                  Splits
                 </T>
-              )}
-              <HeartChart run={run} />
-            </Card>
-          </View>
+                <Splits splits={data.splits} />
+              </View>
+            </>
+          )}
+          {(route ||
+            !!data.avgHr ||
+            !!data.maxHr ||
+            !!run.session?.minHr ||
+            !!run.session?.hrZones) && (
+            <View style={{ gap: 10 }}>
+              <T display size={20}>
+                Heart rate
+              </T>
+              <Card style={{ gap: 14 }}>
+                {data.avgHr || data.maxHr || run.session?.minHr ? (
+                  <Row style={{ alignItems: "flex-end", gap: 8 }}>
+                    {data.avgHr != null && (
+                      <Metric
+                        label="Average bpm"
+                        value={String(Math.round(data.avgHr))}
+                      />
+                    )}
+                    {run.session?.minHr != null && (
+                      <Metric
+                        label="Min bpm"
+                        value={String(run.session.minHr)}
+                      />
+                    )}
+                    {data.maxHr != null && (
+                      <Metric
+                        label="Max bpm"
+                        value={String(Math.round(data.maxHr))}
+                      />
+                    )}
+                  </Row>
+                ) : run.session?.hrZones ? null : (
+                  <T color={c.sub} style={{ lineHeight: 20 }}>
+                    No heart rate saved. If your watch recorded it, re-import
+                    the original file.
+                  </T>
+                )}
+                <HeartChart run={run} />
+              </Card>
+            </View>
+          )}
           <WatchDetails run={run} />
           <RunExport run={run} />
         </View>

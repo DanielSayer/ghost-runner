@@ -11,7 +11,7 @@ import {
   useSessionTargets,
 } from "../library/session";
 import { router } from "expo-router";
-import { identity } from "../engine/recording";
+import { hasRoute, identity } from "../engine/recording";
 import { runLabels } from "../library/runLabel";
 import { clock } from "../engine/clock";
 import { type Run } from "../engine/recording";
@@ -40,7 +40,8 @@ async function share(body: string, extension: string, mimeType: string) {
 }
 export function RunExport({ run }: { run: Run }) {
   const { prefs } = useAppearance();
-  const [mode, set] = useState(prefs.share);
+  const [selection, set] = useState(prefs.share);
+  const mode = hasRoute(run) ? selection : "Summary";
   const [busy, wait] = useState(false);
   const c = useTheme();
   async function send() {
@@ -62,16 +63,18 @@ export function RunExport({ run }: { run: Run }) {
       <T weight="semi" size={17}>
         Export run
       </T>
-      <Segmented
-        track={c.bg}
-        role="radio"
-        options={[
-          { value: "Summary", text: "Summary" },
-          { value: "Route", text: "GPX route" },
-        ]}
-        value={mode}
-        change={set}
-      />
+      {hasRoute(run) && (
+        <Segmented
+          track={c.bg}
+          role="radio"
+          options={[
+            { value: "Summary", text: "Summary" },
+            { value: "Route", text: "GPX route" },
+          ]}
+          value={mode}
+          change={set}
+        />
+      )}
       <T color={c.sub}>
         {mode === "Summary"
           ? "Distance, elapsed time and pace only."
@@ -285,8 +288,8 @@ export function DataSettings() {
           COROS login and replay progress.
         </T>
         <T color={c.warning}>
-          Unencrypted JSON includes notes, effort, full GPS locations, dates and health data,
-          even with endpoints hidden. Save privately.
+          Unencrypted JSON includes notes, effort, full GPS locations, dates and
+          health data, even with endpoints hidden. Save privately.
         </T>
         <Action
           label={

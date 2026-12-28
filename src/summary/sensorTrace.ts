@@ -7,7 +7,7 @@ export function sensorTrace(run: Run, sensor: Sensor) {
   let previous: number | undefined;
   let low = Infinity,
     high = -Infinity;
-  for (const { [sensor]: value, t } of run.points) {
+  for (const { [sensor]: value, t } of run.indoor?.samples ?? run.points) {
     if (value == null) {
       previous = undefined;
       continue;

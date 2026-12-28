@@ -31,6 +31,8 @@ import {
   localDay,
 } from "../src/library/discovery";
 import { importedRuns } from "../src/imports/results";
+import { summarise } from "../src/summary/summary";
+import { sensorTrace } from "../src/summary/sensorTrace";
 
 const start = 1700000000;
 const totals = { start, elapsed: 1500, distance: 5000 };
@@ -214,4 +216,20 @@ test("the calendar, search and receipts include runs without courses", () => {
   const pages = importedRuns(groups, outcomes, runs);
   assert.equal(pages.length, 2);
   assert.equal(pages.find((p) => p.run === logged)?.course, undefined);
+});
+
+test("indoor summary uses timed sensors and does not invent kilometre splits", () => {
+  const run = indoorRun("gym", "treadmill", totals, [
+    { t: start, hr: 120, spm: 154, power: 200 },
+    { t: start + 10, hr: 160, spm: 165, power: 255 },
+  ]);
+  assert.deepEqual(summarise(run), {
+    avgHr: 140,
+    maxHr: 160,
+    pace: 300,
+    splits: [],
+  });
+  for (const key of ["hr", "spm", "power"] as const)
+    assert.ok(sensorTrace(run, key));
+  assert.equal(sensorTrace(run, "altitude"), undefined);
 });

@@ -20,7 +20,7 @@ export const paceOf = (time: number, distance: number) =>
 /** Split length is in metres. Pace stays in s/km for any split length. */
 export function summarise(run: Run, length = KM): Summary {
   if (!(length > 0 && Number.isFinite(length))) throw Error("Invalid split");
-  const pts = run.points;
+  const pts = run.indoor?.samples ?? run.points;
   const splits: Split[] = [];
   let splitStart = 0,
     hrSum = 0,
@@ -64,8 +64,16 @@ export function summarise(run: Run, length = KM): Summary {
       ha != null && hb != null
         ? ha + ((hb - ha) * ((from + to) / 2 - a.t)) / (b.t - a.t)
         : (ha ?? hb);
-    while (b.d >= boundary && b.d > a.d) {
-      const at = a.t + ((boundary - a.d) / (b.d - a.d)) * (b.t - a.t);
+    // Only GPS points define split crossings. Indoor sensors still contribute
+    // to the whole-run average, without inventing a distance for each reading.
+    if (run.indoor) {
+      if (b.t - a.t <= 10) addHr(meanUntil(b.t), b.t - from);
+      continue;
+    }
+    const fromD = run.points[i - 1].d,
+      toD = run.points[i].d;
+    while (toD >= boundary && toD > fromD) {
+      const at = a.t + ((boundary - fromD) / (toD - fromD)) * (b.t - a.t);
       addHr(meanUntil(at), at - from);
       close(length, at);
       from = at;
@@ -75,8 +83,9 @@ export function summarise(run: Run, length = KM): Summary {
   }
   const rest = run.distance - (boundary - length);
   const end = Math.max(run.duration, splitStart);
-  if (rest > 1e-6 || !splits.length) close(Math.max(rest, 0), end);
-  else {
+  if (!run.indoor && (rest > 1e-6 || !splits.length))
+    close(Math.max(rest, 0), end);
+  else if (splits.length) {
     // Trailing time after the final boundary joins the last full split.
     const last = splits[splits.length - 1];
     last.time += end - splitStart;

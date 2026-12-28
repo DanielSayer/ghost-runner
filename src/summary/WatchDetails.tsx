@@ -81,11 +81,11 @@ export function WatchDetails({ run }: { run: Run }) {
           ["Calories", s.calories, "kcal"],
           [
             "Recorded distance",
-            s.distance ? s.distance / u.scale : undefined,
+            !run.indoor && s.distance ? s.distance / u.scale : undefined,
             u.unit,
             2,
           ],
-          ["Timer", s.timer, "time"],
+          ["Timer", run.indoor && !s.elapsed ? undefined : s.timer, "time"],
           ["Paused", paused, "time"],
           [
             "Fastest pace " + u.per,
