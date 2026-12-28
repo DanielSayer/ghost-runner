@@ -104,7 +104,7 @@ export function* achievements(
       score("Nailed It", delta === 0);
     }
     segments(run, score);
-    pace(run, week, score);
+    yield* pace(run, week, score);
     yield;
     const ghost = courses(id, run, week, score);
     if (ghost) {

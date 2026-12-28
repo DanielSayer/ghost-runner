@@ -1,3 +1,4 @@
+import { bestEffort } from "../engine/bestEffort";
 import type { Run } from "../engine/recording";
 import { sample } from "../engine/sampling";
 import { streak } from "./calendar";
@@ -6,19 +7,17 @@ import type { Score } from "./ledger";
 export function pacing() {
   const records = new Map<number, number>(),
     pbWeeks = streak();
-  return (run: Run, week: number, score: Score) => {
-    const time = (d: number) => sample(run, "d", d).t;
+  return function* (run: Run, week: number, score: Score) {
     let improved = 0;
     for (const d of [1000, 3000, 5000, 10000, 21097.5, 42195]) {
       if (run.distance < d) break;
-      const elapsed = time(d);
+      const elapsed = yield* bestEffort(run, d);
+      if (elapsed === undefined) continue;
       if (d === 5000) {
         score("Breaking Thirty", elapsed < 1800);
         score("The Twenty-Five Club", elapsed < 1500);
         score("Breaking Twenty", elapsed < 1200);
         score("Speed Demon", elapsed < 1080);
-        if (Math.abs(2 * time(2500) - elapsed) <= 1)
-          score("Perfectly Balanced");
       } else if (d === 10000) {
         score("Beat the Hour", elapsed < 3600);
         score("Nifty Fifty", elapsed < 3000);
@@ -37,6 +36,11 @@ export function pacing() {
     }
     if (improved) score("A Good Month", pbWeeks(week));
     if (improved >= 3) score("Record Breaker");
+
+    // Pacing challenges describe specific parts of the original run.
+    const time = (d: number) => sample(run, "d", d).t;
+    if (run.distance >= 5000 && Math.abs(2 * time(2500) - time(5000)) <= 1)
+      score("Perfectly Balanced");
     if (run.distance >= 5000 && time(run.distance / 2) > run.duration / 2) {
       score("Negative Split");
       if (run.distance >= 21097.5) score("The Long Game");

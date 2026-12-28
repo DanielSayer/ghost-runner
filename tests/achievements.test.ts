@@ -53,6 +53,26 @@ test("empty catalogue and chronological backfill with independent tiers", () => 
   assert.equal(get("Human Stopwatch").run, a);
   assert.equal(get("A Glitch in the Matrix").run, b);
 });
+test("weekly records and minute improvements use the best 1, 3 and 5 km within each run", () => {
+  const runs = Array.from({ length: 5 }, (_, i) => {
+    const time = 1550 - i * 60;
+    const warmup = 400 + i * 90;
+    const r = run(1 + 7 * i, 7000, warmup + time + 400);
+    for (const p of r.points) {
+      p.t =
+        warmup * Math.min(1, p.d / 1000) +
+        time * Math.max(0, Math.min(1, (p.d - 1000) / 5000)) +
+        0.4 * Math.max(0, p.d - 6000);
+    }
+    return r;
+  });
+  const get = collect(runs);
+  assert.equal(get("Record Breaker").run, runs[1]);
+  assert.equal(get("A Minute Better").run, runs[1]);
+  assert.equal(get("A Good Month").run, runs[4]);
+  assert.equal(get("The Twenty-Five Club").run, runs[1]);
+});
+
 test("weekdays need no streak, repeat holidays count years only", () => {
   const runs = Array.from({ length: 7 }, (_, i) => run(1 + i * 8));
   const get = collect(runs);
