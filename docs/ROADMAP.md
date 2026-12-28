@@ -92,6 +92,7 @@ Open risks:
 
 ## Not planned yet
 
+- Goals. [Design notes](GOALS.md) are parked for more thought.
 - Monetisation.
 - Coaching, training plans or workout generation.
 - Non-running sports (may come for free with cycling GPX/FIT, but not a target).
