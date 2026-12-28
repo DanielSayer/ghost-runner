@@ -2,6 +2,7 @@ import { keys, type BankValues } from "../storage/banks";
 import { metres } from "../engine/geometry";
 import { hasRoute, identity } from "../engine/recording";
 import { decodeRuns } from "../library/decodeRuns";
+import { emptyGear, mergeGear, validateGear } from "../gear/gear";
 import { decodeCourses, reconcile } from "../library/history";
 import { decodeSegments, segmentKey } from "../segments/model";
 import { validPlan, type Plan } from "../target/plan";
@@ -22,7 +23,7 @@ function exact(o: object, fields: string) {
 }
 export function parseBackup(raw: string) {
   const data = JSON.parse(raw);
-  exact(data, "format runs courses segments plans settings");
+  exact(data, "format runs courses segments plans settings gear");
   check(
     data.format === format &&
       Array.isArray(data.runs) &&
@@ -34,6 +35,8 @@ export function parseBackup(raw: string) {
     segments = decodeSegments(JSON.stringify(data.segments));
   const ids = new Map(runs.map((r) => [identity(r), r]));
   check(ids.size === runs.length);
+  const gear: unknown = data.gear === undefined ? emptyGear : data.gear;
+  validateGear(gear, runs);
   for (const r of runs) {
     exact(
       r,
@@ -109,6 +112,7 @@ export function parseBackup(raw: string) {
   }
   return {
     format,
+    gear,
     runs,
     courses,
     segments,
@@ -118,6 +122,7 @@ export function parseBackup(raw: string) {
 }
 type Backup = ReturnType<typeof parseBackup>;
 export function fromStorage({
+  [keys.gear]: gear,
   [keys.runs]: runs,
   [keys.courses]: courses,
   [keys.segments]: segments,
@@ -129,6 +134,7 @@ export function fromStorage({
     JSON.stringify({
       format,
       runs: JSON.parse(runs ?? "[]"),
+      gear: gear === null ? emptyGear : JSON.parse(gear),
       courses: JSON.parse(courses ?? "[]"),
       segments: JSON.parse(segments ?? "[]"),
       plans: JSON.parse(plans ?? "{}"),
@@ -141,6 +147,7 @@ export function fromStorage({
 }
 export function values(b: Backup): BankValues {
   return {
+    [keys.gear]: JSON.stringify(b.gear),
     [keys.runs]: JSON.stringify(b.runs),
     [keys.courses]: JSON.stringify(b.courses),
     [keys.segments]: JSON.stringify(b.segments),
@@ -211,6 +218,7 @@ export function combine(local: Backup, incoming: Backup) {
       segments,
       plans,
       settings: local.settings,
+      gear: mergeGear(local.gear, incoming.gear),
     }),
   );
 }

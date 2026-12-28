@@ -34,6 +34,12 @@ The optional log on a saved run holds the runner's chosen type, perceived effort
 
 Home offers a short log entry on the latest run. The activity summary previews notes and reopens the same editor. Tap a selected type or rating again to clear it. Changes stay in the draft until Save succeeds. Runs searches notes and types locally and offers the types in use as filters, independent of sport, distance and calendar day.
 
+### Shoes
+
+The library store serialises gear changes alongside imports. The active bank holds pairs and assignments together under `ghost-gear-v1`. A shoe edit or bulk assignment writes only this key, avoiding a rewrite of every GPS sample. Imports that assign shoes and deletions that remove a link stage gear and recordings together. Course edits leave gear alone. Assignments use recording fingerprints so renames, log edits and watch refreshes keep the same pair. Totals always add starting metres to current assigned run distances, including indoor estimates.
+
+Portable backups accept an optional, strictly checked `gear` object. Missing gear means an empty collection. Validate unique pair IDs, one active default at most and links to known pairs and recordings. Restore merges by pair ID, preserves local details and the local default choice when pairs already exist, and fills missing assignments even for duplicate runs. An explicit removal is stored as null so an old backup cannot reattach those shoes. Removing a recording removes its link. Gear stays out of shared activities.
+
 ## Route processing
 
 - `segments/routeIndex.ts` owns coarse samples and spatial lookups. Coverage rejects disjoint bounds in the receiving grid with the same one-cell allowance as a point lookup. Discovery still considers pairs of courses, and the full matcher verifies candidates. Dense local histories can still be expensive.

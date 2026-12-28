@@ -31,6 +31,10 @@ export function backupWorkflow(store: BackupStore) {
       const newRuns = merged.runs.length - local.runs.length;
       return {
         newRuns,
+        newShoes: merged.gear.shoes.length - local.gear.shoes.length,
+        newAssignments: Object.entries(incoming.gear.assignments).filter(
+          ([id, shoe]) => shoe && !(id in local.gear.assignments),
+        ).length,
         alreadySaved: incoming.runs.length - newRuns,
         newCourses: merged.courses.length - local.courses.length,
         newSegments: merged.segments.length - local.segments.length,

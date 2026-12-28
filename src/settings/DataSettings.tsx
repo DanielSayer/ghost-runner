@@ -136,7 +136,7 @@ function Duplicates() {
   );
 }
 export function DataSettings() {
-  const { busy, failed, runs } = useLibrary();
+  const { busy, failed, runs, gear } = useLibrary();
   const segments = useSessionSegments();
   const targets = useSessionTargets();
   const { saving, error, refresh } = useAppearance();
@@ -160,7 +160,7 @@ export function DataSettings() {
       (kb) => measure(kb.toFixed(1) + " KB"),
       () => measure("Unavailable"),
     );
-  }, [runs]);
+  }, [runs, gear]);
   async function perform(action: () => Promise<void>) {
     if (lock.current || disabled) return;
     lock.current = true;
@@ -230,7 +230,11 @@ export function DataSettings() {
           · {preview.newPlans} new plans
         </T>
         <T>
-          Local recordings, names, favourites, segments and plans win on
+          {preview.newShoes} new pairs · {preview.newAssignments} new shoe
+          assignments
+        </T>
+        <T>
+          Local recordings, shoes, names, favourites, segments and plans win on
           conflicts. Replay progress resets.
         </T>
         <T weight="semi">Settings</T>
@@ -284,8 +288,8 @@ export function DataSettings() {
           Library backup
         </T>
         <T>
-          Runs, courses, favourites, segments, plans and settings. Excludes
-          COROS login and replay progress.
+          Runs, shoes, courses, favourites, segments, plans and settings.
+          Excludes COROS login and replay progress.
         </T>
         <T color={c.warning}>
           Unencrypted JSON includes notes, effort, full GPS locations, dates and

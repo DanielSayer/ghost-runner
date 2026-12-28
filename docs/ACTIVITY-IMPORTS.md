@@ -38,6 +38,8 @@ The summary shows watch distance, time, average pace and available sensor charts
 
 ## Import behaviour
 
+An optional default pair in Profile → Gear applies to newly added runs from every import path, including historical files and treadmill recordings. Duplicates and sensor refreshes keep the existing choice, including no shoes. Changing the default leaves saved runs alone. Backup restore uses the saved assignments instead of applying today's default.
+
 Picker multi-selection, document-open events and incoming shares feed the same parser and library batch handling. Loading or another import defers pending native arrivals. Shared payloads are cleared after consumption, with a check that a newer share has not replaced them. Ordinary foreground/resume does not reimport consumed content. Incoming documents suppress automatic replay navigation at cold start. Warm share/document entry goes to the library; the existing comparison remains available.
 
 Native arrivals accept local file/content URIs. Shared web links are never fetched. The app stores parsed recordings locally. File imports need no provider account. Native sharing may temporarily cache received files. No source files are uploaded by Ghost Runner.

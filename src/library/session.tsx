@@ -30,6 +30,8 @@ const Library = createContext<{
   runs: Run[];
   routes: Run[];
   groups: Collection["groups"];
+  gear: Collection["gear"];
+  editGear: Store["editGear"];
   busy: boolean;
   failed: boolean;
   retry: Store["load"];
@@ -114,7 +116,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     store.snapshot,
   );
   const {
-    library: { runs, groups: courses },
+    library: { runs, groups: courses, gear },
     busy,
     failed,
   } = snapshot;
@@ -179,8 +181,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       retry: store.load,
       editRun,
       editCourse: store.editCourse,
+      gear,
+      editGear: store.editGear,
     }),
-    [runs, routes, groups, busy, failed, editRun, store],
+    [runs, routes, groups, busy, failed, editRun, store, gear],
   );
   const importing = useMemo(
     () => ({ importRuns, importProgress, showProgress }),

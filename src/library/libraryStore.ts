@@ -3,10 +3,12 @@ import type { Outcome } from "../imports/results";
 import { batch, editRun, type RunEdit } from "./catalog";
 import { reconcile } from "./history";
 import type { libraryStorage } from "./storage";
+import { identity } from "../engine/recording";
+import { editGear, emptyGear, type GearEdit } from "../gear/gear";
 
 type Persistence = Pick<
   ReturnType<typeof libraryStorage>,
-  "readLibrary" | "saveLibrary" | "saveCourses"
+  "readLibrary" | "saveLibrary" | "saveCourses" | "saveGear"
 >;
 type Library = Awaited<ReturnType<Persistence["readLibrary"]>>;
 type CourseChange = { name: string } | { favourite: boolean };
@@ -24,7 +26,7 @@ export function createLibraryStore(
   persistence: Persistence,
   pick: ImportReader,
 ) {
-  const library: Library = { runs: [], ...reconcile([], []) };
+  const library: Library = { runs: [], gear: emptyGear, ...reconcile([], []) };
   let snapshot = {
     library,
     busy: true,
@@ -92,7 +94,16 @@ export function createLibraryStore(
 
         let library;
         try {
-          library = await persistence.saveLibrary(result.runs, records);
+          const { gear } = snapshot.library;
+          const shoe = gear.shoes.find((s) => s.isDefault);
+          const added = result.outcomes.flatMap((o) =>
+            o.status === "Imported" && o.runId ? [o.runId] : [],
+          );
+          const next =
+            shoe && added.length
+              ? editGear(gear, { action: "assign", id: shoe.id, runIds: added })
+              : gear;
+          library = await persistence.saveLibrary(result.runs, records, next);
         } catch {
           return {
             status: "failed",
@@ -116,8 +127,31 @@ export function createLibraryStore(
         const { runs, records } = snapshot.library;
         const next = editRun(runs, edit);
         if (next === runs) return false;
-        const library = await persistence.saveLibrary(next, records);
+        let { gear } = snapshot.library;
+        if (
+          edit.action === "delete" &&
+          identity(edit.run) in gear.assignments
+        ) {
+          const assignments = { ...gear.assignments };
+          delete assignments[identity(edit.run)];
+          gear = { ...gear, assignments };
+        }
+        const library = await persistence.saveLibrary(next, records, gear);
         publish({ library });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        release();
+      }
+    },
+    async editGear(edit: GearEdit) {
+      if (!acquire()) return false;
+      try {
+        const { library } = snapshot;
+        const gear = editGear(library.gear, edit);
+        await persistence.saveGear(gear, library.runs);
+        publish({ library: { ...library, gear } });
         return true;
       } catch {
         return false;
@@ -141,7 +175,7 @@ export function createLibraryStore(
         );
         const history = reconcile(runs, next);
         await persistence.saveCourses(history.records);
-        publish({ library: { runs, ...history } });
+        publish({ library: { ...snapshot.library, ...history } });
         return true;
       } catch {
         return false;

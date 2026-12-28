@@ -19,6 +19,7 @@ type Store = {
 };
 const pointer = "ghost-bank-v1";
 export const keys = {
+  gear: "ghost-gear-v1",
   avatar: "ghost-avatar-v1",
   cabinet: "ghost-cabinet-v1",
   runs: "ghost-runs-v1",
@@ -103,11 +104,12 @@ export function banks(store: Store) {
       }),
 
     // Copy only the smaller, unrelated settings. Never read the old GPS payload.
-    saveLibrary(runs: string, courses: string) {
+    saveLibrary(runs: string, courses: string, gear?: string) {
       return write(() =>
         stage(async (key, old) => {
           if (key === keys.runs) return runs;
           if (key === keys.courses) return courses;
+          if (key === keys.gear && gear !== undefined) return gear;
           return store.getItem(old + key);
         }),
       );
