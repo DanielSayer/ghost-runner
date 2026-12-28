@@ -1,3 +1,4 @@
+import { bestEffort } from "../engine/bestEffort";
 import { median } from "../engine/statistics";
 import { sample } from "../engine/sampling";
 import type { Run } from "../engine/recording";
@@ -65,30 +66,49 @@ export function matched<G extends { runs: Run[] }>(data: Annual, groups: G[]) {
   };
 }
 
-export const distances = [1000, 5000, 10000, 21097.5];
-export function distanceTrend(data: Annual, rows: History, distance: number) {
-  const months = data.monthly.map(() => [] as Run[]);
-  for (const { d, run } of data.current)
-    months[monthNumber(d) - monthNumber(data.start)].push(run);
-  let best = Infinity;
-  const opening = (r: Run) => Math.round(sample(r, "d", distance).t);
-  for (const { d, run } of rows) {
-    if (d >= data.start) break;
-    if (run.distance >= distance) best = Math.min(best, opening(run));
-  }
-  const fastest = months.map((m) => {
-    const splits = m.filter((r) => r.distance >= distance).map(opening);
-    return splits.length ? Math.min(...splits) : undefined;
-  });
-  const progression = fastest.map((v) => {
-    if (v !== undefined) best = Math.min(best, v);
-    return isFinite(best) ? best : undefined;
-  });
+const distances = [1000, 5000, 10000, 21097.5];
+type Time = number | undefined;
 
-  const recorded = fastest.filter((v) => v !== undefined);
-  return {
-    fastest,
-    progression,
-    best: recorded.length ? Math.min(...recorded) : undefined,
-  };
+// Keep only four times per trace. Renames, log edits and date range changes
+// can reuse them, and replacing a trace automatically invalidates its times.
+const efforts = new WeakMap<Run["points"], Time[]>();
+
+export function* distanceTrends(data: Annual, rows: History) {
+  const first = monthNumber(data.start);
+  const previous: Time[] = [];
+  const months = distances.map(() => data.monthly.map<Time>(() => undefined));
+  let count = 0;
+  for (const { d, run } of rows) {
+    if (d > data.end) break;
+    if (++count % 32 === 0) yield;
+    if (run.distance < distances[0]) continue;
+    let times = efforts.get(run.points);
+    if (!times) {
+      times = [];
+      for (const distance of distances) {
+        const seconds = yield* bestEffort(run, distance);
+        times.push(seconds === undefined ? undefined : Math.round(seconds));
+      }
+      efforts.set(run.points, times);
+      yield;
+    }
+    const month = monthNumber(d) - first;
+    times.forEach((time, i) => {
+      if (time === undefined) return;
+      if (d < data.start) previous[i] = Math.min(previous[i] ?? Infinity, time);
+      else months[i][month] = Math.min(months[i][month] ?? Infinity, time);
+    });
+  }
+  return months.map((fastest, i) => {
+    let best: Time;
+    let pb = previous[i];
+    const progression = fastest.map((time) => {
+      if (time !== undefined) {
+        best = Math.min(best ?? Infinity, time);
+        pb = Math.min(pb ?? Infinity, time);
+      }
+      return pb;
+    });
+    return { fastest, progression, best };
+  });
 }

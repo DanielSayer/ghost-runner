@@ -4,10 +4,11 @@ import { Action, Button, Row, Card, T, useTheme } from "../ui/theme";
 import { useUnits } from "../ui/Appearance";
 import { useSessionNavigation, useLibrary } from "../library/session";
 import { clock } from "../engine/clock";
+import { useWork } from "../work/useWork";
 import { type Annual, type History } from "./calendar";
 
 import { Plot } from "./Plot";
-import { matched, performanceData, distances, distanceTrend } from "./trends";
+import { matched, performanceData, distanceTrends } from "./trends";
 
 export function Performance({ data }: { data: Annual }) {
   const { groups } = useLibrary(),
@@ -126,23 +127,25 @@ function splitTime(seconds: number) {
 export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
   const c = useTheme(),
     [choice, set] = useState(2);
-  const trends = useMemo(
-    () => distances.map((d) => distanceTrend(data, rows, d)),
-    [data, rows],
-  );
+  const work = useMemo(() => distanceTrends(data, rows), [data, rows]);
+  const { value: trends, failure } = useWork(work);
   const selected =
-    trends[choice].best !== undefined
+    trends?.[choice].best !== undefined
       ? choice
-      : trends.findIndex((t) => t.best !== undefined);
-  const trend = trends[selected];
-  if (!trend)
+      : (trends?.findIndex((t) => t.best !== undefined) ?? -1);
+  const trend = trends?.[selected];
+  if (!trends || !trend)
     return (
       <Card style={{ gap: 8 }}>
         <T display size={19}>
           Distance bests
         </T>
         <T color={c.sub}>
-          Record a run of at least 1 km to see your opening splits.
+          {failure
+            ? "Couldn’t calculate best efforts."
+            : trends
+              ? "No continuous kilometre of reliable GPS data in this period."
+              : "Finding your fastest efforts…"}
         </T>
       </Card>
     );
@@ -158,6 +161,7 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
       <T display size={19}>
         Distance bests
       </T>
+      <T color={c.sub}>Fastest stretch anywhere in a run, including pauses.</T>
       {[
         [0, 1],
         [2, 3],
@@ -205,31 +209,25 @@ export function DistanceBests({ data, rows }: { data: Annual; rows: History }) {
           })}
         </Row>
       ))}
-      {last > first ? (
-        <>
-          <Plot
-            key={selected}
-            compact
-            line
-            faster
-            values={trend.fastest.slice(first, last + 1)}
-            labels={data.monthLabels.slice(first, last + 1)}
-            format={splitTime}
-            other={trend.progression.slice(first, last + 1)}
-            legend="Lifetime PB"
-          />
-          <T color={diff > 0 ? c.you : c.sub}>
-            {diff === 0
-              ? "Same time as"
-              : clock(Math.abs(diff)) +
-                (diff > 0 ? " faster than" : " slower than")}{" "}
-            {data.monthLabels[first]} · {data.monthLabels[last]} opening split
-          </T>
-        </>
-      ) : (
-        <T color={c.sub}>
-          {data.monthLabels[first]} opening split · Add another month to see a
-          trend.
+      <Plot
+        key={selected}
+        compact
+        line
+        faster
+        values={trend.fastest.slice(first, last + 1)}
+        labels={data.monthLabels.slice(first, last + 1)}
+        format={splitTime}
+        other={trend.progression.slice(first, last + 1)}
+        legend="Lifetime PB"
+      />
+      {last > first && (
+        <T color={diff > 0 ? c.you : c.sub}>
+          {data.monthLabels[last]} best ·{" "}
+          {diff === 0
+            ? "Same time as"
+            : clock(Math.abs(diff)) +
+              (diff > 0 ? " faster than" : " slower than")}{" "}
+          {data.monthLabels[first]}
         </T>
       )}
     </Card>

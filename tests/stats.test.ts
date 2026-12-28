@@ -1,17 +1,25 @@
 import { dateRangeInsets } from "../src/stats/dateRangeInsets";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { annual, day, history, records } from "../src/stats/calendar";
+import {
+  annual,
+  day,
+  history,
+  records,
+  type Annual,
+  type History,
+} from "../src/stats/calendar";
+import { matched, performanceData, distanceTrends } from "../src/stats/trends";
 import type { Run } from "../src/engine/recording";
 function run(date: string, distance = 5000, duration = 1500) {
   return {
     start: new Date(date + "T23:00:00").getTime() / 1000,
     distance,
     duration,
-    points: [
-      { d: 0, t: 0 },
-      { d: distance, t: duration },
-    ],
+    points: Array.from({ length: distance / 10 + 1 }, (_, i) => ({
+      d: i * 10,
+      t: (duration * i * 10) / distance,
+    })),
   } as Run;
 }
 test("calendar totals count double days once, omit targets and preserve missing ascent", () => {
@@ -50,8 +58,15 @@ test("rolling weeks cross years and exclude day eight", () => {
     5000,
   );
 });
-import { matched, performanceData, distanceTrend } from "../src/stats/trends";
-test("monthly opening splits preserve previous PBs and empty months", () => {
+function trends(data: Annual, rows: History) {
+  const work = distanceTrends(data, rows);
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+
+test("monthly best efforts preserve previous PBs and empty months", () => {
   const rows = history([
     run("2024-12-01", 5000, 1200),
     run("2025-02-01", 10000, 3000),
@@ -60,7 +75,7 @@ test("monthly opening splits preserve previous PBs and empty months", () => {
   const data = annual(rows, 2025, day(2025, 2, 5));
   const result = {
     ...performanceData(data, 1000),
-    ...distanceTrend(data, rows, 5000),
+    ...trends(data, rows)[1],
   };
   assert.deepEqual(result.fastest, [undefined, 1500, undefined]);
   assert.deepEqual(result.progression, [1200, 1200, 1200]);
@@ -69,6 +84,32 @@ test("monthly opening splits preserve previous PBs and empty months", () => {
     result.bins.reduce((a, b) => a + b),
     2,
   );
+});
+
+test("tiles and lifetime PBs use the fastest continuous stretch across date changes", () => {
+  const middle = run("2025-02-01", 10000, 3000);
+  for (const p of middle.points) {
+    p.t = 0.4 * p.d - 0.2 * Math.min(5000, Math.max(0, p.d - 2500));
+  }
+  const gap = run("2025-03-01", 5000, 900);
+  gap.points.splice(200, 100);
+  const rows = history([
+    run("2024-01-02", 5000, 1100),
+    middle,
+    gap,
+    run("2026-01-01", 5000, 1200),
+  ]);
+  const year = trends(annual(rows, 2025, day(2025, 2, 31)), rows);
+  // March still has a clean kilometre on either side of the gap.
+  assert.deepEqual(
+    year.map((t) => t.best),
+    [180, 1000, 3000, undefined],
+  );
+  assert.deepEqual(year[1].fastest, [undefined, 1000, undefined]);
+  assert.deepEqual(year[1].progression, [1100, 1000, 1000]);
+  const next = trends(annual(rows, 2026, day(2026)), rows);
+  assert.equal(next[1].best, 1200);
+  assert.deepEqual(next[1].progression, [1000]);
 });
 test("matched courses require two visits in each half and weight courses equally", () => {
   const attempts = (time: number) =>
@@ -107,14 +148,15 @@ test("scoreboard averages wait for four active periods and preserve unknown clim
   assert.equal(weekRange(day(2026, 10, 30), day(2026, 11, 2)), "30 Nov–2 Dec");
   assert.equal(weekRange(day(2026, 11, 21), day(2026, 11, 27)), "21–27 Dec");
 });
-test("distance tiles only show qualifying splits within the chosen year", () => {
+test("distance tiles only show qualifying efforts within the chosen year", () => {
   const rows = history([
     run("2025-01-01", 10000, 2400),
     run("2026-02-01", 5000, 1550),
   ]);
   const data = annual(rows, 2026, day(2026, 11, 27));
-  assert.equal(distanceTrend(data, rows, 5000).best, 1550);
-  assert.equal(distanceTrend(data, rows, 10000).best, undefined);
+  const result = trends(data, rows);
+  assert.equal(result[1].best, 1550);
+  assert.equal(result[2].best, undefined);
 });
 
 import { lifetime } from "../src/stats/calendar";
@@ -135,7 +177,7 @@ test("all time spans gaps and keeps the same month in different years distinct",
   assert.equal(data.monthLabels[0], "Dec 2024");
   assert.equal(data.monthLabels[24], "Dec 2026");
   assert.equal(performanceData(data, 1000).paces[0], 300);
-  assert.equal(distanceTrend(data, rows, 5000).best, 1400);
+  assert.equal(trends(data, rows)[1].best, 1400);
   assert.equal(
     lifetime(
       rows.filter((r) => r.run.distance === 5000),
