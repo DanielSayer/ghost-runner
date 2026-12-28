@@ -12,6 +12,7 @@ import {
 import { Reveal } from "../../ui/motion";
 import { Action, IconButton, Row, T, useTheme, Loading } from "../../ui/theme";
 import type { Run } from "../../engine/recording";
+import { runTypes, type RunType } from "../../engine/runLog";
 import { Activities } from "../../library/Activities";
 import { useLibrary, useSessionNavigation } from "../../library/session";
 import {
@@ -63,6 +64,7 @@ export default function Runs() {
   const [query, search] = useState(""),
     [distance, setDistance] = useState(0),
     [type, setType] = useState<string>(),
+    [runType, setRunType] = useState<RunType>(),
     [day, setDay] = useState<number>();
   const [calendar, toggle] = useState(false),
     [filters, show] = useState(false);
@@ -71,16 +73,20 @@ export default function Runs() {
     () => Array.from(new Set(runs.map(sport))).sort(),
     [runs],
   );
+  const loggedTypes = useMemo(() => {
+    const used = new Set(runs.map((r) => r.log?.type));
+    return runTypes.filter((t) => used.has(t) || t === runType);
+  }, [runs, runType]);
   const matches = useMemo(
-    () => filterRows(rows, { query, distance, type }),
-    [rows, query, distance, type],
+    () => filterRows(rows, { query, distance, type, runType }),
+    [rows, query, distance, type, runType],
   );
   const visible = useMemo(
     () => rowsForDay(matches, day).map((r) => r.run),
     [day, matches],
   );
   if (busy && !runs.length) return <Loading />;
-  const filtered = !!(query || distance || type || day !== undefined);
+  const filtered = !!(query || distance || type || runType || day !== undefined);
   return (
     <Screen edges={tabEdges}>
       <Activities
@@ -130,8 +136,8 @@ export default function Runs() {
                         fontFamily: c.body,
                       }}
                       placeholderTextColor={c.sub}
-                      placeholder="Search runs or courses"
-                      accessibilityLabel="Search runs or courses"
+                      placeholder="Runs, courses or notes"
+                      accessibilityLabel="Search runs, courses or notes"
                       value={query}
                       onChangeText={search}
                     />
@@ -151,6 +157,16 @@ export default function Runs() {
                   </Row>
                   {filters && (
                     <Reveal style={{ gap: 10 }}>
+                      {!!loggedTypes.length && (
+                        <FilterStrip
+                          options={[undefined, ...loggedTypes].map((value) => ({
+                            label: value ?? "All run types",
+                            value,
+                          }))}
+                          value={runType}
+                          select={setRunType}
+                        />
+                      )}
                       <FilterStrip
                         options={distances.map((label, value) => ({
                           label,
@@ -183,6 +199,7 @@ export default function Runs() {
                           visible.length + " of " + runs.length,
                           distance ? distances[distance] : "",
                           type,
+                          runType,
                           day !== undefined
                             ? new Date(day).toLocaleDateString("en-AU")
                             : "",
@@ -196,6 +213,7 @@ export default function Runs() {
                         press={() => {
                           search("");
                           setType(undefined);
+                          setRunType(undefined);
                           setDistance(0);
                           setDay(undefined);
                         }}

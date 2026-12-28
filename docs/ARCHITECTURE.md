@@ -24,6 +24,8 @@
 
 The optional log on a saved run holds the runner's chosen type, perceived effort (1–10) and notes (up to 2,000 characters). Each field is optional. Clearing all three removes the log. Keep intent separate from the watch sport and measured effort so logging a recovery day never changes matching, rankings or replay. An import refresh retains the local log. Backups include it and keep local edits when merging duplicates. Shared summaries, routes and films exclude it.
 
+Home offers a short log entry on the latest run. The activity summary previews notes and reopens the same editor. Tap a selected type or rating again to clear it. Changes stay in the draft until Save succeeds. Runs searches notes and types locally and offers the types in use as filters, independent of sport, distance and calendar day.
+
 ## Route processing
 
 - `segments/routeIndex.ts` owns coarse samples and spatial lookups. Coverage rejects disjoint bounds in the receiving grid with the same one-cell allowance as a point lookup. Discovery still considers pairs of courses, and the full matcher verifies candidates. Dense local histories can still be expensive.

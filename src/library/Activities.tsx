@@ -17,7 +17,7 @@ import { useContentWidth, useScreenLayout } from "../ui/ScreenHeader";
 import { identity } from "../engine/recording";
 import { useLibrary } from "./session";
 import { statistics } from "./history";
-import { runLabels } from "./runLabel";
+import { logLabel, runLabels } from "./runLabel";
 import { RouteThumb } from "../maps/RouteThumb";
 import { tint } from "../ui/palettes";
 import { ComparisonSheet } from "./ComparisonSheet";
@@ -131,6 +131,7 @@ export function Activities({
       ...new Set([customName, history && names.get(r)].filter(Boolean)),
     ].join(" / ");
     const time = clock(r.duration);
+    const log = logLabel(r);
     return (
       <View key={identity(r)}>
         {onlyCourse && i > 0 && (
@@ -166,6 +167,7 @@ export function Activities({
               accessibilityLabel={[
                 title,
                 subtitle,
+                log,
                 time,
                 !r.watchTime && "GPS time",
                 pb && "Personal best",
@@ -227,6 +229,11 @@ export function Activities({
                         u.per}
                     {!r.watchTime && ", GPS time"}
                   </T>
+                  {!!log && (
+                    <T weight="semi" color={c.you} size={13}>
+                      {log}
+                    </T>
+                  )}
                 </View>
                 <Row style={{ gap: 8 }}>
                   {pb && (
