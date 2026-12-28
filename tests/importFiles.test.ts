@@ -94,7 +94,7 @@ test("import pages distinguish refreshed recordings from new runs across courses
   }));
   const pages = importedRuns(courses, [outcomes[0], ...refreshed]);
   assert.deepEqual(
-    pages.map((p) => [p.course.name, p.updated]),
+    pages.map((p) => [p.course?.name, p.updated]),
     [
       ["newer", true],
       ["older", false],

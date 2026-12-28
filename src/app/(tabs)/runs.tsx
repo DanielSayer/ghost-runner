@@ -68,7 +68,7 @@ export default function Runs() {
     [day, setDay] = useState<number>();
   const [calendar, toggle] = useState(false),
     [filters, show] = useState(false);
-  const rows = useMemo(() => historyRows(groups), [groups]);
+  const rows = useMemo(() => historyRows(groups, runs), [groups, runs]);
   const types = useMemo(
     () => Array.from(new Set(runs.map(sport))).sort(),
     [runs],

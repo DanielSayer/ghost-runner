@@ -175,7 +175,7 @@ export default function Home() {
                     press={() => showDetails(!details)}
                   />
                 </Row>
-                {!comparison && (
+                {!comparison && !!groups.length && (
                   <T color={c.sub}>
                     Import another run of the same route to choose your ghost.
                   </T>

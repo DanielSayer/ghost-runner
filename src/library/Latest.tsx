@@ -17,7 +17,7 @@ import {
   useSessionSegments,
   useSessionTargets,
 } from "./session";
-import { identity } from "../engine/recording";
+import { identity, indoorLabel } from "../engine/recording";
 import { whenIdle } from "./idle";
 import { date, runLabels } from "./runLabel";
 import { latestComparison, familiarStretch } from "./discovery";
@@ -61,20 +61,21 @@ function useChange(latest: Run, previous?: Run) {
 }
 
 export function Latest() {
-  const { groups, busy } = useLibrary();
+  const { groups, runs, busy } = useLibrary();
   const { start, openCourse } = useSessionNavigation();
   const segments = useSessionSegments();
   const targets = useSessionTargets();
   const u = useUnits();
   const c = useTheme(),
-    group = groups[0];
-  const { latest, previous, best } = latestComparison(group.runs);
+    newest = runs.reduce((a, b) => (b.start > a.start ? b : a)),
+    group = newest.indoor ? undefined : groups[0];
+  const { latest, previous, best } = latestComparison(group?.runs ?? [newest]);
   const { date: day, customName } = runLabels(latest);
   const change = useChange(latest, previous);
   const summary = () =>
     router.push({ pathname: "/summary", params: { id: identity(latest) } });
-  const plan = targets.plans[group.id];
-  const segment = familiarStretch(latest, segments.results ?? []);
+  const plan = group && targets.plans[group.id];
+  const segment = group && familiarStretch(latest, segments.results ?? []);
   const items: { title: string; detail: string; press: () => void }[] = [];
   if (change && previous)
     items.push({
@@ -82,7 +83,7 @@ export function Latest() {
       detail: "Compared with " + date(previous),
       press: () => start(latest, previous),
     });
-  if (plan && !latest.warning) {
+  if (group && plan && !latest.warning) {
     const gap = Math.round(latest.duration) - plan.goal;
     items.push({
       title: gap
@@ -137,7 +138,13 @@ export function Latest() {
           <RouteThumb run={latest} />
           <View style={{ flex: 1, gap: 3 }}>
             <T weight="bold" size={17}>
-              {group.named ? group.name : (customName ?? group.name)}
+              {group
+                ? group.named
+                  ? group.name
+                  : (customName ?? group.name)
+                : [indoorLabel(latest), customName]
+                    .filter(Boolean)
+                    .join(" \u00b7 ")}
             </T>
             <T color={c.sub}>
               {u.distance(latest.distance)} · {u.paceClock(latest)} {u.per}
@@ -177,9 +184,11 @@ export function Latest() {
         ) : (
           <>
             <T color={c.sub}>
-              {group.runs.length > 1
-                ? "No comparable earlier run on this course."
-                : "Import another run of this route to race a ghost."}
+              {!group
+                ? "Ghosts need two GPS runs on the same route."
+                : group.runs.length > 1
+                  ? "No comparable earlier run on this course."
+                  : "Import another run of this route to race a ghost."}
             </T>
             <Action label="View run summary" press={summary} />
           </>

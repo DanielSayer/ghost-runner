@@ -24,6 +24,13 @@ import { achievements } from "../src/achievements/achievements";
 import { annual, day, history, records } from "../src/stats/calendar";
 import { distanceTrends, performanceData } from "../src/stats/trends";
 import { bestEffort } from "../src/engine/bestEffort";
+import {
+  historyRows,
+  filterRows,
+  rowsForDay,
+  localDay,
+} from "../src/library/discovery";
+import { importedRuns } from "../src/imports/results";
 
 const start = 1700000000;
 const totals = { start, elapsed: 1500, distance: 5000 };
@@ -184,4 +191,27 @@ test("watch distance counts for volume, consistency and distance medals only", (
   );
   assert.equal(mixed.runs, 4);
   assert.ok(!mixed.medals.find((m) => m.title === "Far From Home")?.run);
+});
+
+test("the calendar, search and receipts include runs without courses", () => {
+  const logged = { ...indoor, log: { notes: "hotel gym" } };
+  const { runs, outcomes } = batch(
+    [],
+    [
+      { name: "day", run: logged },
+      { name: "park", run: gps },
+    ],
+  );
+  const { groups } = reconcile(runs, []);
+  const rows = historyRows(groups, runs);
+  assert.equal(rowsForDay(rows, localDay(indoor)).length, 2);
+  for (const query of ["treadmill", "indoor", "Hotel"]) {
+    assert.deepEqual(
+      filterRows(rows, { query, distance: 0 }).map((r) => r.run),
+      [logged],
+    );
+  }
+  const pages = importedRuns(groups, outcomes, runs);
+  assert.equal(pages.length, 2);
+  assert.equal(pages.find((p) => p.run === logged)?.course, undefined);
 });

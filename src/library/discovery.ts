@@ -1,7 +1,7 @@
 import { type Result, duration as effortTime } from "../segments/model";
-import type { Run } from "../engine/recording";
+import { indoorLabel, type Run } from "../engine/recording";
 import type { RunType } from "../engine/runLog";
-import { chronological } from "./history";
+import { chronological, withCourses } from "./history";
 import { date } from "./runLabel";
 
 export function localDay(run: Run) {
@@ -16,7 +16,7 @@ export function compatibleSport(a: Run, b: Run) {
   );
 }
 export const sport = (r: Run) =>
-  r.session?.sport?.replace(/_/g, " ") || "Unspecified";
+  indoorLabel(r) || r.session?.sport?.replace(/_/g, " ") || "Unspecified";
 export const distances = [
   "Any distance",
   "< 5 km",
@@ -29,17 +29,26 @@ type Filters = {
   type?: string;
   runType?: RunType;
 };
-export function historyRows(groups: { name: string; runs: Run[] }[]) {
-  return groups
-    .flatMap((g) =>
-      g.runs.map((run) => ({
-        run,
-        search: [run.name, g.name, date(run), sport(run), run.log?.type, run.log?.notes]
-          .join(" ")
-          .toLowerCase(),
-        day: localDay(run),
-      })),
-    )
+export function historyRows(
+  groups: { name: string; runs: Run[] }[],
+  runs = groups.flatMap((g) => g.runs),
+) {
+  return withCourses(groups, runs)
+    .map(({ run, course }) => ({
+      run,
+      search: [
+        run.name,
+        course?.name,
+        date(run),
+        sport(run),
+        run.indoor && "indoor running",
+        run.log?.type,
+        run.log?.notes,
+      ]
+        .join(" ")
+        .toLowerCase(),
+      day: localDay(run),
+    }))
     .sort((a, b) => b.run.start - a.run.start);
 }
 export function filterRows(

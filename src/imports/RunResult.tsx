@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { clock } from "../engine/clock";
-import { identity } from "../engine/recording";
+import { identity, indoorLabel } from "../engine/recording";
 import { date, runLabel } from "../library/runLabel";
 import { CourseComparisons } from "../summary/CourseResultPanel";
 import { courseResult } from "../summary/courseResult";
@@ -35,9 +35,11 @@ export function RunResult({
   const u = useUnits();
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
-  const result = useMemo(() => courseResult(run, course.runs), [run, course]);
-  const { rank, tied } = result;
-  const count = course.runs.length;
+  const result = useMemo(
+    () => course && courseResult(run, course.runs),
+    [run, course],
+  );
+  const count = course?.runs.length ?? 0;
   const name = runLabel(run);
   const when = date(run);
   const distance = u.distance(run.distance);
@@ -48,11 +50,13 @@ export function RunResult({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}
     >
-      <View
-        style={{ width: "100%", aspectRatio: 360 / 154, overflow: "hidden" }}
-      >
-        <FinishRoute run={run} />
-      </View>
+      {course && (
+        <View
+          style={{ width: "100%", aspectRatio: 360 / 154, overflow: "hidden" }}
+        >
+          <FinishRoute run={run} />
+        </View>
+      )}
       <View
         style={{
           paddingHorizontal: narrow ? 14 : 22,
@@ -69,10 +73,12 @@ export function RunResult({
           }}
         >
           <T display size={narrow ? 26 : 32} style={{ textAlign: "center" }}>
-            {headline(updated, result, count)}
+            {result ? headline(updated, result, count) : indoorLabel(run)}
           </T>
           <T size={15} color={c.sub} style={{ textAlign: "center" }}>
-            {course.named || name === when ? course.name : name} · {when}
+            {[course?.named || name === when ? course?.name : name, when]
+              .filter(Boolean)
+              .join(" · ")}
           </T>
           <T
             display
@@ -87,14 +93,22 @@ export function RunResult({
             {distance} · {clock(u.pace(paceOf(run.duration, run.distance)))}{" "}
             {u.per}
           </T>
-          {count > 1 && (
+          {result && count > 1 && (
             <T color={c.sub} style={{ textAlign: "center" }}>
-              {tied ? "Tied " : ""}#{rank} of {count} runs on this course
+              {result.tied ? "Tied " : ""}#{result.rank} of {count} runs on this
+              course
             </T>
           )}
         </View>
-        <CourseComparisons run={run} result={result} />
-        {!result.comparisons.length && (
+        {result ? (
+          <CourseComparisons run={run} result={result} />
+        ) : (
+          <T color={c.sub} style={{ textAlign: "center" }}>
+            Watch distance counts towards your training totals. Ghosts and best
+            efforts need GPS.
+          </T>
+        )}
+        {result && !result.comparisons.length && (
           <T
             size={16}
             style={{

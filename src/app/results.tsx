@@ -19,12 +19,15 @@ import { Action, Button, Row, T, useTheme } from "../ui/theme";
 
 export default function Results() {
   const c = useTheme();
-  const { groups } = useLibrary();
+  const { groups, runs } = useLibrary();
   const { value } = useCabinet();
   const { outcomes, report } = useResults();
   // Replay clears clean receipts. Keep this batch for Back.
   const [batch] = useState(outcomes);
-  const pages = useMemo(() => importedRuns(groups, batch), [groups, batch]);
+  const pages = useMemo(
+    () => importedRuns(groups, batch, runs),
+    [groups, batch, runs],
+  );
   const list = useRef<FlatList<ImportResult>>(null);
   const [{ width, height }, measure] = useState({ width: 0, height: 0 });
   const [index, select] = useState(0);

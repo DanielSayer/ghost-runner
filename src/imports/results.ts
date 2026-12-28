@@ -1,3 +1,4 @@
+import { withCourses } from "../library/history";
 import { identity } from "../engine/recording";
 import type { Run } from "../engine/recording";
 
@@ -11,7 +12,7 @@ export type Outcome = {
 type Course = { name: string; named?: boolean; runs: Run[] };
 export type ImportResult = {
   run: Run;
-  course: Course;
+  course?: Course;
   updated: boolean;
 };
 
@@ -33,7 +34,11 @@ export function hasSkippedFiles(outcomes: Outcome[]) {
 
 // A ZIP may contain multiple decodes of a single recording. Show the final
 // saved version once, even if the second copy added sensor data.
-export function importedRuns(courses: Course[], outcomes: Outcome[]) {
+export function importedRuns(
+  courses: Course[],
+  outcomes: Outcome[],
+  runs = courses.flatMap((c) => c.runs),
+) {
   const changes = new Map<string, "Imported" | "Refreshed">();
   for (const { runId, status } of outcomes) {
     if (runId && changedImport(status)) {
@@ -42,11 +47,9 @@ export function importedRuns(courses: Course[], outcomes: Outcome[]) {
   }
   const pages: ImportResult[] = [];
   if (!changes.size) return pages;
-  for (const course of courses) {
-    for (const run of course.runs) {
-      const status = changes.get(identity(run));
-      if (status) pages.push({ run, course, updated: status === "Refreshed" });
-    }
+  for (const { run, course } of withCourses(courses, runs)) {
+    const status = changes.get(identity(run));
+    if (status) pages.push({ run, course, updated: status === "Refreshed" });
   }
   return pages.sort((a, b) => b.run.start - a.run.start);
 }

@@ -14,7 +14,7 @@ import { useWidth } from "../ui/useWidth";
 import type { Run } from "../engine/recording";
 import { clock } from "../engine/clock";
 import { useContentWidth, useScreenLayout } from "../ui/ScreenHeader";
-import { identity } from "../engine/recording";
+import { hasRoute, identity, indoorLabel } from "../engine/recording";
 import { useLibrary } from "./session";
 import { statistics } from "./history";
 import { logLabel, runLabels } from "./runLabel";
@@ -128,7 +128,9 @@ export function Activities({
     const pb = stats && stats.best === Math.round(r.duration);
     const { date: title, customName } = runLabels(r);
     const subtitle = [
-      ...new Set([customName, history && names.get(r)].filter(Boolean)),
+      ...new Set(
+        [indoorLabel(r), customName, history && names.get(r)].filter(Boolean),
+      ),
     ].join(" / ");
     const time = clock(r.duration);
     const log = logLabel(r);
@@ -256,16 +258,18 @@ export function Activities({
                 </Row>
               </Row>
             </Pressable>
-            <Action
-              kind="ghost"
-              label={`Race, choose ghost for ${title}, ${time}`}
-              text="Race"
-              press={() => (swiped === r ? swipe(undefined) : open(r))}
-              style={{
-                marginRight: 16,
-                paddingHorizontal: compact ? 11 : 15,
-              }}
-            />
+            {hasRoute(r) && (
+              <Action
+                kind="ghost"
+                label={`Race, choose ghost for ${title}, ${time}`}
+                text="Race"
+                press={() => (swiped === r ? swipe(undefined) : open(r))}
+                style={{
+                  marginRight: 16,
+                  paddingHorizontal: compact ? 11 : 15,
+                }}
+              />
+            )}
           </Row>
         </SwipeRow>
       </View>
