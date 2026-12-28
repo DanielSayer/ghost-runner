@@ -18,6 +18,7 @@ import { useLibrary } from "../library/session";
 import { summarise, Split } from "../summary/summary";
 import { ManageRun } from "../library/ManageRun";
 import { RunLogRow } from "../library/RunLogRow";
+import { RunShoes } from "../gear/RunShoes";
 import { ReplayMap } from "../maps/ReplayMap";
 import { WatchDetails } from "../summary/WatchDetails";
 import { HeartChart } from "../summary/HeartChart";
@@ -169,7 +170,10 @@ export default function ActivitySummary() {
             <Metric label={"Pace " + u.per} value={clock(u.pace(data.pace))} />
           </Row>
 
-          <RunLogRow run={run} key={id} />
+          <View style={{ gap: 8 }}>
+            <RunLogRow run={run} key={id} />
+            <RunShoes run={run} />
+          </View>
           {route && (
             <>
               <CourseResult run={run} />
