@@ -77,7 +77,7 @@ import { selectStretch, tooShort, type Selection } from "./selection";
 import type { Run } from "../engine/recording";
 
 export default function Explore() {
-  const { runs, busy } = useLibrary();
+  const { routes: runs, busy } = useLibrary();
   const first = useMemo(
     () =>
       indexRuns(
@@ -776,7 +776,7 @@ function Explorer({
   );
 }
 function Compare({ start, end }: { start: Hit; end: Hit }) {
-  const { runs } = useLibrary();
+  const { routes: runs } = useLibrary();
   const segments = useSessionSegments(),
     u = useUnits();
   const [active, go] = useState(false);

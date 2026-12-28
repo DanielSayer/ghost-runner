@@ -60,8 +60,7 @@ export default function Courses() {
         ) : (
           <Card style={{ gap: 14 }}>
             <T>
-              Import a run to see its course. Repeat the route to compare
-              attempts.
+              Courses need GPS. Import two runs on the same route to compare them.
             </T>
             <Action label="Import runs" press={() => router.push("/import")} />
           </Card>

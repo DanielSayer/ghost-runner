@@ -1,6 +1,6 @@
 import { maxProgress, offset, projectNear } from "./geometry";
 import { sample } from "./sampling";
-import { type Fix, type Run } from "./recording";
+import { hasRoute, type Fix, type Run } from "./recording";
 
 type Observation = Fix & { accuracy?: number };
 type LiveReading = {
@@ -25,6 +25,7 @@ type LiveReading = {
 // t is elapsed seconds since the start signal, including stops.
 // Keep the last good fix separate from the last received timestamp.
 export function createLiveRace(ghost: Run) {
+  if (!hasRoute(ghost)) throw Error("A ghost needs a GPS route.");
   let received = -1;
   let anchor: Fix | undefined;
   let progress = 0;

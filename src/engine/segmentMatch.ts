@@ -1,4 +1,4 @@
-import { sameRecording, type Point, type Run } from "./recording";
+import { hasRoute, sameRecording, type Point, type Run } from "./recording";
 import { offset } from "./geometry";
 import { sectionPoints } from "./analysis";
 import { sample } from "./sampling";
@@ -321,6 +321,7 @@ export function findEfforts(
   span: Span,
   activity: Run,
 ): Match[] {
+  if (!hasRoute(reference) || !hasRoute(activity)) return [];
   const length = span.to - span.from;
   if (!(
     span.from >= 0 &&

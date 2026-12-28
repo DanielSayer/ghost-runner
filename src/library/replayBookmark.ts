@@ -1,4 +1,4 @@
-import { identity, pointHash } from "../engine/recording";
+import { hasRoute, identity, pointHash } from "../engine/recording";
 import { Pair, courses, mismatch } from "./catalog";
 import type { Run } from "../engine/recording";
 import { compare } from "../engine/alignment";
@@ -57,7 +57,7 @@ export function bookmark(pair: Pair, time: number) {
 type Bookmark = ReturnType<typeof bookmark>;
 
 function unique(runs: Run[], id: string) {
-  const matches = runs.filter((r) => identity(r) === id);
+  const matches = runs.filter((r) => hasRoute(r) && identity(r) === id);
   return matches.length === 1 ? matches[0] : undefined;
 }
 

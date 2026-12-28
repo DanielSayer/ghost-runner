@@ -35,7 +35,7 @@ function Missing({ item }: { item: Segment }) {
   );
 }
 export default function Segments() {
-  const { runs, failed, busy, retry } = useLibrary();
+  const { routes: runs, failed, busy, retry } = useLibrary();
   const segments = useSessionSegments();
   const { saved, results, error } = segments;
   const [limit, more] = useState(10);
@@ -69,7 +69,7 @@ export default function Segments() {
         <T color={c.sub}>Checking saved runs…</T>
       ) : !runs.length && !saved?.length ? (
         <Card style={{ gap: 14 }}>
-          <T>Import a run to find repeated loops or mark your own stretch.</T>
+          <T>Import a GPS run to find repeated loops or mark your own stretch.</T>
           <Action
             kind="primary"
             label="Import runs"

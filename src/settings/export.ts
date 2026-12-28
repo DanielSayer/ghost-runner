@@ -1,6 +1,6 @@
 import { haversine } from "../engine/geometry";
 import { clock } from "../engine/clock";
-import { type Run, type Point } from "../engine/recording";
+import { hasRoute, type Run, type Point } from "../engine/recording";
 import { type Preferences, units } from "./preferences";
 function outside(a: Point, b: Point) {
   return haversine(a, b) > Math.sin(200 / 12742000) ** 2;
@@ -17,6 +17,8 @@ export function exportRun(run: Run, p: Preferences) {
         u.paceClock(run) + u.per,
       ].join(" · "),
     };
+  if (!hasRoute(run))
+    throw Error("GPX export needs a GPS route. Share a summary instead.");
   const a = run.points[0],
     b = run.points.at(-1)!;
   const segments: string[][] = [];

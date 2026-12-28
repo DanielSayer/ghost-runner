@@ -41,7 +41,7 @@ export function suggestions(you: Run, runs: Run[]) {
     reason: string | undefined;
   let fastest: Run | undefined, previous: Run | undefined;
   for (const run of runs) {
-    if (run === you) continue;
+    if (run === you || !hasRoute(run)) continue;
     const problem = mismatch(you, run);
     if (problem) {
       rejected++;

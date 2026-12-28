@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
-import type { Run } from "../engine/recording";
+import { hasRoute, type Run } from "../engine/recording";
 import type { Pair } from "./catalog";
 import type { createLibraryStore } from "./libraryStore";
 import { resolveReplay } from "./replayDecisions";
@@ -29,6 +29,7 @@ export function useReplaySession(
 
   const start = useCallback(
     (a: Run, b: Run) => {
+      if (!hasRoute(a) || !hasRoute(b)) return;
       known.current = store.snapshot().library.runs;
       setReplay([a, b]);
       router.push("/replay");

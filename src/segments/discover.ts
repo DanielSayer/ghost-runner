@@ -3,7 +3,7 @@ import type { Run } from "../engine/recording";
 import { sample } from "../engine/sampling";
 import { Crossing } from "../engine/effort";
 import { findEfforts, type Span } from "../engine/segmentMatch";
-import { identity } from "../engine/recording";
+import { hasRoute, identity } from "../engine/recording";
 import {
   definition,
   isLoop,
@@ -24,7 +24,7 @@ const maxPaths = 12;
 
 function* prepare(runs: Run[]): Generator<void, Index[]> {
   const tracks: Index[] = [];
-  for (const run of [...runs].sort((a, b) => b.start - a.start)) {
+  for (const run of runs.filter(hasRoute).sort((a, b) => b.start - a.start)) {
     tracks.push(index(run));
     yield;
   }
@@ -342,15 +342,11 @@ export function duplicate(s: Route, results: Result[]): boolean {
   });
 }
 
-function* match(
-  runs: Run[],
-  saved: Segment[],
-  tracks: Index[],
-): Generator<void, Result[]> {
+function* match(saved: Segment[], tracks: Index[]): Generator<void, Result[]> {
   const results: Result[] = [];
   if (!saved.length) return results;
   const sources = new Map<string, Run>();
-  for (const run of runs) {
+  for (const { run } of tracks) {
     sources.set(identity(run), run);
     yield;
   }
@@ -366,7 +362,7 @@ export function* resolveSaved(
   runs: Run[],
   saved: Segment[],
 ): Generator<void, Result[]> {
-  return yield* match(runs, saved, yield* prepare(runs));
+  return yield* match(saved, yield* prepare(runs));
 }
 
 function visitors(result: Result) {

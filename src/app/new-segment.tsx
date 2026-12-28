@@ -4,7 +4,7 @@ import { useLibrary, useSessionSegments } from "../library/session";
 import { SegmentEditor } from "../segments/SegmentEditor";
 
 export default function NewSegment() {
-  const { runs } = useLibrary();
+  const { routes: runs } = useLibrary();
   const segments = useSessionSegments();
   return (
     <Screen>

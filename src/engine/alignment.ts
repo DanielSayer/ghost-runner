@@ -1,5 +1,5 @@
 import { type Coordinate, metres, projectNear } from "./geometry";
-import type { Run } from "./recording";
+import { hasRoute, type Run } from "./recording";
 import { sample } from "./sampling";
 
 // Constrain projection by course progress to disambiguate nearby laps and returns.
@@ -14,6 +14,7 @@ export function endpointsMatch(a: Coordinate, b: Coordinate) {
 }
 
 export function coverageMismatch(you: Run, ghost: Run) {
+  if (!hasRoute(you) || !hasRoute(ghost)) return "Both runs need a GPS route.";
   if (!endpointsMatch(you.points[0], ghost.points[0]))
     return "Start points are too far apart.";
   if (
@@ -46,7 +47,7 @@ type Alignment = {
 
 export function compare(you: Run, ghost: Run): Alignment {
   const mapping =
-    ghost.composite || ghost.target
+    (ghost.composite || ghost.target) && hasRoute(you) && hasRoute(ghost)
       ? alignSynthetic(you, ghost)
       : alignGps(you, ghost);
   return {

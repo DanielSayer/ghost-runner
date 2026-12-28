@@ -1,4 +1,4 @@
-import { type Run } from "./recording";
+import { hasRoute, type Run } from "./recording";
 import { sample } from "./sampling";
 
 export type Crossing = NonNullable<Run["effort"]>;
@@ -27,6 +27,7 @@ export function clipEffort(e: Crossing, name: string): Run {
 export function validCrossing(e: Crossing) {
   const { source, from, to, start, end, uncertain } = e;
   return (
+    hasRoute(source) &&
     [from, to, start, end].every(Number.isFinite) &&
     typeof uncertain === "boolean" &&
     from >= 0 &&

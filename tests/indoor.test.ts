@@ -11,6 +11,15 @@ import {
   values,
 } from "../src/settings/backup";
 import { defaults } from "../src/settings/preferences";
+import { compare } from "../src/engine/alignment";
+import { suggestions } from "../src/library/catalog";
+import { theoreticalBest } from "../src/library/theoretical";
+import { bookmark, restore } from "../src/library/replayBookmark";
+import { findEfforts } from "../src/engine/segmentMatch";
+import { usable } from "../src/segments/editorSpan";
+import { scan, resolveSaved } from "../src/segments/discover";
+import { indexRuns } from "../src/explore/atlas";
+import { exportRun } from "../src/settings/export";
 
 const start = 1700000000;
 const totals = { start, elapsed: 1500, distance: 5000 };
@@ -98,4 +107,40 @@ test("exact indoor totals deduplicate across edits, refreshing sensors by time",
     { t: 1, spm: 162 },
   ]);
   assert.deepEqual(editRun(runs, { action: "delete", run: runs[0] }), [gps]);
+});
+
+function finish<T>(work: Generator<void, T>) {
+  let step = work.next();
+  while (!step.done) step = work.next();
+  return step.value;
+}
+
+test("indoor sessions never enter routes, segments, replays or GPX", () => {
+  assert.equal(compare(indoor, gps).matches, false);
+  assert.deepEqual(suggestions(gps, [gps, indoor]).options, []);
+  assert.equal(theoreticalBest([indoor, gps]).ghost, undefined);
+  assert.equal(restore([gps, indoor], bookmark([gps, indoor], 5)), undefined);
+  assert.equal(usable(indoor), false);
+  const span = { from: 0, to: 100 };
+  assert.deepEqual(findEfforts(indoor, span, gps), []);
+  assert.deepEqual(findEfforts(gps, span, indoor), []);
+  assert.deepEqual(finish(scan([indoor])), []);
+  assert.deepEqual(
+    finish(
+      resolveSaved(
+        [gps, indoor],
+        [{ ...span, name: "missing", sourceId: identity(indoor) }],
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual([...finish(indexRuns([indoor, gps])).tracks.keys()], [gps]);
+  assert.throws(
+    () => exportRun(indoor, { ...defaults, share: "Route" }),
+    /GPS/,
+  );
+  assert.equal(
+    exportRun(indoor, { ...defaults, share: "Summary" }).extension,
+    "txt",
+  );
 });

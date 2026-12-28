@@ -1,13 +1,17 @@
 import { clock } from "../engine/clock";
 import { sample } from "../engine/sampling";
-import type { Point, Run } from "../engine/recording";
+import { hasRoute, type Point, type Run } from "../engine/recording";
 import type { Span } from "../engine/segmentMatch";
 
 type Draft = { from: string; to: string };
 export const minimumSpan = 100;
 
 export const usable = (run: Run) =>
-  !run.composite && !run.target && !run.effort && run.distance >= minimumSpan;
+  hasRoute(run) &&
+  !run.composite &&
+  !run.target &&
+  !run.effort &&
+  run.distance >= minimumSpan;
 
 export const lastStart = (distance: number) =>
   Math.floor(distance - minimumSpan);

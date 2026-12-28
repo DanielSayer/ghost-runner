@@ -13,7 +13,7 @@ import { useUnits } from "../ui/Appearance";
 import { useTargets } from "../target/useTargets";
 import { useSegments } from "../segments/useSegments";
 import { router } from "expo-router";
-import type { Run } from "../engine/recording";
+import { hasRoute, type Run } from "../engine/recording";
 import { pick } from "../imports/localFiles";
 import { hasSkippedFiles, type Outcome } from "../imports/results";
 import Storage from "../storage/storage";
@@ -28,6 +28,7 @@ type Collection = ReturnType<Store["snapshot"]>["library"];
 
 const Library = createContext<{
   runs: Run[];
+  routes: Run[];
   groups: Collection["groups"];
   busy: boolean;
   failed: boolean;
@@ -167,9 +168,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [store],
   );
 
+  const routes = useMemo(() => runs.filter(hasRoute), [runs]);
   const library = useMemo(
     () => ({
       runs,
+      routes,
       groups,
       busy,
       failed,
@@ -177,7 +180,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       editRun,
       editCourse: store.editCourse,
     }),
-    [runs, groups, busy, failed, editRun, store],
+    [runs, routes, groups, busy, failed, editRun, store],
   );
   const importing = useMemo(
     () => ({ importRuns, importProgress, showProgress }),
@@ -215,7 +218,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             <Results.Provider value={results}>
               <Import.Provider value={importing}>
                 <TargetProvider>
-                  <SegmentProvider runs={runs}>{children}</SegmentProvider>
+                  <SegmentProvider runs={routes}>{children}</SegmentProvider>
                 </TargetProvider>
               </Import.Provider>
             </Results.Provider>
