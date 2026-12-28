@@ -157,6 +157,8 @@ Profile is the fifth tab and holds Achievements and Settings so run screens can 
 
 Profile → Gear tracks running shoes. Name a pair, enter distance from outside the library and set a personal limit. The first active pair starts with the default switch on. The editable starting suggestion is 600 km or 375 mi. Wear is the share of that limit used, with a reminder in Profile when reached. It cannot measure the physical condition of a shoe. Retiring keeps the history and clears its default status. Bring back restores availability without changing the current default. Deleting a pair clears its links and starting distance while keeping every run.
 
+On an active pair, **Assign past runs** opens a virtualised list. Use Unassigned to fill gaps, Other pairs to move runs or This pair to remove links. Select all, a year then all, whole months or individual runs. Changing the filter or year clears selection so a save only affects visible results. The button previews the count and distance.
+
 Design references checked in December 2026
 
 - [COROS](https://support.coros.com/hc/en-us/articles/30206047249556-Gear-Tracking) puts gear under Profile and accepts starting mileage. This avoids the manual activity workaround in [Strava](https://support.strava.com/en-us/articles/15402143-how-do-i-add-gear-to-my-activities-on-strava). Keep one default and let runners swap or clear it directly on the activity summary.

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { shoeHistory, toggleRuns } from "../src/gear/history";
 import assert from "node:assert/strict";
 import { identity, indoorRun, track, type Run } from "../src/engine/recording";
 import { shoeTotals, type Shoe } from "../src/gear/gear";
@@ -28,6 +29,41 @@ const gym = indoorRun(
   [],
 );
 const ids = [road, gym].map(identity);
+
+test("bulk selection groups by local month, protects other assignments and separates years", () => {
+  const run = (year: number, month: number, day: number) => ({
+    ...gym,
+    start: new Date(year, month, day, 12).getTime() / 1000,
+  });
+  const a = run(2025, 11, 31),
+    b = run(2026, 0, 1),
+    c = run(2026, 0, 2),
+    d = run(2026, 1, 1);
+  const runs = [a, b, c, d, road, gym];
+  const gear = {
+    shoes: [shoe, other],
+    assignments: {
+      [identity(a)]: null,
+      [identity(road)]: other.id,
+      [identity(gym)]: shoe.id,
+    },
+  };
+  const history = shoeHistory(runs, gear, shoe.id, "Unassigned", 2026);
+  assert.deepEqual(history.years, [2026, 2025]);
+  assert.deepEqual(history.matches, [d, c, b]);
+  const months = history.rows.flatMap((row) => ("ids" in row ? [row.ids] : []));
+  assert.deepEqual(months, [[identity(d)], [identity(c), identity(b)]]);
+  const some = new Set([identity(d), identity(b)]);
+  const all = toggleRuns(some, months[1]);
+  assert.equal(all.size, 3);
+  assert.deepEqual([...toggleRuns(all, months[1])], [identity(d)]);
+  assert.deepEqual(shoeHistory(runs, gear, shoe.id, "Other pairs").matches, [
+    road,
+  ]);
+  assert.deepEqual(shoeHistory(runs, gear, shoe.id, "This pair").matches, [
+    gym,
+  ]);
+});
 
 async function fixture() {
   const data = new Map<string, string>();

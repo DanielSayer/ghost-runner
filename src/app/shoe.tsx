@@ -1,6 +1,6 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { Screen } from "../ui/Screen";
 import {
   ScreenHeader,
@@ -21,13 +21,16 @@ export default function Pair() {
   const c = useTheme(),
     u = useUnits(),
     layout = useScreenLayout();
-  const { busy } = useLibrary();
-  const [action, choose] = useState<"edit" | "retire" | "delete">();
+  const { busy, runs } = useLibrary();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 375;
+  const [action, choose] = useState<"edit" | "retire" | "restore" | "delete">();
   const close = () => choose(undefined);
   const item = useShoeTotals().find((t) => t.shoe.id === id);
   if (!item) return busy ? <Loading /> : <ReturnToLibrary />;
   const { shoe, distance } = item;
-  const retire = shoe.retired ? "Bring back" : "Retire pair";
+  const restoring = action === "restore";
+  const confirmation = restoring ? "Bring back" : "Retire pair";
   const deleting = action === "delete";
   return (
     <Screen>
@@ -55,14 +58,16 @@ export default function Pair() {
               <T color={c.sub} weight="semi">
                 Total distance
               </T>
-              <T display fit size={36}>
+              <T display size={compact ? 28 : 36}>
                 {u.distance(distance, 1)}
               </T>
             </View>
-            <ShoeArt
-              width={96}
-              color={shoe.retired ? c.sub : shoe.isDefault ? c.you : c.ghost}
-            />
+            {width / fontScale >= 300 && (
+              <ShoeArt
+                width={compact ? 68 : 96}
+                color={shoe.retired ? c.sub : shoe.isDefault ? c.you : c.ghost}
+              />
+            )}
           </Row>
           <Wear item={item} detail />
           <View
@@ -73,17 +78,29 @@ export default function Pair() {
               paddingTop: 16,
             }}
           >
-            <Row>
+            <Row style={{ flexWrap: "wrap", gap: 4 }}>
               <T color={c.sub}>Starting distance</T>
               <T weight="semi">{u.distance(shoe.starting, 1)}</T>
             </Row>
-            <Row>
+            <Row style={{ flexWrap: "wrap", gap: 4 }}>
               <T color={c.sub}>{count(item.count, "saved run")}</T>
               <T weight="semi">{u.distance(distance - shoe.starting, 1)}</T>
             </Row>
           </View>
         </Card>
-        <Action label={retire} press={() => choose("retire")} />
+        {!shoe.retired && runs.length > 0 && (
+          <Action
+            kind="primary"
+            label="Assign past runs"
+            press={() =>
+              router.push({ pathname: "/shoe-runs", params: { id } })
+            }
+          />
+        )}
+        <Action
+          label={shoe.retired ? "Bring back" : "Retire pair"}
+          press={() => choose(shoe.retired ? "restore" : "retire")}
+        />
         <Button label="Delete pair" press={() => choose("delete")}>
           <T color={c.destructive} weight="semi">
             Delete pair
@@ -91,9 +108,9 @@ export default function Pair() {
         </Button>
       </ScrollView>
       {action === "edit" && <ShoeEditor shoe={shoe} close={close} />}
-      {(deleting || action === "retire") && (
+      {(deleting || action === "retire" || restoring) && (
         <GearSheet
-          title={deleting ? "Delete pair?" : retire + "?"}
+          title={deleting ? "Delete pair?" : confirmation + "?"}
           close={close}
         >
           {(save, locked, cancel) => (
@@ -105,7 +122,7 @@ export default function Pair() {
                     ", its starting distance and its links to " +
                     count(item.count, "saved run") +
                     ". All runs stay in your library. Retire the pair to keep its history."
-                  : shoe.retired
+                  : restoring
                     ? shoe.name +
                       " will be available for runs again. Your default won’t change."
                     : shoe.name +
@@ -116,7 +133,7 @@ export default function Pair() {
               </T>
               <Action
                 kind={deleting ? "danger" : "primary"}
-                label={deleting ? "Delete pair" : retire}
+                label={deleting ? "Delete pair" : confirmation}
                 disabled={locked}
                 loading={locked}
                 press={() =>
@@ -127,7 +144,7 @@ export default function Pair() {
                           action: "save",
                           shoe: {
                             ...shoe,
-                            retired: !shoe.retired,
+                            retired: !restoring,
                             isDefault: false,
                           },
                         },
