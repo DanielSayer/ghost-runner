@@ -1,6 +1,6 @@
 import { keys, type BankValues } from "../storage/banks";
 import { metres } from "../engine/geometry";
-import { identity } from "../engine/recording";
+import { hasRoute, identity } from "../engine/recording";
 import { decodeRuns } from "../library/decodeRuns";
 import { decodeCourses, reconcile } from "../library/history";
 import { decodeSegments, segmentKey } from "../segments/model";
@@ -37,31 +37,38 @@ export function parseBackup(raw: string) {
   for (const r of runs) {
     exact(
       r,
-      "name start distance duration gpsStart gpsEnd session watchTime warning points log",
+      "name start distance duration gpsStart gpsEnd session watchTime warning points log indoor",
     );
     check(
-      r.distance >= 50 &&
-        r.points[0].d === 0 &&
-        r.points.at(-1)!.d === r.distance &&
-        r.points[0].t >= 0 &&
-        r.points.at(-1)!.t <= r.duration + 1e-6 &&
-        Number.isFinite(new Date(r.start * 1000).getTime()) &&
+      Number.isFinite(new Date(r.start * 1000).getTime()) &&
         Number.isFinite(new Date((r.start + r.duration) * 1000).getTime()),
     );
-    check(r.warning === undefined || typeof r.warning === "string");
     check(r.watchTime === undefined || typeof r.watchTime === "boolean");
-    check(
-      (r.gpsStart === undefined || r.gpsStart === r.start + r.points[0].t) &&
-        (r.gpsEnd === undefined || r.gpsEnd === r.start + r.points.at(-1)!.t),
-    );
-    let total = 0;
-    for (const [i, p] of r.points.entries()) {
-      if (i) {
-        total += metres(r.points[i - 1], p);
+    if (r.indoor) {
+      exact(r.indoor, "kind samples");
+      for (const sample of r.indoor.samples)
+        exact(sample, "t hr spm power altitude");
+    } else {
+      check(
+        r.distance >= 50 &&
+          r.points[0].d === 0 &&
+          r.points.at(-1)!.d === r.distance &&
+          r.points[0].t >= 0 &&
+          r.points.at(-1)!.t <= r.duration + 1e-6,
+      );
+      check(
+        (r.gpsStart === undefined || r.gpsStart === r.start + r.points[0].t) &&
+          (r.gpsEnd === undefined || r.gpsEnd === r.start + r.points.at(-1)!.t),
+      );
+      let total = 0;
+      for (const [i, p] of r.points.entries()) {
+        if (i) {
+          total += metres(r.points[i - 1], p);
+        }
+        check(Math.abs(total - p.d) < 0.01);
+        exact(p, "lat lon t d hr spm power altitude");
+        check(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
       }
-      check(Math.abs(total - p.d) < 0.01);
-      exact(p, "lat lon t d hr spm power altitude");
-      check(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
     }
     if (r.session !== undefined) {
       exact(
@@ -85,7 +92,7 @@ export function parseBackup(raw: string) {
       owners.add(id);
     }
   }
-  for (const id of ids.keys()) check(owners.has(id));
+  for (const [id, run] of ids) check(owners.has(id) === hasRoute(run));
   for (const s of data.segments) exact(s, "name sourceId from to");
   for (const s of segments) {
     const source = ids.get(s.sourceId);

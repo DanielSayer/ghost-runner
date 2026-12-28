@@ -1,6 +1,7 @@
 import {
   type Run,
   type Point,
+  type SensorSample,
   watchFields,
   validZoneTimes,
   validBoundaries,
@@ -11,14 +12,18 @@ import { validLog } from "../engine/runLog";
 const validHr = (n: unknown) =>
   typeof n === "number" && Number.isFinite(n) && n > 0;
 
-function validPoint(p: Point, previous?: Point) {
+function validSample(p: SensorSample) {
   return (
     p &&
-    [p.lat, p.lon, p.t, p.d].every(Number.isFinite) &&
+    Number.isFinite(p.t) &&
     (p.hr == null || validHr(p.hr)) &&
-    [p.spm, p.power, p.altitude].every(
-      (v) => v == null || Number.isFinite(v),
-    ) &&
+    [p.spm, p.power, p.altitude].every((v) => v == null || Number.isFinite(v))
+  );
+}
+function validPoint(p: Point, previous?: Point) {
+  return (
+    validSample(p) &&
+    [p.lat, p.lon, p.d].every(Number.isFinite) &&
     (!previous || (p.t > previous.t && p.d >= previous.d))
   );
 }
@@ -47,6 +52,34 @@ function validSession(session: Run["session"]) {
   );
 }
 
+function validTrace(run: Run) {
+  if (run.indoor === undefined)
+    return (
+      run.points.length >= 2 &&
+      run.points.every((point, i) => validPoint(point, run.points[i - 1]))
+    );
+  const indoor = run.indoor;
+  return (
+    !!indoor &&
+    (indoor.kind === "treadmill" || indoor.kind === "indoorRunning") &&
+    run.points.length === 0 &&
+    run.gpsStart === undefined &&
+    run.gpsEnd === undefined &&
+    run.watchTime === true &&
+    run.session?.start === run.start &&
+    run.session.distance === run.distance &&
+    (run.session.elapsed ?? run.session.timer) === run.duration &&
+    Array.isArray(indoor.samples) &&
+    indoor.samples.every(
+      (p, i, samples) =>
+        validSample(p) &&
+        p.t >= 0 &&
+        p.t <= run.duration &&
+        (!i || p.t > samples[i - 1].t),
+    )
+  );
+}
+
 function validRun(run: Run) {
   return (
     run &&
@@ -61,8 +94,7 @@ function validRun(run: Run) {
     Number.isFinite(run.distance) &&
     run.distance > 0 &&
     Array.isArray(run.points) &&
-    run.points.length >= 2 &&
-    run.points.every((point, i) => validPoint(point, run.points[i - 1])) &&
+    validTrace(run) &&
     (typeof run.warning === "string" || run.warning === undefined) &&
     validSession(run.session)
   );

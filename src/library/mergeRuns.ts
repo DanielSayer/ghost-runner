@@ -1,5 +1,5 @@
 import { sameRecording, sensorKeys, watchFields } from "../engine/recording";
-import type { Run, Session } from "../engine/recording";
+import type { Run, Session, SensorSample } from "../engine/recording";
 
 // Combine two decodes of one recording. Timing comes from the better source;
 // sensor data fills in from either so re-imports only ever add data.
@@ -10,17 +10,33 @@ function enrich(old: Run, run: Run): Run | undefined {
   const base = upgrade ? run : old,
     other = upgrade ? old : run;
   let gained = upgrade;
-  const points = base.points.map((p, i) => {
+  function fillSensors<T extends SensorSample>(p: T, incoming: SensorSample) {
     let result = p;
     for (const key of sensorKeys) {
-      const v = other.points[i][key];
+      const v = incoming[key];
       if (p[key] != null || v == null) continue;
       if (result === p) result = { ...p };
       result[key] = v;
       gained = true;
     }
     return result;
-  });
+  }
+  const points = base.points.map((p, i) => fillSensors(p, other.points[i]));
+  let indoor = base.indoor;
+  if (indoor && other.indoor) {
+    // An export can add sensors at times absent from the earlier file.
+    const samples = new Map(indoor.samples.map((p) => [p.t, p]));
+    for (const p of other.indoor.samples) {
+      const existing = samples.get(p.t);
+      if (!existing) gained = true;
+      samples.set(p.t, existing ? fillSensors(existing, p) : p);
+    }
+    if (gained)
+      indoor = {
+        ...indoor,
+        samples: [...samples.values()].sort((a, b) => a.t - b.t),
+      };
+  }
   let session = base.session;
   if (other.session) {
     const fill: Session = {};
@@ -46,6 +62,7 @@ function enrich(old: Run, run: Run): Run | undefined {
     ...base,
     name: old.name,
     points,
+    ...(indoor ? { indoor } : {}),
     ...(session ? { session } : {}),
   };
 }

@@ -4,9 +4,10 @@ import type { RunLog } from "./runLog";
 
 // hr: heart rate in bpm, present only when the recording measured it.
 export const sensorKeys = ["hr", "spm", "power", "altitude"] as const;
-export type Fix = { lat: number; lon: number; t: number } & Partial<
+export type SensorSample = { t: number } & Partial<
   Record<(typeof sensorKeys)[number], number>
 >;
+export type Fix = SensorSample & { lat: number; lon: number };
 export type Point = Fix & { d: number };
 export const watchFields = [
   "calories",
@@ -102,6 +103,8 @@ export type Run = {
       ties: Run[];
     }[];
   };
+  // Indoor samples have elapsed times and no geographic position.
+  indoor?: { kind: "treadmill" | "indoorRunning"; samples: SensorSample[] };
   gpsStart?: number;
   gpsEnd?: number;
   session?: Session;
@@ -113,7 +116,59 @@ export type Run = {
   duration: number;
   start: number;
 };
+export const hasRoute = (run: Run) => run.points.length >= 2;
+export function indoorLabel(run: Run) {
+  if (run.indoor)
+    return run.indoor.kind === "treadmill" ? "Treadmill" : "Indoor run";
+}
+
 export class RecordingError extends Error {}
+
+export function indoorRun(
+  name: string,
+  kind: NonNullable<Run["indoor"]>["kind"],
+  raw: Session,
+  records: SensorSample[],
+): Run {
+  const session = cleanSession(raw)!;
+  const { start, distance } = session;
+  const duration = session.elapsed ?? session.timer;
+  if (!distance || !Number.isFinite(distance) || distance <= 0)
+    throw new RecordingError("Indoor run has no usable watch distance.");
+  if (
+    start == null ||
+    !Number.isFinite(start) ||
+    !duration ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  )
+    throw new RecordingError(
+      "Indoor run needs a start time and a positive duration.",
+    );
+  const samples: SensorSample[] = [];
+  for (const record of records) {
+    const t = record.t - start;
+    if (!Number.isFinite(t) || t < 0 || t > duration) continue;
+    const last = samples.at(-1);
+    if (last && t < last.t) continue;
+    const sample = last?.t === t ? last : { t };
+    for (const key of sensorKeys) {
+      const v = key === "hr" ? heartRate(record.hr) : record[key];
+      if (v != null && Number.isFinite(v)) sample[key] = v;
+    }
+    if (sample !== last) samples.push(sample);
+  }
+  return {
+    name,
+    start,
+    distance,
+    duration,
+    watchTime: true,
+    session,
+    points: [],
+    indoor: { kind, samples },
+  };
+}
 
 export function track(name: string, fixes: Fix[], raw?: Session): Run {
   const session = cleanSession(raw);
@@ -195,6 +250,9 @@ const fingerprints = new WeakMap<Run, string>();
 export function identity(run: Run) {
   let id = fingerprints.get(run);
   if (id) return id;
+  // Keep the exact watch totals independent of the filename, label and optional sensors.
+  if (run.indoor)
+    return ["indoor", run.start, run.duration, run.distance].join("/");
   // Use absolute fix times so refreshing a legacy run keeps its bookmark.
   const [a, b] = pointHash(
     run.points,
@@ -208,6 +266,7 @@ export function identity(run: Run) {
 // Older saves have only fix-relative timestamps. Identify the original recording
 // by every timed coordinate, never just the filename or rounded totals.
 export function sameRecording(old: Run, run: Run) {
+  if (old.indoor || run.indoor) return identity(old) === identity(run);
   return (
     (old.gpsStart ?? old.start) === (run.gpsStart ?? run.start) &&
     old.points.length === run.points.length &&

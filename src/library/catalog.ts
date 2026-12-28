@@ -1,6 +1,6 @@
 import type { Picked } from "../imports/importFiles";
 import type { Outcome } from "../imports/results";
-import { identity } from "../engine/recording";
+import { hasRoute, identity } from "../engine/recording";
 import { mergeRuns } from "./mergeRuns";
 import type { Run } from "../engine/recording";
 import { compare } from "../engine/alignment";
@@ -23,7 +23,7 @@ export function mismatch(a: Run, b: Run) {
 
 export function courses(runs: Run[]) {
   const groups: { runs: Run[]; best: number }[] = [];
-  for (const run of [...runs].sort((a, b) => b.start - a.start)) {
+  for (const run of runs.filter(hasRoute).sort((a, b) => b.start - a.start)) {
     const group = groups.find((g) =>
       g.runs.every((other) => !mismatch(run, other)),
     );
