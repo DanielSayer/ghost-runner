@@ -111,7 +111,7 @@ export function Performance({ data }: { data: Annual }) {
           format={(v) => Math.round(v) + "%"}
         />
         <T color={c.sub}>
-          Share of runs with a faster second half by distance.
+          Share of GPS runs with a faster second half by distance.
         </T>
       </Card>
     </>

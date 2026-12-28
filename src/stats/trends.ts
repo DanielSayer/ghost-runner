@@ -1,7 +1,7 @@
 import { bestEffort } from "../engine/bestEffort";
 import { median } from "../engine/statistics";
 import { sample } from "../engine/sampling";
-import type { Run } from "../engine/recording";
+import { hasRoute, type Run } from "../engine/recording";
 import { monthNumber, type Annual, type History } from "./calendar";
 
 export function performanceData(
@@ -14,14 +14,15 @@ export function performanceData(
     months[monthNumber(d) - monthNumber(data.start)].push(run);
   const pace = (r: Run) => (r.duration * scale) / r.distance;
   const paces = months.map((m) => (m.length ? median(m.map(pace)) : undefined));
-  const negative = months.map((m) =>
-    m.length
+  const negative = months.map((month) => {
+    const m = month.filter(hasRoute);
+    return m.length
       ? (100 *
           m.filter((r) => sample(r, "d", r.distance / 2).t > r.duration / 2)
             .length) /
         m.length
-      : undefined,
-  );
+      : undefined;
+  });
   const times = data.current.map((r) => pace(r.run));
   const width = Math.max(
     30,

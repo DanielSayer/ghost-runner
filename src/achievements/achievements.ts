@@ -1,5 +1,5 @@
-import { chronological } from "../library/history";
-import type { Point, Run } from "../engine/recording";
+import { chronological, withCourses } from "../library/history";
+import { hasRoute, type Point, type Run } from "../engine/recording";
 import { haversine, metres } from "../engine/geometry";
 import { segmentHistory } from "./segments";
 import type { Result } from "../segments/model";
@@ -30,15 +30,16 @@ export function* achievements(
   birthday?: string,
   plans: Record<string, { goal: number }> = {},
   results: Result[] = [],
+  runs: Run[] = groups.flatMap((g) => g.runs),
 ) {
   const book = ledger(),
     dates = calendar(birthday),
     courses = courseHistory(groups),
     pace = pacing();
   const segments = yield* segmentHistory(results);
-  const entries = groups
-    .flatMap((g) => g.runs.map((run) => ({ run, id: g.id })))
-    .sort((a, b) => chronological(a.run, b.run));
+  const entries = withCourses(groups, runs).sort((a, b) =>
+    chronological(a.run, b.run),
+  );
   let km = 0,
     hours = 0,
     ascent = 0,
@@ -50,7 +51,8 @@ export function* achievements(
     previous = 0,
     north = false,
     south = false;
-  for (const [i, { run, id }] of entries.entries()) {
+  let home: Point | undefined;
+  for (const [i, { run, course }] of entries.entries()) {
     const score = book.forRun(run),
       before = book.earned;
     const week = dates(run, score),
@@ -88,29 +90,32 @@ export function* achievements(
     if (n >= 100 && String(n) === String(n).split("").reverse().join(""))
       score("Palindrome");
     if (distance >= 7 && ++sevens >= 7) score("Lucky Number Seven");
-    const start = run.points[0];
-    north ||= start.lat > 0;
-    south ||= start.lat < 0;
-    if (north && south) score("Two Hemispheres");
-    if (distance >= 5 && metres(start, run.points.at(-1)!) <= 20)
-      score("Full Circle");
-    const home = entries[0].run.points[0];
-    const away = distanceKm(home, start);
-    if (away >= 100) score("Far From Home");
-    if (away >= 5000) score("Frequent Flyer");
-    if (plans[id]) {
-      const delta = Math.abs(Math.round(run.duration) - plans[id].goal);
-      score("Right on the Money", delta <= 5);
-      score("Nailed It", delta === 0);
-    }
-    segments(run, score);
-    yield* pace(run, week, score);
-    yield;
-    const ghost = courses(id, run, week, score);
-    if (ghost) {
+    if (course && hasRoute(run)) {
+      const id = course.id;
+      const start = run.points[0];
+      north ||= start.lat > 0;
+      south ||= start.lat < 0;
+      if (north && south) score("Two Hemispheres");
+      if (distance >= 5 && metres(start, run.points.at(-1)!) <= 20)
+        score("Full Circle");
+      home ??= start;
+      const away = distanceKm(home, start);
+      if (away >= 100) score("Far From Home");
+      if (away >= 5000) score("Frequent Flyer");
+      if (plans[id]) {
+        const delta = Math.abs(Math.round(run.duration) - plans[id].goal);
+        score("Right on the Money", delta <= 5);
+        score("Nailed It", delta === 0);
+      }
+      segments(run, score);
+      yield* pace(run, week, score);
       yield;
-      race(run, ghost, score);
-      if (ghost.duration > run.duration) score("wins", ++wins, ghost);
+      const ghost = courses(id, run, week, score);
+      if (ghost) {
+        yield;
+        race(run, ghost, score);
+        if (ghost.duration > run.duration) score("wins", ++wins, ghost);
+      }
     }
     const count = book.earned - before;
     if (count >= 3) score("Collector’s Item");

@@ -17,23 +17,30 @@ const write = async (p: Profile) =>
 type Inputs = Parameters<typeof achievements>;
 const collections = new WeakMap<
   Group[],
-  { birthday?: string; plans: Inputs[2]; results: Inputs[3]; value: Collection }
+  {
+    runs: Inputs[4];
+    birthday?: string;
+    plans: Inputs[2];
+    results: Inputs[3];
+    value: Collection;
+  }
 >();
-function* calculate(...[groups, birthday, plans, results]: Inputs) {
+function* calculate(...[groups, birthday, plans, results, runs]: Inputs) {
   const last = collections.get(groups);
   if (
     last &&
+    last.runs === runs &&
     last.birthday === birthday &&
     last.plans === plans &&
     last.results === results
   )
     return last.value;
-  const value = yield* achievements(groups, birthday, plans, results);
-  collections.set(groups, { birthday, plans, results, value });
+  const value = yield* achievements(groups, birthday, plans, results, runs);
+  collections.set(groups, { runs, birthday, plans, results, value });
   return value;
 }
 export function useCabinet() {
-  const { groups } = useLibrary();
+  const { groups, runs } = useLibrary();
   const { plans } = useSessionTargets();
   const { results } = useSessionSegments();
   const [profile, set] = useState<Profile>();
@@ -54,8 +61,8 @@ export function useCabinet() {
   }, []);
   const birthday = profile?.birthday;
   const work = useMemo(
-    () => calculate(groups, birthday, plans, results),
-    [groups, birthday, plans, results],
+    () => calculate(groups, birthday, plans, results, runs),
+    [groups, birthday, plans, results, runs],
   );
   const { value, failure } = useWork(work);
   function save(p: Profile) {

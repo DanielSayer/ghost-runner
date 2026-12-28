@@ -93,6 +93,18 @@ export function reconcile(runs: Run[], records: CourseRecord[]) {
     );
   return { records: next, groups: resolved };
 }
+// History, receipts and medals cover the entire library, including runs
+// that cannot belong to a geographic course.
+export function withCourses<G extends { runs: Run[] }>(
+  groups: G[],
+  runs: Run[],
+) {
+  const courses = new Map<Run, G>();
+  for (const group of groups)
+    for (const run of group.runs) courses.set(run, group);
+  return runs.map((run) => ({ run, course: courses.get(run) }));
+}
+
 export function chronological(a: Run, b: Run) {
   return a.start - b.start || identity(a).localeCompare(identity(b));
 }

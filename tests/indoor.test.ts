@@ -20,6 +20,10 @@ import { usable } from "../src/segments/editorSpan";
 import { scan, resolveSaved } from "../src/segments/discover";
 import { indexRuns } from "../src/explore/atlas";
 import { exportRun } from "../src/settings/export";
+import { achievements } from "../src/achievements/achievements";
+import { annual, day, history, records } from "../src/stats/calendar";
+import { distanceTrends, performanceData } from "../src/stats/trends";
+import { bestEffort } from "../src/engine/bestEffort";
 
 const start = 1700000000;
 const totals = { start, elapsed: 1500, distance: 5000 };
@@ -143,4 +147,41 @@ test("indoor sessions never enter routes, segments, replays or GPX", () => {
     exportRun(indoor, { ...defaults, share: "Summary" }).extension,
     "txt",
   );
+});
+
+test("watch distance counts for volume, consistency and distance medals only", () => {
+  const runs = [0, 1, 2].map((i) =>
+    indoorRun("day", "treadmill", { ...totals, start: start + i * 86400 }, []),
+  );
+  const rows = history(runs);
+  const data = annual(rows, 2023, day(2023, 11, 31));
+  assert.equal(data.summary.days, 3);
+  assert.equal(data.summary.distance, 15000);
+  assert.equal(data.summary.time, 4500);
+  assert.equal(records(rows)[0].best, 15000);
+  assert.ok(performanceData(data, 1000).negative.every((v) => v === undefined));
+  assert.equal(finish(bestEffort(indoor, 1000)), undefined);
+  assert.ok(
+    finish(distanceTrends(data, rows)).every((d) => d.best === undefined),
+  );
+  const collection = finish(achievements([], undefined, {}, [], runs));
+  assert.equal(collection.km, 15);
+  assert.equal(collection.runs, 3);
+  const earned = collection.medals.filter((m) => m.run).map((m) => m.title);
+  assert.ok(earned.includes("A Hat-Trick"));
+  assert.ok(earned.includes("Finding Your Feet"));
+  assert.ok(!earned.includes("Breaking Thirty"));
+  assert.ok(!earned.includes("Full Circle"));
+  const later = { ...gps, start: start + 4 * 86400 };
+  const mixed = finish(
+    achievements(
+      [{ id: "route", runs: [later] }],
+      undefined,
+      {},
+      [],
+      [...runs, later],
+    ),
+  );
+  assert.equal(mixed.runs, 4);
+  assert.ok(!mixed.medals.find((m) => m.title === "Far From Home")?.run);
 });
