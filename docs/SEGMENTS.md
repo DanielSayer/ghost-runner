@@ -1,6 +1,6 @@
 # Segments
 
-Open **Segments** for repeated loops, routes and shared stretches. Open a discovery to try it immediately, or save it to keep the same boundaries. On an activity summary, **Create segment** starts from that recording. Use the sliders, step buttons or metre fields to select 100 m through the entire GPS trace. The preview zooms to a short stretch. Mark a hill, a kilometre and a whole parkrun separately if they matter to you. They can overlap.
+Open **Segments** for repeated loops, routes and shared stretches. Open a discovery to try it immediately, or save it to keep the same boundaries. Indoor runs have no geographic crossings and are excluded from discovery and matching. On a GPS activity summary, **Create segment** starts from that recording. Use the sliders, step buttons or metre fields to select 100 m through the entire GPS trace. The preview zooms to a short stretch. Mark a hill, a kilometre and a whole parkrun separately if they matter to you. They can overlap.
 
 ## Racing
 
