@@ -62,3 +62,19 @@ test("a long recording yields even before the first window is complete", () => {
   const work = bestEffort(recording([3, 1, 10000]), 21097.5);
   assert.equal(work.next().done, false);
 });
+
+test("concurrent readers share a scan and later requests reuse its precise time", () => {
+  const run = recording([5, 1.25, 2000]);
+  const stats = bestEffort(run, 5001);
+  const medals = bestEffort(run, 5001);
+  assert.equal(stats.next().done, false);
+  assert.equal(medals.next().done, false);
+  let result = medals.next();
+  while (!result.done) result = medals.next();
+  assert.equal(result.value, 1250.25);
+  assert.deepEqual(stats.next(), result);
+  assert.deepEqual(
+    bestEffort({ ...run, name: "Renamed" }, 5001).next(),
+    result,
+  );
+});

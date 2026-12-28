@@ -1,11 +1,37 @@
 import { maxProgress } from "./geometry";
 import type { Run } from "./recording";
 
+// Stats and the medal cabinet can run together after an import. Share the
+// scan while it is in progress, then retain only the unrounded result.
+type Time = number | undefined;
+const efforts = new WeakMap<
+  Run["points"],
+  Map<number, Time | Generator<void, Time>>
+>();
+
+export function* bestEffort(run: Run, distance: number): Generator<void, Time> {
+  if (distance <= 0 || run.distance < distance) return;
+  let times = efforts.get(run.points);
+  if (!times) {
+    times = new Map();
+    efforts.set(run.points, times);
+  }
+  if (!times.has(distance)) times.set(distance, scan(run.points, distance));
+  for (;;) {
+    const pending = times.get(distance);
+    if (typeof pending !== "object") return pending;
+    const step = pending.next();
+    if (step.done) {
+      times.set(distance, step.value);
+      return step.value;
+    }
+    yield;
+  }
+}
+
 // Elapsed time is linear between changes of either edge's enclosing fixes.
 // Sweep both sets of breakpoints in order, interpolating the opposite edge.
-export function* bestEffort(run: Run, distance: number) {
-  if (distance <= 0 || run.distance < distance) return;
-  const points = run.points;
+function* scan(points: Run["points"], distance: number) {
   let best = Infinity;
   let first = 0,
     start = 0,

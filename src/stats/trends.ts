@@ -69,35 +69,22 @@ export function matched<G extends { runs: Run[] }>(data: Annual, groups: G[]) {
 const distances = [1000, 5000, 10000, 21097.5];
 type Time = number | undefined;
 
-// Keep only four times per trace. Renames, log edits and date range changes
-// can reuse them, and replacing a trace automatically invalidates its times.
-const efforts = new WeakMap<Run["points"], Time[]>();
-
 export function* distanceTrends(data: Annual, rows: History) {
   const first = monthNumber(data.start);
   const previous: Time[] = [];
   const months = distances.map(() => data.monthly.map<Time>(() => undefined));
-  let count = 0;
   for (const { d, run } of rows) {
     if (d > data.end) break;
-    if (++count % 32 === 0) yield;
-    if (run.distance < distances[0]) continue;
-    let times = efforts.get(run.points);
-    if (!times) {
-      times = [];
-      for (const distance of distances) {
-        const seconds = yield* bestEffort(run, distance);
-        times.push(seconds === undefined ? undefined : Math.round(seconds));
-      }
-      efforts.set(run.points, times);
-      yield;
-    }
     const month = monthNumber(d) - first;
-    times.forEach((time, i) => {
-      if (time === undefined) return;
+    for (const [i, distance] of distances.entries()) {
+      if (run.distance < distance) break;
+      const seconds = yield* bestEffort(run, distance);
+      if (seconds === undefined) continue;
+      const time = Math.round(seconds);
       if (d < data.start) previous[i] = Math.min(previous[i] ?? Infinity, time);
       else months[i][month] = Math.min(months[i][month] ?? Infinity, time);
-    });
+    }
+    yield;
   }
   return months.map((fastest, i) => {
     let best: Time;
