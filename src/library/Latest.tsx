@@ -21,6 +21,7 @@ import { identity } from "../engine/recording";
 import { whenIdle } from "./idle";
 import { date, runLabels } from "./runLabel";
 import { latestComparison, familiarStretch } from "./discovery";
+import { RunLogRow } from "./RunLogRow";
 
 function useChange(latest: Run, previous?: Run) {
   const [result, set] = useState<{
@@ -183,6 +184,7 @@ export function Latest() {
             <Action label="View run summary" press={summary} />
           </>
         )}
+        <RunLogRow key={identity(latest)} run={latest} compact />
       </Card>
       {!!items.length && (
         <T display size={20}>

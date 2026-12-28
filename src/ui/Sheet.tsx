@@ -38,12 +38,15 @@ export type Dismiss = (then?: () => void) => void;
 export function Sheet({
   close,
   locked = false,
+  canDismiss,
   header,
   children,
 }: {
   close: () => void;
   /** Ignore the backdrop, Back and dragging while work is in progress. */
   locked?: boolean;
+  /** Let editors check for unsaved changes on Back, drag and backdrop. */
+  canDismiss?: () => boolean;
   header: (dismiss: Dismiss) => ReactNode;
   children: (dismiss: Dismiss) => ReactNode;
 }) {
@@ -56,7 +59,7 @@ export function Sheet({
   const [leaving, leave] = useState<{ then?: () => void }>();
   const dismiss: Dismiss = (then) => leave((current) => current ?? { then });
   const request = () => {
-    if (!locked) dismiss();
+    if (!locked && (!canDismiss || canDismiss())) dismiss();
   };
   const finish = useEffectEvent(() => {
     close();
@@ -87,12 +90,13 @@ export function Sheet({
         !still && g.dy > 8 && g.dy > Math.abs(g.dx),
       onPanResponderMove: (_, g) => offset.set(Math.max(0, g.dy)),
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 90 || (g.dy > 16 && g.vy > 0.5)) leave({});
+        const swipe = g.dy > 90 || (g.dy > 16 && g.vy > 0.5);
+        if (swipe && (!canDismiss || canDismiss())) leave({});
         else settleBack();
       },
       onPanResponderTerminate: settleBack,
     });
-  }, [offset, still]);
+  }, [offset, still, canDismiss]);
 
   const backdrop = useAnimatedStyle(() => ({
     opacity: panel.get()

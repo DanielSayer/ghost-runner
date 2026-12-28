@@ -1,5 +1,11 @@
 import type { Run } from "../engine/recording";
 
+export function logLabel({ log }: Run) {
+  return [log?.type, log?.exertion && `Effort ${log.exertion}/10`]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export const date = (run: Run) => formatDate(new Date(run.start * 1000));
 
 export const formatDate = (date: Date) =>
