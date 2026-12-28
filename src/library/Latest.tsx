@@ -1,6 +1,6 @@
 import { useUnits } from "../ui/Appearance";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Play, ChevronRight } from "lucide-react-native";
 import { Reveal } from "../ui/motion";
@@ -67,7 +67,10 @@ export function Latest() {
   const targets = useSessionTargets();
   const u = useUnits();
   const c = useTheme(),
-    newest = runs.reduce((a, b) => (b.start > a.start ? b : a)),
+    newest = useMemo(
+      () => runs.reduce((a, b) => (b.start > a.start ? b : a)),
+      [runs],
+    ),
     group = newest.indoor ? undefined : groups[0];
   const { latest, previous, best } = latestComparison(group?.runs ?? [newest]);
   const { date: day, customName } = runLabels(latest);
@@ -169,7 +172,11 @@ export function Latest() {
             </T>
           ) : (
             <T color={c.sub}>
-              {latest.watchTime ? "Elapsed time" : "GPS time"}
+              {latest.indoor && !latest.session?.elapsed
+                ? "Timer"
+                : latest.watchTime
+                  ? "Elapsed time"
+                  : "GPS time"}
             </T>
           )}
         </Row>

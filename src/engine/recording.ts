@@ -251,8 +251,11 @@ export function identity(run: Run) {
   let id = fingerprints.get(run);
   if (id) return id;
   // Keep the exact watch totals independent of the filename, label and optional sensors.
-  if (run.indoor)
-    return ["indoor", run.start, run.duration, run.distance].join("/");
+  if (run.indoor) {
+    id = ["indoor", run.start, run.duration, run.distance].join("/");
+    fingerprints.set(run, id);
+    return id;
+  }
   // Use absolute fix times so refreshing a legacy run keeps its bookmark.
   const [a, b] = pointHash(
     run.points,
@@ -266,7 +269,8 @@ export function identity(run: Run) {
 // Older saves have only fix-relative timestamps. Identify the original recording
 // by every timed coordinate, never just the filename or rounded totals.
 export function sameRecording(old: Run, run: Run) {
-  if (old.indoor || run.indoor) return identity(old) === identity(run);
+  if (old.indoor || run.indoor)
+    return !!old.indoor && !!run.indoor && identity(old) === identity(run);
   return (
     (old.gpsStart ?? old.start) === (run.gpsStart ?? run.start) &&
     old.points.length === run.points.length &&

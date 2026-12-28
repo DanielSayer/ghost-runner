@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { identity, indoorRun, track } from "../src/engine/recording";
-import { batch, editRun } from "../src/library/catalog";
+import { batch, editRun, suggestions } from "../src/library/catalog";
 import { decodeRuns } from "../src/library/decodeRuns";
 import { reconcile } from "../src/library/history";
 import {
@@ -12,7 +12,6 @@ import {
 } from "../src/settings/backup";
 import { defaults } from "../src/settings/preferences";
 import { compare } from "../src/engine/alignment";
-import { suggestions } from "../src/library/catalog";
 import { theoreticalBest } from "../src/library/theoretical";
 import { bookmark, restore } from "../src/library/replayBookmark";
 import { findEfforts } from "../src/engine/segmentMatch";
@@ -62,6 +61,8 @@ function backup(runs = [indoor]) {
 }
 
 test("indoor recordings survive restart and backup without course membership", () => {
+  // Fingerprint of this synthetic track before indoor support.
+  assert.equal(identity(gps), "1700000000/2/-268247533/-2000530055");
   const saved = backup();
   assert.deepEqual(saved.courses, []);
   assert.deepEqual(fromStorage(values(saved)), saved);
@@ -360,4 +361,17 @@ test("only explicit indoor runs bypass GPS, including a COROS 101 export with ge
   );
   assert.ok("run" in files[0] && files[0].run.indoor?.kind === "indoorRunning");
   assert.ok("error" in files[1] && files[1].error.includes("GPS"));
+});
+
+test("a short indoor sensor feed cannot shorten a recorded timer", () => {
+  const run = fit(
+    "timer",
+    encode(
+      { subSport: "treadmill", totalTimerTime: 100, totalDistance: 320 },
+      true,
+    ),
+  );
+  assert.equal(run.duration, 100);
+  assert.equal(run.session?.elapsed, undefined);
+  assert.equal(run.indoor?.samples.at(-1)?.t, 20);
 });

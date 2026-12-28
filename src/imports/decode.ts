@@ -178,9 +178,11 @@ export function fit(name: string, bytes: Uint8Array, indoorHint = false) {
   const start =
     session?.start ??
     (end != null && session?.elapsed ? end - session.elapsed : records[0]?.t);
+  // A device may stop emitting sensor records before the timer stops.
+  const span = start != null && end != null ? positive(end - start) : undefined;
   const elapsed =
     session?.elapsed ??
-    (start != null && end != null ? positive(end - start) : undefined);
+    (span && span >= (session?.timer ?? 0) ? span : undefined);
   return indoorRun(
     name,
     subSport === "treadmill" ? "treadmill" : "indoorRunning",
