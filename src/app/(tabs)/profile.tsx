@@ -1,19 +1,36 @@
 import { AvatarCard } from "../../profile/AvatarCard";
 import { router } from "expo-router";
-import { ChevronRight, Settings, Trophy } from "lucide-react-native";
-import { ScrollView } from "react-native";
+import {
+  ChevronRight,
+  Settings,
+  Trophy,
+  Footprints,
+} from "lucide-react-native";
+import { ScrollView, View } from "react-native";
+import { useShoeTotals } from "../../gear/Wear";
+import { useUnits } from "../../ui/Appearance";
 import { Screen, tabEdges } from "../../ui/Screen";
 import { useScreenLayout } from "../../ui/ScreenHeader";
 import { Button, Card, T, useTheme } from "../../ui/theme";
 
 const destinations = [
   ["Achievements", Trophy, "/achievements"],
+  ["Gear", Footprints, "/gear"],
   ["Settings", Settings, "/settings"],
 ] as const;
 
 export default function Profile() {
   const c = useTheme();
   const layout = useScreenLayout();
+  const u = useUnits();
+  const active = useShoeTotals().filter((t) => !t.shoe.retired);
+  const due = active.find((t) => t.wear >= 1);
+  const pair = due ?? active.find((t) => t.shoe.isDefault) ?? active[0];
+  const hint = pair
+    ? (due ? "Check " + pair.shoe.name : pair.shoe.name) +
+      " · " +
+      u.distance(pair.distance, 1)
+    : "Running shoes";
   return (
     <Screen edges={tabEdges}>
       <ScrollView contentContainerStyle={{ ...layout, gap: 16 }}>
@@ -25,7 +42,7 @@ export default function Profile() {
           {destinations.map(([label, Icon, path], i) => (
             <Button
               key={path}
-              label={label}
+              label={path === "/gear" ? label + ", " + hint : label}
               press={() => router.push(path)}
               style={{
                 flexDirection: "row",
@@ -36,9 +53,14 @@ export default function Profile() {
               }}
             >
               <Icon size={22} color={i ? c.sub : c.you} />
-              <T weight="semi" size={17} style={{ flex: 1 }}>
-                {label}
-              </T>
+              <View style={{ flex: 1, gap: 3, paddingVertical: 10 }}>
+                <T weight="semi" size={17}>
+                  {label}
+                </T>
+                {path === "/gear" && (
+                  <T color={due ? c.warning : c.sub}>{hint}</T>
+                )}
+              </View>
               <ChevronRight size={18} color={c.sub} />
             </Button>
           ))}

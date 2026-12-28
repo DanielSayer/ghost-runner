@@ -155,6 +155,14 @@ Profile is the fifth tab and holds Achievements and Settings so run screens can 
 
 ## Profile
 
+Profile → Gear tracks running shoes. Name a pair, enter distance from outside the library and set a personal limit. The first active pair starts with the default switch on. The editable starting suggestion is 600 km or 375 mi. Wear is the share of that limit used, with a reminder in Profile when reached. It cannot measure the physical condition of a shoe. Retiring keeps the history and clears its default status. Bring back restores availability without changing the current default. Deleting a pair clears its links and starting distance while keeping every run.
+
+Design references checked in December 2026
+
+- [COROS](https://support.coros.com/hc/en-us/articles/30206047249556-Gear-Tracking) puts gear under Profile and accepts starting mileage. This avoids the manual activity workaround in [Strava](https://support.strava.com/en-us/articles/15402143-how-do-i-add-gear-to-my-activities-on-strava). Keep one default and let runners swap or clear it directly on the activity summary.
+- [Garmin Connect](https://support.garmin.com/en-MY/?faq=9EtB5L0OA26gp56Yv9tyH9) supports applying gear to existing activities. [Runners report](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/433062/how-do-i-add-shoes-from-my-gear-list-to-an-activity) that a first-use date can hide a pair from older runs. Keep all active pairs available regardless of recording date.
+- [ShoeCycle](https://shoecycleapp.com/) uses visual alerts and keeps retired pairs. A wear bar and an in-app reminder fit this local workflow without notification permissions.
+
 The Profile tab owns the local ghost avatar. Its colour, expression and headwear are independent of medal progress so every option works with an empty library. The editor previews a draft and writes only on Save. The avatar has its own bank key, ghost-avatar-v1, so a cabinet edit cannot overwrite it. As with the local cabinet, merging a backup keeps the current avatar and portable backups omit it.
 
 Profile and Achievements share the PNG preview and export sheet in src/share/ImageShare.tsx. Avatar images contain only the chosen ghost, themed artwork and Ghost Runner name, without medal or activity data.
