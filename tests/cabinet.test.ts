@@ -60,6 +60,11 @@ test("best effort medals use the unrounded threshold", () => {
   );
 });
 
+test("interpolation noise cannot turn even 5:00/km pacing into a sub-25 medal", () => {
+  const medals = awards(recording([10000, 3000]));
+  assert.equal(medals.has("The Twenty-Five Club"), false);
+});
+
 test("a fast middle effort earns speed medals while pacing keeps the original boundaries", () => {
   const medals = awards(recording([2500, 1200], [5000, 1190], [2500, 1200]));
   assert.ok(medals.has("Breaking Twenty"));

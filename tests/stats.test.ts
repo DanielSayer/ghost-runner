@@ -159,6 +159,14 @@ test("distance tiles only show qualifying efforts within the chosen year", () =>
   assert.equal(result[2].best, undefined);
 });
 
+test("interpolated half seconds round up consistently for distance records", () => {
+  const even = run("2025-01-01", 10000, 3001);
+  for (const [i, p] of even.points.entries()) p.t = (i / 1000) * 3001;
+  const rows = history([even]);
+  const result = trends(annual(rows, 2025, day(2025)), rows);
+  assert.equal(result[1].best, 1501);
+});
+
 import { lifetime } from "../src/stats/calendar";
 test("all time spans gaps and keeps the same month in different years distinct", () => {
   const rows = history([

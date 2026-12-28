@@ -64,5 +64,9 @@ function* scan(points: Run["points"], distance: number) {
       best = Math.min(best, b.t - left.t - (right.t - left.t) * fraction);
     }
   }
-  return Number.isFinite(best) ? best : undefined;
+  if (!Number.isFinite(best)) return;
+  // Taking the minimum favours tiny negative interpolation errors. Snap
+  // within a nanosecond of strict medal limits and half-second PB ties.
+  const boundary = Math.round(best * 2) / 2;
+  return Math.abs(best - boundary) < 1e-9 ? boundary : best;
 }
