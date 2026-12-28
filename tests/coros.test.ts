@@ -121,7 +121,7 @@ test("initialise once, list without exporting, then request only the selected ac
         return new Response(null, { status: 202 });
       assert.equal(method, "tools/call");
       if (params.name === "querySportRecords") {
-        assert.deepEqual(params.arguments.sportTypeCodes, [100, 102, 103]);
+        assert.deepEqual(params.arguments.sportTypeCodes, [100, 101, 102, 103]);
         return new Response(
           "event: message\r\ndata: " +
             JSON.stringify({

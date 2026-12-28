@@ -2,6 +2,9 @@ import { Decoder, Stream } from "@garmin/fitsdk";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import {
   heartRate,
+  indoorRun,
+  type SensorSample,
+  type Fix,
   track,
   validZoneTimes,
   validBoundaries,
@@ -53,7 +56,7 @@ function gpxHr(extensions: unknown): unknown {
     }
   }
 }
-export function fit(name: string, bytes: Uint8Array) {
+export function fit(name: string, bytes: Uint8Array, indoorHint = false) {
   const decoder = new Decoder(Stream.fromByteArray(bytes));
   if (!decoder.checkIntegrity())
     throw new RecordingError("Invalid or incomplete FIT file.");
@@ -87,71 +90,106 @@ export function fit(name: string, bytes: Uint8Array) {
     if (strides && strides > 0 && strides < 160)
       return Math.round(2 * (strides + fraction));
   }
+  const session = s
+    ? {
+        ...(typeof s.sport === "string" ? { sport: s.sport } : {}),
+        start:
+          s.startTime instanceof Date
+            ? s.startTime.getTime() / 1000
+            : undefined,
+        elapsed: positive(s.totalElapsedTime),
+        timer: positive(s.totalTimerTime),
+        distance: positive(s.totalDistance),
+        calories: positive(s.totalCalories),
+        minHr: heartRate(s.minHeartRate),
+        avgSpm: stepsPerMinute(s.avgRunningCadence, s.avgFractionalCadence),
+        maxSpm: stepsPerMinute(s.maxRunningCadence, s.maxFractionalCadence),
+        steps: s.totalStrides ? s.totalStrides * 2 : undefined,
+        avgPower: positive(s.avgPower),
+        maxPower: positive(s.maxPower),
+        ascent: s.totalAscent,
+        descent: s.totalDescent,
+        temperature: s.avgTemperature,
+        maxSpeed: positive(s.enhancedMaxSpeed ?? s.maxSpeed),
+        stepLength: positive(s.avgStepLength),
+        groundContact: positive(s.avgStanceTime),
+        oscillation: positive(s.avgVerticalOscillation),
+        verticalRatio: positive(s.avgVerticalRatio),
+        aerobicEffect: s.totalTrainingEffect,
+        anaerobicEffect: s.totalAnaerobicTrainingEffect,
+        avgHr: s.avgHeartRate,
+        maxHr: s.maxHeartRate,
+        ...(hrZones ? { hrZones } : {}),
+      }
+    : undefined;
+  // Missing positions alone say nothing about the sport. Only trust the watch
+  // sub-sport or the activity selected from an indoor provider listing.
+  const sportMessage =
+    messages.sportMesgs?.length === 1 ? messages.sportMesgs[0] : undefined;
+  const sport = s?.sport ?? sportMessage?.sport;
+  const subSport =
+    s?.subSport && s.subSport !== "generic"
+      ? s.subSport
+      : sportMessage?.subSport;
+  const running =
+    !sport ||
+    sport === "generic" ||
+    sport === "running" ||
+    sport === "fitnessEquipment";
+  const indoor =
+    sessions.length <= 1 &&
+    running &&
+    (indoorHint ||
+      subSport === "treadmill" ||
+      subSport === "indoorRunning" ||
+      (sport === "running" && subSport === "virtualActivity"));
   const deg = 180 / 2 ** 31;
-  return track(
+  const fixes: Fix[] = [],
+    records: SensorSample[] = [];
+  let lastDistance: number | undefined;
+  for (const r of messages.recordMesgs ?? []) {
+    if (indoor) lastDistance = positive(r.distance) ?? lastDistance;
+    if (!(r.timestamp instanceof Date)) continue;
+    const sample: SensorSample = {
+      t: r.timestamp.getTime() / 1000,
+      altitude: r.enhancedAltitude ?? r.altitude,
+      power: r.power,
+      spm:
+        indoor || s?.sport === "running"
+          ? r.cadence === 0
+            ? 0
+            : stepsPerMinute(r.cadence, r.fractionalCadence)
+          : undefined,
+      hr: r.heartRate,
+    };
+    if (indoor) records.push(sample);
+    else if (r.positionLat != null && r.positionLong != null)
+      fixes.push({
+        ...sample,
+        lat: r.positionLat * deg,
+        lon: r.positionLong * deg,
+      });
+  }
+  if (!indoor) return track(name, fixes, session);
+  const end =
+    s?.timestamp instanceof Date
+      ? s.timestamp.getTime() / 1000
+      : records.at(-1)?.t;
+  const start =
+    session?.start ??
+    (end != null && session?.elapsed ? end - session.elapsed : records[0]?.t);
+  const elapsed =
+    session?.elapsed ??
+    (start != null && end != null ? positive(end - start) : undefined);
+  return indoorRun(
     name,
-    (messages.recordMesgs ?? []).flatMap(
-      ({
-        positionLat,
-        positionLong,
-        timestamp,
-        heartRate: bpm,
-        cadence,
-        fractionalCadence,
-        power,
-        enhancedAltitude,
-        altitude,
-      }) =>
-        positionLat != null && positionLong != null && timestamp instanceof Date
-          ? [
-              {
-                lat: positionLat * deg,
-                lon: positionLong * deg,
-                t: timestamp.getTime() / 1000,
-                altitude: enhancedAltitude ?? altitude,
-                power,
-                spm:
-                  s?.sport === "running"
-                    ? cadence === 0
-                      ? 0
-                      : stepsPerMinute(cadence, fractionalCadence)
-                    : undefined,
-                hr: bpm,
-              },
-            ]
-          : [],
-    ),
-    s
-      ? {
-          ...(typeof s.sport === "string" ? { sport: s.sport } : {}),
-          start:
-            s.startTime instanceof Date
-              ? s.startTime.getTime() / 1000
-              : undefined,
-          elapsed: positive(s.totalElapsedTime),
-          timer: positive(s.totalTimerTime),
-          distance: positive(s.totalDistance),
-          calories: positive(s.totalCalories),
-          minHr: heartRate(s.minHeartRate),
-          avgSpm: stepsPerMinute(s.avgRunningCadence, s.avgFractionalCadence),
-          maxSpm: stepsPerMinute(s.maxRunningCadence, s.maxFractionalCadence),
-          steps: s.totalStrides ? s.totalStrides * 2 : undefined,
-          avgPower: positive(s.avgPower),
-          maxPower: positive(s.maxPower),
-          ascent: s.totalAscent,
-          descent: s.totalDescent,
-          temperature: s.avgTemperature,
-          maxSpeed: positive(s.enhancedMaxSpeed ?? s.maxSpeed),
-          stepLength: positive(s.avgStepLength),
-          groundContact: positive(s.avgStanceTime),
-          oscillation: positive(s.avgVerticalOscillation),
-          verticalRatio: positive(s.avgVerticalRatio),
-          aerobicEffect: s.totalTrainingEffect,
-          anaerobicEffect: s.totalAnaerobicTrainingEffect,
-          avgHr: s.avgHeartRate,
-          maxHr: s.maxHeartRate,
-          ...(hrZones ? { hrZones } : {}),
-        }
-      : undefined,
+    subSport === "treadmill" ? "treadmill" : "indoorRunning",
+    {
+      ...session,
+      start,
+      elapsed,
+      distance: session?.distance ?? lastDistance,
+    },
+    records,
   );
 }

@@ -6,6 +6,7 @@ export const limits = {
 };
 export type Source = {
   name: string;
+  indoor?: boolean;
   size?: number;
   read: () => Promise<Uint8Array>;
 };

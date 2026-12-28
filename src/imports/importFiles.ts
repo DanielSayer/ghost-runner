@@ -16,7 +16,7 @@ function unsupported(name: string) {
     ? "TCX is not supported. Export as FIT instead."
     : "Choose a FIT, GPX or ZIP file, rather than a link or screenshot.";
 }
-function recording(name: string, bytes: Uint8Array): Picked {
+function recording(name: string, bytes: Uint8Array, indoor?: boolean): Picked {
   try {
     const title = name
       .split(" / ")
@@ -25,7 +25,7 @@ function recording(name: string, bytes: Uint8Array): Picked {
     return {
       name,
       run: /\.fit$/i.test(name)
-        ? fit(title, bytes)
+        ? fit(title, bytes, indoor)
         : gpx(title, strFromU8(bytes)),
     };
   } catch (e) {
@@ -148,7 +148,7 @@ export async function readSources(
     else if (expanded.entries)
       await readArchive(name, expanded.entries, budget, progress, result);
     else if (budget.nextFile() && budget.reserve(expanded.bytes.length))
-      result.push(recording(name, expanded.bytes));
+      result.push(recording(name, expanded.bytes, source.indoor));
     else result.push({ name, error: selectionLimit });
   }
   if (sources.length > limits.files)

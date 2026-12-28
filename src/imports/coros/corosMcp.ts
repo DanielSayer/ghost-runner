@@ -63,6 +63,9 @@ function plain(block: Block) {
   return text;
 }
 
+// COROS querySportRecords tool schema: outdoor, indoor, trail and track.
+const runningSports = [100, 101, 102, 103];
+
 export function activities(
   text: string,
   warn?: (message: string) => void,
@@ -71,18 +74,18 @@ export function activities(
   const rows: Activity[] = [];
   for (const row of text.split(/^\s*\d+\.\s+/m).slice(1)) {
     const date = row.match(/\d{4}-\d{2}-\d{2}/)?.[0];
-    const ids = row.match(
-      /LabelId:\s*(\d+)\s*\|\s*SportType:\s*(100|102|103)\b/i,
-    );
+    const ids = row.match(/LabelId:\s*(\d+)\s*\|\s*SportType:\s*(\d+)\b/i);
+    if (ids && !runningSports.includes(Number(ids[2]))) continue;
     if (!date || !ids) {
       const sport = row.match(/SportType:\s*(\d+)\b/i)?.[1];
-      if (!sport || ["100", "102", "103"].includes(sport)) partial = true;
+      if (!sport || runningSports.includes(Number(sport))) partial = true;
       continue;
     }
     const duration = row.match(/Duration:\s*([^|\n]+)/)?.[1].trim();
     const distance = row.match(/Distance:\s*([^|\n]+)/)?.[1].trim();
     rows.push({
       id: ids[2] + ":" + ids[1],
+      ...(ids[2] === "101" && { indoor: true }),
       date,
       description: [row.split(/\s+[—–-]\s+|\n/)[0], distance, duration]
         .filter(Boolean)
@@ -222,7 +225,7 @@ export function createMcp(
       const result = await call("querySportRecords", {
         startDate,
         endDate,
-        sportTypeCodes: [100, 102, 103],
+        sportTypeCodes: runningSports,
         limit: 50,
       });
       return activities(result.content?.map(plain).join("\n") ?? "", warn);

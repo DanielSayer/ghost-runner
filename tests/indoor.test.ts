@@ -33,6 +33,12 @@ import {
 import { importedRuns } from "../src/imports/results";
 import { summarise } from "../src/summary/summary";
 import { sensorTrace } from "../src/summary/sensorTrace";
+import { Encoder } from "@garmin/fitsdk";
+import { zipSync } from "fflate";
+import { fit } from "../src/imports/decode";
+import { readSources } from "../src/imports/importFiles";
+import { activities } from "../src/imports/coros/corosMcp";
+import { selectedSources } from "../src/imports/activityProvider";
 
 const start = 1700000000;
 const totals = { start, elapsed: 1500, distance: 5000 };
@@ -232,4 +238,126 @@ test("indoor summary uses timed sensors and does not invent kilometre splits", (
   for (const key of ["hr", "spm", "power"] as const)
     assert.ok(sensorTrace(run, key));
   assert.equal(sensorTrace(run, "altitude"), undefined);
+});
+
+function encode(session: object, readings = false) {
+  const e = new Encoder();
+  if (readings)
+    for (const i of [0, 1, 2]) {
+      const reading = {
+        mesgNum: 20,
+        timestamp: new Date((start + i * 10) * 1000),
+        distance: i * 30,
+        heartRate: 140 + i,
+        cadence: 80 + i,
+        power: 210 + i,
+        ...(i === 1 && { positionLat: 0, positionLong: 0 }),
+      };
+      e.writeMesg(reading);
+    }
+  const summary = {
+    mesgNum: 18,
+    sport: "running",
+    startTime: new Date(start * 1000),
+    ...session,
+  };
+  e.writeMesg(summary);
+  return e.close();
+}
+
+test("picker, shared FIT and ZIP inputs use watch totals and preserve non-GPS readings", async () => {
+  const bytes = encode(
+    {
+      subSport: "treadmill",
+      totalDistance: 5000.25,
+      totalTimerTime: 1400,
+      totalElapsedTime: 1500,
+      avgHeartRate: 130,
+    },
+    true,
+  );
+  const files = await readSources([
+    { name: "morning.fit", read: async () => bytes },
+    {
+      name: "history.zip",
+      read: async () =>
+        zipSync({
+          "gym.fit": bytes,
+          "broken.fit": encode({
+            subSport: "indoorRunning",
+            totalDistance: 4500,
+          }),
+        }),
+    },
+    { name: "shared.FIT", read: async () => bytes },
+  ]);
+  const { runs, outcomes } = batch([], files);
+  assert.deepEqual(
+    outcomes.map((o) => o.status),
+    ["Imported", "Already saved", "Failed", "Already saved"],
+  );
+  assert.match(outcomes[2].error!, /duration/);
+  const [run] = runs;
+  assert.equal(run.indoor?.kind, "treadmill");
+  assert.equal(run.start, start);
+  assert.equal(run.distance, 5000.25);
+  assert.equal(run.duration, 1500);
+  assert.equal(run.session?.timer, 1400);
+  assert.equal(summarise(run).avgHr, 130);
+  assert.deepEqual(run.points, []);
+  assert.deepEqual(
+    run.indoor?.samples,
+    [0, 1, 2].map((i) => ({
+      t: i * 10,
+      hr: 140 + i,
+      spm: 160 + i * 2,
+      power: 210 + i,
+    })),
+  );
+  assert.deepEqual(backup(runs).runs[0].indoor, run.indoor);
+});
+
+test("indoor FIT supports session-only totals, timer and record fallbacks", () => {
+  const run = fit(
+    "indoor",
+    encode({
+      subSport: "indoorRunning",
+      totalDistance: 35,
+      totalTimerTime: 10,
+    }),
+  );
+  assert.equal(run.duration, 10);
+  assert.equal(run.indoor?.kind, "indoorRunning");
+  assert.deepEqual(run.indoor?.samples, []);
+  const records = fit("gym", encode({ subSport: "treadmill" }, true));
+  assert.equal(records.duration, 20);
+  assert.equal(records.distance, 60);
+  assert.throws(
+    () => fit("missing", encode({ subSport: "treadmill", totalTimerTime: 10 })),
+    /watch distance/,
+  );
+});
+
+test("only explicit indoor runs bypass GPS, including a COROS 101 export with generic FIT sport", async () => {
+  const bytes = encode({ totalDistance: 5000, totalElapsedTime: 1500 });
+  assert.throws(() => fit("treadmill", bytes), /GPS/);
+  for (const subSport of ["street", "trail", "track", "indoorCycling"]) {
+    assert.throws(
+      () =>
+        fit(
+          "gym",
+          encode({ subSport, totalDistance: 5000, totalElapsedTime: 1500 }),
+        ),
+      /GPS/,
+    );
+  }
+  const list = activities(
+    "1. Indoor Run - 2026-01-01\n LabelId: 567 | SportType: 101\n2. Outdoor Run - 2026-01-02\n LabelId: 568 | SportType: 100",
+  );
+  assert.equal(list[0].id, "101:567");
+  const files = await readSources(
+    selectedSources({ name: "COROS", recording: async () => bytes }, list),
+  );
+  assert.ok("run" in files[0] && files[0].run.indoor?.kind === "indoorRunning");
+  assert.ok("error" in files[1] && files[1].error.includes("GPS"));
 });

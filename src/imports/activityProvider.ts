@@ -19,6 +19,7 @@ export function providerProgress(task: ProviderTask, importProgress?: string) {
 export type Activity = {
   id: string;
   date: string;
+  indoor?: boolean;
   description: string;
 };
 
@@ -43,6 +44,7 @@ export function selectedSources(
 ): Source[] {
   return activities.map((activity) => ({
     name: provider.name + " " + activity.date + ".fit",
+    indoor: activity.indoor,
     read: () => provider.recording(activity),
   }));
 }
