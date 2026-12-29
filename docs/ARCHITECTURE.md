@@ -155,6 +155,10 @@ Profile is the fifth tab and holds Achievements and Settings so run screens can 
 
 ## Profile
 
+The weekly streak on Profile uses the same local Monday–Sunday calendar and consecutive-week counter as the 4, 12 and 52 week medals. Each saved run counts in the week it started, including indoor runs. Derive the current and longest streaks from the library so late imports, restores and deletions correct both. Last week's streak stays current through Sunday while this week is open. Refresh at local midnight and on foregrounding because the week can change without an import. There are no reminders or stored counters.
+
+While a streak is active, the share icon opens the existing post or story preview. Only the two streak lengths and themed Ghost Runner artwork go into the PNG so sharing reveals no dates, identity or routes.
+
 Profile → Gear tracks running shoes. Name a pair, enter distance from outside the library and set a personal limit. The first active pair starts with the default switch on. The editable starting suggestion is 600 km or 375 mi. Wear is the share of that limit used, with a reminder in Profile when reached. It cannot measure the physical condition of a shoe. Retiring keeps the history and clears its default status. Bring back restores availability without changing the current default. Deleting a pair clears its links and starting distance while keeping every run.
 
 On an active pair, **Assign past runs** opens a virtualised list. Use Unassigned to fill gaps, Other pairs to move runs or This pair to remove links. Select all, a year then all, whole months or individual runs. Changing the filter or year clears selection so a save only affects visible results. The button previews the count and distance.

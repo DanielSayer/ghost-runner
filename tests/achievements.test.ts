@@ -1,3 +1,4 @@
+import { weeklyStreak } from "../src/achievements/calendar";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { achievements } from "../src/achievements/achievements";
@@ -192,4 +193,21 @@ test("adding a third attempt rebuilds historical bests without changing earlier 
   assert.equal(after("Ghostbuster").run, second);
   assert.equal(after("The Holy Grail").run, third);
   assert.equal(after("Untouchable").run, second);
+});
+
+test("Profile and weekly medals count the same weeks across New Year", () => {
+  const runs = Array.from({ length: 52 }, (_, i) => run(1 + i * 7, 100));
+  const medal = collect(runs);
+  for (const title of [
+    "In the Groove",
+    "Creature of Habit",
+    "Through Thick and Thin",
+  ]) {
+    const { run: unlock, target } = medal(title);
+    assert.ok(unlock);
+    assert.equal(unlock, runs[target - 1]);
+    const saved = runs.slice(0, target).reverse();
+    const now = new Date(unlock.start * 1000);
+    assert.equal(weeklyStreak(saved, now).current, target);
+  }
 });

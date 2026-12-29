@@ -23,6 +23,34 @@ export function streak() {
     return n;
   };
 }
+// Use the local calendar date, so even a 23 or 25 hour day advances by one.
+function localDay(date: Date) {
+  return (
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+  );
+}
+function mondayWeek(day: number) {
+  return Math.floor((day + 3) / 7);
+}
+
+export function weeklyStreak(runs: readonly Pick<Run, "start">[], now: Date) {
+  const thisWeek = mondayWeek(localDay(now));
+  const weeks = new Set<number>();
+  for (const run of runs) {
+    const week = mondayWeek(localDay(new Date(run.start * 1000)));
+    if (week <= thisWeek) weeks.add(week);
+  }
+  const count = streak();
+  let current = 0,
+    longest = 0;
+  for (const week of [...weeks].sort((a, b) => a - b)) {
+    const length = count(week);
+    longest = Math.max(longest, length);
+    if (week >= thisWeek - 1) current = length;
+  }
+  return { current, longest, covered: weeks.has(thisWeek) };
+}
+
 export function calendar(birthday?: string) {
   const days = streak(),
     weeks = streak(),
@@ -53,8 +81,8 @@ export function calendar(birthday?: string) {
       weekday = date.getDay(),
       h = date.getHours(),
       min = date.getMinutes();
-    const day = Date.UTC(y, m - 1, d) / 86400000,
-      week = Math.floor((day + 3) / 7),
+    const day = localDay(date),
+      week = mondayWeek(day),
       month = y * 12 + m,
       key = m + "-" + d;
     first ??= date;
