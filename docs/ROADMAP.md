@@ -47,6 +47,10 @@ Implemented: 100/250/500 m and 1 km splits, custom stretches, separate change an
 
 Implemented: phone-first COROS guide, multi-file picker, bounded ZIP history imports, concise partial-success results and comparison links. New installed builds register file share/open entry; Expo Go uses the picker. [Behaviour, limits and verification](ACTIVITY-IMPORTS.md). Android Expo Go picker-to-replay checks pass. Installed-build incoming-share delivery, physical phones and iOS remain unverified.
 
+## Automatic COROS imports milestone
+
+Implemented: background checks with a local notification, saved markers in the COROS list and merging of different exports of one recording. No server is used. [Behaviour and limits](ACTIVITY-IMPORTS.md#automatic-imports). A real COROS account and a physical phone remain unverified.
+
 ## Theoretical best milestone
 
 Implemented: fastest shared geographic sections combined into a derived ghost, latest or selected-attempt replay, source disclosure, preserved pacing and safe recipe restoration. Real activity stats remain separate. [Behaviour and validation](THEORETICAL-BEST.md).

@@ -160,7 +160,16 @@
           }
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0E1114",
+          "enableRemoteNotifications": false
+        }
+      ]
     ],
     "extra": {
       "eas": {

@@ -13,6 +13,15 @@ import {
 } from "./activityProvider";
 import { readSources } from "./importFiles";
 import { useImport, useLibrary } from "../library/session";
+import { AutoImportSwitch } from "./sync/AutoImportSwitch";
+import {
+  autoImport,
+  checkForRuns,
+  linkImports,
+  savedRuns,
+  setAutoImport,
+} from "./sync/service";
+import { dayKey } from "./sync/sync";
 import { Action, T, Row, useTheme } from "../ui/theme";
 
 function period(offset: number) {
@@ -20,12 +29,6 @@ function period(offset: number) {
   end.setDate(end.getDate() - offset * 14);
   const start = new Date(end);
   start.setDate(end.getDate() - 13);
-  const key = (d: Date) =>
-    [
-      d.getFullYear(),
-      String(d.getMonth() + 1).padStart(2, "0"),
-      String(d.getDate()).padStart(2, "0"),
-    ].join("");
   const label = (d: Date) =>
     d.toLocaleDateString("en-AU", {
       day: "numeric",
@@ -33,19 +36,20 @@ function period(offset: number) {
       year: "numeric",
     });
   return {
-    start: key(start),
-    end: key(end),
+    start: dayKey(start),
+    end: dayKey(end),
     label: label(start) + " – " + label(end),
   };
 }
 
 export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const c = useTheme();
-  const { busy, failed } = useLibrary();
+  const { busy, failed, runs: library } = useLibrary();
   const { importRuns, showProgress, importProgress } = useImport();
   const [connected, setConnected] = useState(false);
   const [runs, setRuns] = useState<Activity[]>([]);
   const [selected, select] = useState<Activity[]>([]);
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState<ProviderTask>("idle");
   const { connecting, message } = providerProgress(status, importProgress);
@@ -102,6 +106,19 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       active = false;
     };
   }, [task, browse, provider]);
+  useEffect(() => {
+    let active = true;
+    void savedRuns(provider, runs, library).then(
+      (ids) => {
+        if (active) setSaved(ids);
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [provider, runs, library]);
+  const unsaved = runs.filter((run) => !saved.has(run.id));
   const disabled = status !== "idle" || busy || failed;
   function action(
     label: string,
@@ -127,9 +144,13 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       (connected ? "Reconnect " : "Connect ") + provider.name,
       async () => {
         if (await provider.connect()) {
+          // Signing in again keeps the runner's choice.
+          const auto = !connected || (await autoImport(provider));
+          if (auto) await setAutoImport(provider, true);
           setConnected(true);
           select([]);
           await browse(0);
+          if (auto) void checkForRuns();
         }
       },
       "connect",
@@ -138,7 +159,15 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const quantity = selected.length;
   return (
     <View style={{ gap: 10 }}>
-      {!connected && connect()}
+      {!connected && (
+        <>
+          {connect()}
+          <T color={c.sub} size={13} style={{ textAlign: "center" }}>
+            New runs then import themselves. You’ll get a notification when one
+            arrives.
+          </T>
+        </>
+      )}
       {connected && (
         <>
           <Row>
@@ -147,6 +176,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
             </T>
             {action("Disconnect", async () => {
               try {
+                await setAutoImport(provider, false);
                 await provider.disconnect();
               } finally {
                 setConnected(await provider.connected());
@@ -155,6 +185,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               }
             })}
           </Row>
+          <AutoImportSwitch provider={provider} />
           <Row>
             {action("‹ Older", () => browse(page + 1))}
             <T color={c.sub} size={12} style={{ flex: 1, textAlign: "center" }}>
@@ -167,6 +198,11 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           {status === "idle" && !error && !runs.length && (
             <T>No runs found. Try an earlier fortnight.</T>
           )}
+          {unsaved.length > 1 &&
+            unsaved.length < 11 &&
+            action(`Select ${unsaved.length} not saved`, async () =>
+              select(unsaved),
+            )}
           {runs.map((run) => {
             const checked = selected.some((s) => s.id === run.id);
             const Icon = checked ? CheckCircle2 : Circle;
@@ -191,7 +227,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                   borderWidth: 1,
                 }}
               >
-                <Row>
+                <Row style={{ gap: 10 }}>
                   <View style={{ gap: 4, flex: 1 }}>
                     <T weight="semi" size={16}>
                       {run.date}
@@ -200,6 +236,11 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                       {run.description}
                     </T>
                   </View>
+                  {saved.has(run.id) && (
+                    <T weight="semi" color={c.sub} size={13}>
+                      Saved
+                    </T>
+                  )}
                   <Icon color={checked ? c.you : c.sub} size={22} />
                 </Row>
               </Pressable>
@@ -213,13 +254,15 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
                 async () => {
-                  const saved = await importRuns(() =>
+                  const result = await importRuns(() =>
                     readSources(
                       selectedSources(provider, selected),
                       showProgress,
                     ),
                   );
-                  if (saved.status === "saved") {
+                  if ("outcomes" in result && result.status !== "failed")
+                    await linkImports(provider, selected, result.outcomes);
+                  if (result.status === "saved") {
                     try {
                       await provider.rememberImport();
                     } catch {
@@ -229,7 +272,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                       );
                     }
                   }
-                  if (shouldDismissImport(saved.status)) router.dismissTo("/");
+                  if (shouldDismissImport(result.status)) router.dismissTo("/");
                 },
                 "import",
               )}

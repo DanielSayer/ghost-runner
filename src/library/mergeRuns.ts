@@ -1,4 +1,10 @@
-import { sameRecording, sensorKeys, watchFields } from "../engine/recording";
+import {
+  fixAt,
+  sameActivity,
+  sameRecording,
+  sensorKeys,
+  watchFields,
+} from "../engine/recording";
 import type { Run, Session, SensorSample } from "../engine/recording";
 
 // Combine two decodes of one recording. Timing comes from the better source;
@@ -66,13 +72,50 @@ function enrich(old: Run, run: Run): Run | undefined {
     ...(session ? { session } : {}),
   };
 }
+// Saved fixes identify a run in bookmarks, segments and shoe links. Keep them
+// and take only the sensors and watch totals from a different export.
+function ontoSavedTrace(old: Run, run: Run): Run {
+  const reading = fixAt(run);
+  const points = old.points.map((p) => {
+    const q = reading(old.start + p.t);
+    const point = { lat: p.lat, lon: p.lon, d: p.d, t: p.t };
+    for (const key of sensorKeys)
+      if (q?.[key] != null) Object.assign(point, { [key]: q[key] });
+    return point;
+  });
+  const moved = points.map((p) => ({ ...p, t: old.start + p.t - run.start }));
+  // Use the watch clock only when it spans the saved fixes without shifting them.
+  const fits = moved.every(
+    (p, i) =>
+      p.t >= 0 &&
+      p.t <= run.duration &&
+      run.start + p.t === old.start + points[i].t,
+  );
+  return {
+    ...(fits ? run : old),
+    points: fits ? moved : points,
+    session: run.session,
+    distance: old.distance,
+    warning: old.warning,
+    gpsStart: old.gpsStart ?? old.start,
+    gpsEnd: old.gpsEnd ?? old.start + old.points.at(-1)!.t,
+  };
+}
+export function savedIndex(saved: Run[], run: Run) {
+  const exact = saved.findIndex((old) => sameRecording(old, run));
+  return exact < 0 ? saved.findIndex((old) => sameActivity(old, run)) : exact;
+}
 export function mergeRuns(saved: Run[], added: Run[]) {
   const runs = [...saved];
   for (const run of added) {
-    const index = runs.findIndex((old) => sameRecording(old, run));
+    const index = savedIndex(runs, run);
     if (index < 0) runs.unshift(run);
     else {
-      const merged = enrich(runs[index], run);
+      const old = runs[index];
+      const merged = enrich(
+        old,
+        sameRecording(old, run) ? run : ontoSavedTrace(old, run),
+      );
       if (merged) runs[index] = merged;
     }
   }

@@ -21,6 +21,9 @@ export type Activity = {
   date: string;
   indoor?: boolean;
   description: string;
+  // Recorded bounds in seconds since 1970, when the provider lists them.
+  start?: number;
+  end?: number;
 };
 
 export interface ActivityProvider {
@@ -49,4 +52,12 @@ export function selectedSources(
   }));
 }
 
-export class ProviderError extends Error {}
+// "reconnect" needs the runner to sign in. "recording" affects one activity.
+export class ProviderError extends Error {
+  constructor(
+    message: string,
+    readonly kind?: "reconnect" | "recording",
+  ) {
+    super(message);
+  }
+}

@@ -108,9 +108,9 @@ function Duplicates() {
         Possible duplicates · {rows.length}
       </T>
       <T>
-        Exact recordings are combined on import. Review runs starting within a
-        minute of each other. Open a summary, then use Manage to delete a
-        duplicate.
+        Different exports of one recording are combined on import. Review runs
+        starting within a minute of each other. Open a summary, then use Manage
+        to delete a duplicate.
       </T>
       {rows.map((r, i) => {
         const { title, subtitle } = runLabels(r);

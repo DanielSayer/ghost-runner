@@ -1,7 +1,7 @@
 import type { Picked } from "../imports/importFiles";
 import type { Outcome } from "../imports/results";
 import { hasRoute, identity } from "../engine/recording";
-import { mergeRuns } from "./mergeRuns";
+import { mergeRuns, savedIndex } from "./mergeRuns";
 import type { Run } from "../engine/recording";
 import { compare } from "../engine/alignment";
 import { sameLog, validLog, type RunLog } from "../engine/runLog";
@@ -118,11 +118,14 @@ export function batch(saved: Run[], files: Picked[]) {
       runs = next;
       return { name, status: "Imported", runId: identity(file.run) };
     }
+    // Another export of a saved run can have different fixes, so link the receipt
+    // to the run that was kept.
+    const runId = identity(runs[savedIndex(runs, file.run)]);
     if (next.some((r, i) => r !== runs[i])) {
       runs = next;
-      return { name, status: "Refreshed", runId: identity(file.run) };
+      return { name, status: "Refreshed", runId };
     }
-    return { name, status: "Already saved", runId: identity(file.run) };
+    return { name, status: "Already saved", runId };
   });
   return { runs, outcomes };
 }

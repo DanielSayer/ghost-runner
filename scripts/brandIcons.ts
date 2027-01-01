@@ -21,6 +21,8 @@ async function main() {
       // Launchers can mask everything outside the middle two thirds.
       ["android-icon-foreground", 1024, art(1024, 0.48, you)],
       ["android-icon-monochrome", 1024, art(1024, 0.48, "#fff")],
+      // Android status bars draw the alpha channel at 24 dp.
+      ["notification-icon", 96, art(96, 0.9, "#fff")],
       ["splash-icon", 1024, art(1024, 0.48, you)],
       ["favicon", 48, art(48, 0.96, you)],
     ] as const) {
