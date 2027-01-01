@@ -24,7 +24,7 @@ Connecting COROS turns on automatic imports. The switch sits with the connection
 
 ## Duplicates
 
-- The COROS list marks saved runs and offers to select the rest. A run counts as saved when it was imported from that list, or when its start and end match a saved run within a few seconds. Automatic imports skip these without a download. Choosing a saved run again still refreshes its sensors.
+- The COROS list shows saved runs as plain ticked rows, so cards are only for runs still to import, and offers to select the rest. It names the activity type only when it is not an outdoor run. A run counts as saved when it was imported from that list, or when its start and end match a saved run within a few seconds. Automatic imports skip these without a download. Choosing a saved run again still refreshes its sensors.
 - Different exports of one recording are merged. GPX files can round coordinates or drop fixes compared with the FIT. Import compares fixes from the same second: 90% must have a counterpart, with a median difference of 1 m and a 95th percentile of 2 m at most. Start and finish must be within 30 seconds. Two watches worn on the same run normally differ by more, so a partner's recording stays separate. These limits are heuristics tested on synthetic tracks.
 - The saved fixes, name and links are kept. Only sensors and watch totals are added, because bookmarks, segments and shoes refer to the saved fixes.
 - Duplicates saved before this change stay as they are. Review them in Settings → Data.

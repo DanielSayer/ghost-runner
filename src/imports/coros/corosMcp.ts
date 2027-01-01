@@ -85,6 +85,9 @@ export function activities(
     const distance = row.match(/Distance:\s*([^|\n]+)/)?.[1].trim();
     const bound = (name: string) =>
       Number(row.match(new RegExp(name + "Timestamp=(\\d+)"))?.[1]);
+    // Most runs are outdoors, so only name the other kinds.
+    const kind = row.split(/\s+[—–-]\s+|\n/)[0];
+    const totals = [distance, duration].filter(Boolean);
     const start = bound("start"),
       end = bound("end");
     rows.push({
@@ -92,9 +95,10 @@ export function activities(
       ...(end > start && { start, end }),
       ...(ids[2] === "101" && { indoor: true }),
       date,
-      description: [row.split(/\s+[—–-]\s+|\n/)[0], distance, duration]
-        .filter(Boolean)
-        .join(" · "),
+      description: (kind === "Outdoor Run" && totals.length
+        ? totals
+        : [kind, ...totals]
+      ).join(" · "),
     });
   }
   if (!rows.length && (partial || !/\(0 records?\)/i.test(text)))

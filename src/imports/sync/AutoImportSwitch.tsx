@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, Linking, Switch, View } from "react-native";
+import { AppState, Linking, Switch } from "react-native";
 import { Action, Card, Row, T, useTheme } from "../../ui/theme";
 import type { ActivityProvider } from "../activityProvider";
 import {
@@ -50,15 +50,9 @@ export function AutoImportSwitch({ provider }: { provider: ActivityProvider }) {
   return (
     <Card style={{ gap: 10 }}>
       <Row style={{ gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <T weight="semi" size={16}>
-            Import new runs automatically
-          </T>
-          <T color={c.sub} size={13}>
-            Checks in the background and when you open the app. Android chooses
-            the timing, usually every 15 minutes or more.
-          </T>
-        </View>
+        <T weight="semi" size={16} style={{ flex: 1 }}>
+          Import new runs automatically
+        </T>
         <Switch
           accessibilityLabel="Import new runs automatically"
           disabled={on === undefined}

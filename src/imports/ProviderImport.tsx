@@ -1,7 +1,7 @@
 import { shouldDismissImport } from "./results";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { CheckCircle2, Circle } from "lucide-react-native";
+import { Check, CheckCircle2, Circle } from "lucide-react-native";
 import { router } from "expo-router";
 import {
   ProviderError,
@@ -41,6 +41,13 @@ function period(offset: number) {
     label: label(start) + " – " + label(end),
   };
 }
+
+const dayLabel = ({ date }: Activity) =>
+  new Date(date + "T00:00").toLocaleDateString("en-AU", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 
 export function ProviderImport({ provider }: { provider: ActivityProvider }) {
   const c = useTheme();
@@ -205,11 +212,19 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
             )}
           {runs.map((run) => {
             const checked = selected.some((s) => s.id === run.id);
-            const Icon = checked ? CheckCircle2 : Circle;
+            const done = saved.has(run.id);
+            const Icon = checked ? CheckCircle2 : done ? Check : Circle;
             return (
               <Pressable
                 key={run.id}
                 accessibilityRole="checkbox"
+                accessibilityLabel={[
+                  dayLabel(run),
+                  run.description,
+                  done && "Saved",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
                 accessibilityState={{ checked }}
                 disabled={disabled || (!checked && quantity >= 10)}
                 onPress={() =>
@@ -220,28 +235,32 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                   )
                 }
                 style={{
-                  padding: 14,
-                  backgroundColor: c.panel,
+                  minHeight: done ? 44 : 56,
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  justifyContent: "center",
+                  backgroundColor: done ? undefined : c.panel,
                   borderRadius: c.radius,
-                  borderColor: checked ? c.you : c.line,
+                  borderColor: checked ? c.you : done ? "transparent" : c.line,
                   borderWidth: 1,
                 }}
               >
                 <Row style={{ gap: 10 }}>
-                  <View style={{ gap: 4, flex: 1 }}>
-                    <T weight="semi" size={16}>
-                      {run.date}
-                    </T>
-                    <T color={c.sub} size={13}>
-                      {run.description}
-                    </T>
-                  </View>
-                  {saved.has(run.id) && (
-                    <T weight="semi" color={c.sub} size={13}>
-                      Saved
-                    </T>
-                  )}
-                  <Icon color={checked ? c.you : c.sub} size={22} />
+                  <T
+                    weight={done ? "body" : "semi"}
+                    color={done ? c.sub : undefined}
+                    size={15}
+                  >
+                    {dayLabel(run)}
+                  </T>
+                  <T
+                    color={c.sub}
+                    size={13}
+                    style={{ flex: 1, textAlign: "right" }}
+                  >
+                    {run.description}
+                  </T>
+                  <Icon color={checked ? c.you : c.sub} size={20} />
                 </Row>
               </Pressable>
             );
@@ -249,7 +268,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           {quantity > 0 && (
             <>
               <T color={c.sub} size={13}>
-                {selected.map((r) => r.date).join(", ")}
+                {selected.map(dayLabel).join(" · ")}
               </T>
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
@@ -279,9 +298,11 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
               {action("Clear selection", async () => select([]))}
             </>
           )}
-          <T color={c.sub} size={13}>
-            Up to 10 runs at once, 50 downloads per 24 hours
-          </T>
+          {unsaved.length > 0 && (
+            <T color={c.sub} size={13}>
+              Up to 10 runs at once, 50 downloads per 24 hours
+            </T>
+          )}
           {(error || connecting) && (
             <>
               {action("Retry", () => browse(page))}
