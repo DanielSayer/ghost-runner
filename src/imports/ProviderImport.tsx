@@ -29,18 +29,22 @@ function period(offset: number) {
   end.setDate(end.getDate() - offset * 14);
   const start = new Date(end);
   start.setDate(end.getDate() - 13);
-  const label = (d: Date) =>
+  const label = (d: Date, year = false) =>
     d.toLocaleDateString("en-AU", {
       day: "numeric",
       month: "short",
-      year: "numeric",
+      ...(year && { year: "numeric" }),
     });
+  const past = end.getFullYear() !== new Date().getFullYear();
   return {
     start: dayKey(start),
     end: dayKey(end),
-    label: label(start) + " – " + label(end),
+    label: label(start) + " – " + label(end, past),
   };
 }
+
+// Keeps one import short and well inside provider download limits.
+const most = 10;
 
 const dayLabel = ({ date }: Activity) =>
   new Date(date + "T00:00").toLocaleDateString("en-AU", {
@@ -125,7 +129,6 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
       active = false;
     };
   }, [provider, runs, library]);
-  const unsaved = runs.filter((run) => !saved.has(run.id));
   const disabled = status !== "idle" || busy || failed;
   function action(
     label: string,
@@ -164,6 +167,20 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
     );
   }
   const quantity = selected.length;
+  // A selection carries over between fortnights, so offer a way to drop it.
+  const hidden =
+    status === "idle" &&
+    selected.some((s) => !runs.some((run) => run.id === s.id));
+  function toggle(run: Activity) {
+    const rest = selected.filter((s) => s.id !== run.id);
+    if (rest.length < quantity) select(rest);
+    else if (quantity < most) select([...selected, run]);
+    else
+      Alert.alert(
+        `Import up to ${most} runs at once`,
+        "Import these first, then choose more.",
+      );
+  }
   return (
     <View style={{ gap: 10 }}>
       {!connected && (
@@ -179,7 +196,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
         <>
           <Row>
             <T weight="semi" size={17}>
-              {provider.name} connected
+              {provider.name}
             </T>
             {action("Disconnect", async () => {
               try {
@@ -205,11 +222,6 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           {status === "idle" && !error && !runs.length && (
             <T>No runs found. Try an earlier fortnight.</T>
           )}
-          {unsaved.length > 1 &&
-            unsaved.length < 11 &&
-            action(`Select ${unsaved.length} not saved`, async () =>
-              select(unsaved),
-            )}
           {runs.map((run) => {
             const checked = selected.some((s) => s.id === run.id);
             const done = saved.has(run.id);
@@ -226,14 +238,8 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                   .filter(Boolean)
                   .join(", ")}
                 accessibilityState={{ checked }}
-                disabled={disabled || (!checked && quantity >= 10)}
-                onPress={() =>
-                  select(
-                    checked
-                      ? selected.filter((s) => s.id !== run.id)
-                      : [...selected, run],
-                  )
-                }
+                disabled={disabled}
+                onPress={() => toggle(run)}
                 style={{
                   minHeight: done ? 44 : 56,
                   paddingHorizontal: 14,
@@ -267,9 +273,6 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           })}
           {quantity > 0 && (
             <>
-              <T color={c.sub} size={13}>
-                {selected.map(dayLabel).join(" · ")}
-              </T>
               {action(
                 "Import " + quantity + (quantity === 1 ? " run" : " runs"),
                 async () => {
@@ -295,13 +298,8 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                 },
                 "import",
               )}
-              {action("Clear selection", async () => select([]))}
+              {hidden && action("Clear selection", async () => select([]))}
             </>
-          )}
-          {unsaved.length > 0 && (
-            <T color={c.sub} size={13}>
-              Up to 10 runs at once, 50 downloads per 24 hours
-            </T>
           )}
           {(error || connecting) && (
             <>

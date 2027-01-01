@@ -17,7 +17,7 @@ export default function ImportRuns() {
   const c = useTheme();
   const { busy, failed, retry } = useLibrary();
   const { importRuns, importProgress } = useImport();
-  const [help, setHelp] = useState<"watch" | "history">();
+  const [help, setHelp] = useState(false);
   const [guideError, setGuideError] = useState<string>();
   const [provider] = useState(corosProvider);
   const save =
@@ -29,7 +29,7 @@ export default function ImportRuns() {
   const topics = [
     {
       id: "watch",
-      title: "How to export a run from COROS",
+      title: "One run",
       steps: [
         "In COROS, open Activities and tap your run.",
         "Tap \u22ef then Export Data and choose .FIT.",
@@ -42,7 +42,7 @@ export default function ImportRuns() {
     },
     {
       id: "history",
-      title: "Import COROS history",
+      title: "Full history",
       steps: [
         "On a computer, open Activity List in COROS Training Hub.",
         "Select Export Data, choose FIT and enter your email.",
@@ -62,87 +62,75 @@ export default function ImportRuns() {
           </Card>
         )}
         {installed && <ProviderImport provider={provider} />}
-        <View style={{ gap: 10 }}>
-          <Action
-            kind={installed ? "secondary" : "primary"}
-            label="Choose files"
-            text={busy ? importProgress || "Importing…" : "Choose files"}
-            icon={FolderOpen}
-            disabled={busy || failed}
-            press={() => {
-              void importRuns().then((result) => {
-                if (shouldDismissImport(result.status)) router.dismissTo("/");
-              });
-            }}
-            style={{ minHeight: 52 }}
-          />
-          <T color={c.sub} size={13} style={{ textAlign: "center" }}>
-            FIT, GPX or ZIP
-          </T>
-        </View>
+        <Action
+          kind={installed ? "secondary" : "primary"}
+          label="Choose files"
+          text={busy ? importProgress || "Importing…" : "Choose files"}
+          icon={FolderOpen}
+          disabled={busy || failed}
+          press={() => {
+            void importRuns().then((result) => {
+              if (shouldDismissImport(result.status)) router.dismissTo("/");
+            });
+          }}
+          style={{ minHeight: 52 }}
+        />
         <Card style={{ paddingVertical: 4 }}>
-          {topics.map(({ id, title, steps, url }, i) => {
-            const expanded = help === id;
-            return (
-              <View
-                key={id}
-                style={{ borderTopWidth: i ? 1 : 0, borderColor: c.line }}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                  onPress={() => setHelp(expanded ? undefined : id)}
-                  style={{
-                    minHeight: 58,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                  }}
-                >
-                  <T weight="semi" size={15} style={{ flex: 1 }}>
-                    {title}
-                  </T>
-                  <Disclosure open={expanded} size={20} color={c.sub} />
-                </Pressable>
-                {expanded && (
-                  <Reveal style={{ gap: 10, paddingBottom: 12 }}>
-                    {steps.map((step, index) => (
-                      <View key={step} style={{ flexDirection: "row", gap: 8 }}>
-                        <T
-                          weight="bold"
-                          color={c.you}
-                          style={{ width: 20, lineHeight: 21 }}
-                        >
-                          {index + 1}
-                        </T>
-                        <T color={c.sub} style={{ flex: 1, lineHeight: 21 }}>
-                          {step}
-                        </T>
-                      </View>
-                    ))}
-                    <Action
-                      kind="secondary"
-                      label="Official COROS guide"
-                      text="COROS guide"
-                      icon={ExternalLink}
-                      style={{ alignSelf: "flex-start" }}
-                      press={() => {
-                        setGuideError(undefined);
-                        void Linking.openURL(url).catch(() =>
-                          setGuideError(id),
-                        );
-                      }}
-                    />
-                    {guideError === id && (
-                      <T color={c.warning}>
-                        Couldn’t open the COROS guide. Try again.
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: help }}
+            onPress={() => setHelp(!help)}
+            style={{
+              minHeight: 58,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <T weight="semi" size={15} style={{ flex: 1 }}>
+              How to export from COROS
+            </T>
+            <Disclosure open={help} size={20} color={c.sub} />
+          </Pressable>
+          {help && (
+            <Reveal style={{ gap: 24, paddingBottom: 12 }}>
+              {topics.map(({ id, title, steps, url }) => (
+                <View key={id} style={{ gap: 10 }}>
+                  <T weight="semi">{title}</T>
+                  {steps.map((step, index) => (
+                    <View key={step} style={{ flexDirection: "row", gap: 8 }}>
+                      <T
+                        weight="bold"
+                        color={c.you}
+                        style={{ width: 20, lineHeight: 21 }}
+                      >
+                        {index + 1}
                       </T>
-                    )}
-                  </Reveal>
-                )}
-              </View>
-            );
-          })}
+                      <T color={c.sub} style={{ flex: 1, lineHeight: 21 }}>
+                        {step}
+                      </T>
+                    </View>
+                  ))}
+                  <Action
+                    kind="secondary"
+                    label={"Official COROS guide: " + title}
+                    text="COROS guide"
+                    icon={ExternalLink}
+                    style={{ alignSelf: "flex-start" }}
+                    press={() => {
+                      setGuideError(undefined);
+                      void Linking.openURL(url).catch(() => setGuideError(id));
+                    }}
+                  />
+                  {guideError === id && (
+                    <T color={c.warning}>
+                      Couldn’t open the COROS guide. Try again.
+                    </T>
+                  )}
+                </View>
+              ))}
+            </Reveal>
+          )}
         </Card>
       </ScrollView>
     </Screen>
