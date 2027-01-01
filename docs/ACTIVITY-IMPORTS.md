@@ -2,13 +2,32 @@
 
 ## Connect COROS
 
-In an installed development or release build, open **Import → Connect COROS**. Sign in with COROS and authorise access. Choose outdoor, indoor, trail or track runs across two-week windows, then tap **Import**. For a comparison, choose two attempts on the same route. The app checks the list when you open Import and downloads only selected recordings. **Disconnect** removes the saved credentials from the phone and requests token revocation. Imported runs stay in the library.
+In an installed development or release build, open **Import → Connect COROS**. Sign in with COROS and authorise access. Choose outdoor, indoor, trail or track runs across two-week windows, then tap **Import**. For a comparison, choose two attempts on the same route. Opening Import refreshes the list. Selected runs download straight away, and [new runs can import themselves](#automatic-imports). **Disconnect** removes the saved credentials from the phone and requests token revocation. Imported runs stay in the library.
 
 The [COROS MCP integration](https://support.coros.com/hc/en-us/articles/53181619102996-Build-on-COROS-MCP) uses a public OAuth client, PKCE and SecureStore. COROS accepts a loopback redirect and rejected the custom app scheme during registration. The temporary listener binds only to 127.0.0.1 on port 48965. The app scheme carries a completion signal without the authorisation code. The native socket module requires a fresh build. Expo Go and web retain file imports.
 
-The app requests up to 50 summaries per fortnight and allows 10 selections at once. [COROS limits FIT exports](https://github.com/coroslab/COROS-MCP/blob/main/docs/en/tools.md) to 50 per platform user per 24 hours. Duplicate detection happens after download. There is no background sync. Activity lists depend on the English text format returned by COROS. If only part of the list can be read, the app warns that some runs are missing and keeps the readable ones. Shared files that cannot be resolved appear as individual failures so other files can still import.
+The app requests up to 50 summaries per fortnight and allows 10 selections at once. [COROS limits FIT exports](https://github.com/coroslab/COROS-MCP/blob/main/docs/en/tools.md) to 50 per platform user per 24 hours. Activity lists depend on the English text format returned by COROS. If only part of the list can be read, the app warns that some runs are missing and keeps the readable ones. Shared files that cannot be resolved appear as individual failures so other files can still import.
 
 Live checks covered discovery, public client registration and redirect to COROS sign-in. A separate authenticated COROS connector confirmed the summary format. Synthetic tests cover MCP messages, selection, FIT decoding, duplicates and matching. Android Expo Go exercised the fallback and a temporary test provider. Installed Android and iOS still need sign-in, cancellation, callback, real FIT import, refresh and revocation checks.
+
+## Automatic imports
+
+Connecting COROS turns on automatic imports. The switch sits with the connection on Import and in Settings → Connections. Someone who connected before this existed turns it on there. Disconnecting turns it off. Signing in again keeps the choice and catches up on runs missed meanwhile.
+
+- A background task asks Android for a check every 15 minutes, the shortest interval it allows. Android decides when it runs. Battery saving can delay it, it needs a network, and a force stop ends it until the app is next opened. Opening or returning to the app also checks, at most once a minute. The watch must have synced to the COROS phone app first.
+- Each new run is downloaded, saved and announced with a local notification that opens its summary. It shows distance, time and pace in the runner's units. Names and places stay off the lock screen. If notifications are refused, runs still import. A lost COROS session is reported once.
+- There is no push server. COROS MCP has no webhook, and a server would have to hold COROS tokens and recordings. Web push would also need a browser, while COROS sign-in only works in the installed app.
+- Checks cover runs from the day automatic imports were turned on, within the last 14 days, so a late watch sync still counts. Older history stays in the list. Downloading it automatically could use up the COROS limit.
+- At most five runs download per check. An unreadable recording is tried three times, then left for a manual import. Connection and quota errors are retried at the next check.
+
+`src/imports/sync/sync.ts` works with any `ActivityProvider`. To automate another service, implement that interface and add it to `providers` in `src/imports/sync/service.ts`. Each provider has its own ledger on the device, outside backups. It links activities to saved runs, which stops a run deleted in the app from coming back. `index.js` defines the task before Router because Android can start the app without a screen and Router only loads routes when it renders.
+
+## Duplicates
+
+- The COROS list marks saved runs and offers to select the rest. A run counts as saved when it was imported from that list, or when its start and end match a saved run within a few seconds. Automatic imports skip these without a download. Choosing a saved run again still refreshes its sensors.
+- Different exports of one recording are merged. GPX files can round coordinates or drop fixes compared with the FIT. Import compares fixes from the same second: 90% must have a counterpart, with a median difference of 1 m and a 95th percentile of 2 m at most. Start and finish must be within 30 seconds. Two watches worn on the same run normally differ by more, so a partner's recording stays separate. These limits are heuristics tested on synthetic tracks.
+- The saved fixes, name and links are kept. Only sensors and watch totals are added, because bookmarks, segments and shoes refer to the saved fixes.
+- Duplicates saved before this change stay as they are. Review them in Settings → Data.
 
 ## Phone journey
 
@@ -16,7 +35,7 @@ Use **Import runs** on Home, above the latest run so the action stays visible as
 
 In a newly built development or release app, Share / Open in Ghost Runner is also configured. Availability depends on the exporting app's file MIME type and OS. Expo Go uses the file picker; it cannot register Ghost Runner's native document types, Android intent filters or iOS share extension. An older installed binary needs rebuilding with EAS to include these native changes. A JavaScript update alone is insufficient.
 
-Other watch apps can export FIT or GPX activities. GPX needs GPS positions and timestamps; route-only files cannot be replayed. Automatic account sync remains future work.
+Other watch apps can export FIT or GPX activities. GPX needs GPS positions and timestamps; route-only files cannot be replayed. Automatic imports currently support COROS only.
 
 COROS history export officially requires a desktop computer: Training Hub → Activity List → Export Data → FIT. COROS emails the export; save the attachment on the phone and import the ZIP or individual files. The in-app guide keeps this separate from individual mobile exports.
 
