@@ -284,3 +284,49 @@ export function sameRecording(old: Run, run: Run) {
     })
   );
 }
+
+// Exports of one activity can round coordinates, trim milliseconds or thin out
+// fixes. Compare fixes from the same second. Two watches on the same run drift
+// apart by more than rounding does, so a running partner stays separate.
+const exportRounding = { median: 1, p95: 2 };
+export function sameActivity(old: Run, run: Run) {
+  if (sameRecording(old, run)) return true;
+  if (!hasRoute(old) || !hasRoute(run)) return false;
+  const [sparse, dense] =
+    old.points.length <= run.points.length ? [old, run] : [run, old];
+  const at = (r: Run, i: number) => r.start + r.points.at(i)!.t;
+  if (
+    Math.abs(at(sparse, 0) - at(dense, 0)) > 30 ||
+    Math.abs(at(sparse, -1) - at(dense, -1)) > 30
+  )
+    return false;
+  const errors: number[] = [];
+  const counterpart = fixAt(dense);
+  for (const p of sparse.points) {
+    const q = counterpart(sparse.start + p.t);
+    if (q) errors.push(metres(p, q));
+  }
+  if (errors.length < 10 || errors.length < sparse.points.length * 0.9)
+    return false;
+  errors.sort((a, b) => a - b);
+  const quantile = (f: number) => errors[Math.floor((errors.length - 1) * f)];
+  return (
+    quantile(0.5) <= exportRounding.median &&
+    quantile(0.95) <= exportRounding.p95
+  );
+}
+
+// Look up the fix recorded within the same second. Ask in time order.
+export function fixAt(run: Run) {
+  let i = 0;
+  return (time: number): Point | undefined => {
+    const t = time - run.start;
+    const { points } = run;
+    while (
+      i + 1 < points.length &&
+      Math.abs(points[i + 1].t - t) <= Math.abs(points[i].t - t)
+    )
+      i++;
+    return Math.abs(points[i].t - t) < 0.5 ? points[i] : undefined;
+  };
+}

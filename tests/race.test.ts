@@ -5,7 +5,9 @@ import { Encoder } from "@garmin/fitsdk";
 import { gpx, fit } from "../src/imports/decode";
 import { mergeRuns } from "../src/library/mergeRuns";
 import { compare } from "../src/engine/alignment";
-import { track } from "../src/engine/recording";
+import { identity, track } from "../src/engine/recording";
+import { batch } from "../src/library/catalog";
+import { decodeRuns } from "../src/library/decodeRuns";
 import { sample } from "../src/engine/sampling";
 const [a, b] = ["a", "b"].map((id) =>
   gpx(id, readFileSync("fixtures/loop-run-" + id + ".gpx", "utf8")),
@@ -63,7 +65,7 @@ test("ghost marker maps back to the aligned position", () => {
   }
 });
 
-test("refresh upgrades only identical timed fixes and preserves saved names", () => {
+test("refresh upgrades the same recording and preserves saved names", () => {
   const old = { ...a, gpsStart: undefined, gpsEnd: undefined };
   const updated = track(
     "renamed",
@@ -81,18 +83,72 @@ test("refresh upgrades only identical timed fixes and preserves saved names", ()
   assert.equal(next[0].duration, 303);
   assert.equal(next[1], b);
   assert.equal(old.duration, 300);
-  const changed = {
-    ...updated,
-    points: updated.points.map((p, i) =>
-      i === 2 ? { ...p, lat: p.lat + 0.00001 } : p,
-    ),
-  };
-  assert.equal(mergeRuns(saved, [changed]).length, 3);
-  const retimed = {
-    ...updated,
-    points: updated.points.map((p, i) => (i === 2 ? { ...p, t: p.t + 1 } : p)),
-  };
-  assert.equal(mergeRuns(saved, [retimed]).length, 3);
+  // A different start time is another run, even along the same line.
+  const later = { ...updated, start: updated.start + 60, gpsStart: 60 };
+  assert.equal(mergeRuns(saved, [later]).length, 3);
+});
+
+// A 20 minute run with a fix every second.
+const watch = Array.from({ length: 1200 }, (_, i) => ({
+  lat: -33.8 + Math.sin(i / 180) * 0.005,
+  lon: 151.2 + Math.cos(i / 180) * 0.005,
+  t: 1_700_000_000 + i,
+}));
+const session = { start: 1_699_999_998, elapsed: 1204, avgHr: 150 };
+
+test("another export of a saved run adds sensors without duplicating or moving it", () => {
+  const rounded = watch
+    .filter((_, i) => i % 3 === 0)
+    .map((p) => ({
+      ...p,
+      lat: Number(p.lat.toFixed(5)),
+      lon: Number(p.lon.toFixed(5)),
+    }));
+  const original = track(
+    "run.fit",
+    watch.map((p) => ({ ...p, hr: 150 })),
+    session,
+  );
+  const saved = track("Morning", rounded);
+  const { runs, outcomes } = batch([saved], [{ name: "fit", run: original }]);
+  assert.equal(runs.length, 1);
+  assert.equal(outcomes[0].status, "Refreshed");
+  assert.equal(outcomes[0].runId, identity(saved));
+  assert.equal(identity(runs[0]), identity(saved));
+  assert.equal(runs[0].name, "Morning");
+  assert.equal(runs[0].distance, saved.distance);
+  assert.equal(runs[0].duration, 1204);
+  assert.equal(runs[0].session?.avgHr, 150);
+  assert.ok(runs[0].points.every((p) => p.hr === 150));
+  assert.equal(decodeRuns(JSON.stringify(runs)).length, 1);
+  // The reverse order has nothing to add, as does a second attempt.
+  assert.equal(mergeRuns([original], [saved])[0], original);
+  assert.equal(mergeRuns(runs, [original])[0], runs[0]);
+});
+
+test("a watch clock that misses saved fixes leaves their times alone", () => {
+  const saved = track("gpx", watch);
+  const late = track("fit", watch.slice(5), {
+    ...session,
+    start: watch[5].t,
+    elapsed: 1195,
+  });
+  const [run] = mergeRuns([saved], [late]);
+  assert.equal(identity(run), identity(saved));
+  assert.equal(run.start, saved.start);
+  assert.equal(run.session?.avgHr, 150);
+});
+
+test("a partner running alongside stays a separate recording", () => {
+  const partner = track(
+    "partner",
+    watch.map((p, i) => ({
+      ...p,
+      lat: p.lat + (2.5 + Math.sin(i / 20)) / 111195,
+    })),
+    session,
+  );
+  assert.equal(mergeRuns([track("me", watch, session)], [partner]).length, 2);
 });
 
 test("unobserved session edges are flagged and long tails prevent matching", () => {
