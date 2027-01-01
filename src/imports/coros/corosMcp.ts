@@ -83,8 +83,13 @@ export function activities(
     }
     const duration = row.match(/Duration:\s*([^|\n]+)/)?.[1].trim();
     const distance = row.match(/Distance:\s*([^|\n]+)/)?.[1].trim();
+    const bound = (name: string) =>
+      Number(row.match(new RegExp(name + "Timestamp=(\\d+)"))?.[1]);
+    const start = bound("start"),
+      end = bound("end");
     rows.push({
       id: ids[2] + ":" + ids[1],
+      ...(end > start && { start, end }),
       ...(ids[2] === "101" && { indoor: true }),
       date,
       description: [row.split(/\s+[—–-]\s+|\n/)[0], distance, duration]
@@ -109,7 +114,7 @@ export function recording(result: Result) {
     (b) => b.type === "resource" && b.resource?.blob,
   )?.resource?.blob;
   if (!blob || blob.length > Math.ceil(limits.file / 3) * 4)
-    throw new ProviderError(unreadable);
+    throw new ProviderError(unreadable, "recording");
   return toByteArray(blob);
 }
 
@@ -148,7 +153,7 @@ export function createMcp(
         body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
       });
       if (res.status === 401 || res.status === 403)
-        throw new ProviderError(reconnect);
+        throw new ProviderError(reconnect, "reconnect");
       if (res.status === 429) throw new ProviderError(quota);
       if (!res.ok) throw new ProviderError(unavailable);
       if (notification) return {};
@@ -177,13 +182,13 @@ export function createMcp(
               : "";
           if (/quota|limit reached|50 files/i.test(message))
             throw new ProviderError(quota);
-          throw new ProviderError(
+          if (
             method === "tools/call" &&
-              "name" in params &&
-              params.name === "downloadActivityFitFiles"
-              ? unreadable
-              : unavailable,
-          );
+            "name" in params &&
+            params.name === "downloadActivityFitFiles"
+          )
+            throw new ProviderError(unreadable, "recording");
+          throw new ProviderError(unavailable);
         }
         if (method === "initialize")
           session = res.headers.get("mcp-session-id");

@@ -39,11 +39,9 @@ async function post(
         : new URLSearchParams(data as Record<string, string>).toString(),
     });
     if (!response.ok)
-      throw new ProviderError(
-        response.status === 400 || response.status === 401
-          ? reconnect
-          : unavailable,
-      );
+      throw response.status === 400 || response.status === 401
+        ? new ProviderError(reconnect, "reconnect")
+        : new ProviderError(unavailable);
     if (url.endsWith("/revoke")) return;
     return await response.json();
   } finally {
@@ -161,13 +159,17 @@ async function authorise(client: Client) {
   }
 }
 
-async function exchange(client: Client, params: Record<string, string>) {
+async function exchange(
+  client: Client,
+  params: Record<string, string>,
+  current = async () => true,
+) {
   const result = await post(client.issuer + "/oauth2/token", {
     client_id: client.clientId,
     resource: client.issuer + "/mcp",
     ...params,
   });
-  if (!result) throw new ProviderError(reconnect);
+  if (!result) throw new ProviderError(reconnect, "reconnect");
   const session: Session = {
     issuer: client.issuer,
     clientId: client.clientId,
@@ -175,25 +177,34 @@ async function exchange(client: Client, params: Record<string, string>) {
     refresh: result.refresh_token ?? params.refresh_token,
     expires: Date.now() + 1000 * (result.expires_in ?? 300),
   };
-  if (!validSession(session)) throw new ProviderError(reconnect);
-  await SecureStore.setItemAsync(key, JSON.stringify(session));
+  if (!validSession(session)) throw new ProviderError(reconnect, "reconnect");
+  if (!(await current())) throw new ProviderError(reconnect, "reconnect");
+  // Background imports also run while an iPhone is locked.
+  await SecureStore.setItemAsync(key, JSON.stringify(session), {
+    keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+  });
   return session;
 }
 async function read(): Promise<Session | null> {
   const value = await SecureStore.getItemAsync(key);
   return stored(value, validSession);
 }
+// A refresh token can be single use. Share one refresh between the background
+// check and open screens, and never restore a session removed meanwhile.
+let refreshing: Promise<Session> | undefined;
 async function access() {
   const session = await read();
-  if (!session) throw new ProviderError(reconnect);
+  if (!session) throw new ProviderError(reconnect, "reconnect");
   if (session.expires > Date.now() + 30000) return session.access;
-  if (!session.refresh) throw new ProviderError(reconnect);
-  return (
-    await exchange(session, {
-      grant_type: "refresh_token",
-      refresh_token: session.refresh,
-    })
-  ).access;
+  if (!session.refresh) throw new ProviderError(reconnect, "reconnect");
+  refreshing ??= exchange(
+    session,
+    { grant_type: "refresh_token", refresh_token: session.refresh },
+    async () => (await read())?.refresh === session.refresh,
+  ).finally(() => {
+    refreshing = undefined;
+  });
+  return (await refreshing).access;
 }
 export function corosProvider(): ActivityProvider {
   const lastImportKey = "ghost-coros-last";
@@ -201,7 +212,7 @@ export function corosProvider(): ActivityProvider {
   async function api() {
     if (mcp) return mcp;
     const session = await read();
-    if (!session) throw new ProviderError(reconnect);
+    if (!session) throw new ProviderError(reconnect, "reconnect");
     return (mcp = createMcp(session.issuer + "/mcp", access));
   }
   return {

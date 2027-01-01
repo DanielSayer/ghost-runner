@@ -2,6 +2,7 @@ import {
   createContext,
   memo,
   useContext,
+  useEffect,
   useState,
   useCallback,
   useMemo,
@@ -16,9 +17,8 @@ import { router } from "expo-router";
 import { hasRoute, type Run } from "../engine/recording";
 import { pick } from "../imports/localFiles";
 import { hasSkippedFiles, type Outcome } from "../imports/results";
-import Storage from "../storage/storage";
-import { libraryStorage } from "./storage";
-import { createLibraryStore, type ImportReader } from "./libraryStore";
+import type { createLibraryStore, ImportReader } from "./libraryStore";
+import { adoptLibrary, sharedLibrary } from "./shared";
 
 import { displayCourseName } from "./courseName";
 import { useReplaySession } from "./useReplaySession";
@@ -105,11 +105,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     report([]);
     return reader();
   }, []);
-  const [store] = useState(() =>
-    createLibraryStore(libraryStorage(Storage), () =>
-      readImport(() => pick(showProgress)),
-    ),
-  );
+  const [store] = useState(sharedLibrary);
+  useEffect(() => adoptLibrary(store), [store]);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.snapshot,
@@ -135,8 +132,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const importRuns = useCallback(
     async (reader?: ImportReader) => {
-      const result = await store.importRuns(
-        reader ? () => readImport(reader) : undefined,
+      const result = await store.importRuns(() =>
+        readImport(reader ?? (() => pick(showProgress))),
       );
       if (result.status === "busy") return result;
       showProgress("");

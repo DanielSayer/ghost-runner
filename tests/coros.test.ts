@@ -85,6 +85,8 @@ test("COROS text preserves large identifiers and distinguishes empty from change
   assert.deepEqual(activities(sample), [
     {
       id: "100:987654321011121314",
+      start: 123,
+      end: 456,
       date: "2026-01-02",
       description: "Outdoor Run · 5.00 km · 0:24:00",
     },

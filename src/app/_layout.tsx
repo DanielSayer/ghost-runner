@@ -1,5 +1,6 @@
 import { AppearanceProvider } from "../ui/Appearance";
 import { IncomingImports } from "../imports/IncomingImports";
+import { AutoImport } from "../imports/sync/AutoImport";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -47,6 +48,7 @@ function Navigation() {
   return (
     <SessionProvider>
       <IncomingImports />
+      <AutoImport />
       <StatusBar style={c.dark ? "light" : "dark"} />
       <ThemeProvider value={navigationTheme}>
         {/* Android can expose the parent between native screens during a pop. */}
