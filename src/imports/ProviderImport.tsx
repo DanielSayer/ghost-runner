@@ -227,7 +227,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
                   borderWidth: 1,
                 }}
               >
-                <Row>
+                <Row style={{ gap: 10 }}>
                   <View style={{ gap: 4, flex: 1 }}>
                     <T weight="semi" size={16}>
                       {run.date}
