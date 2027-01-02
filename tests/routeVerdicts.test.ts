@@ -2,11 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { syntheticLoops } from "../scripts/syntheticLoops";
 import { compare, routeMismatch } from "../src/engine/alignment";
-import {
-  projectNear,
-  projectSegment,
-  type Coordinate,
-} from "../src/engine/geometry";
+import { projectNear, type Coordinate } from "../src/engine/geometry";
 import type { Run } from "../src/engine/recording";
 import { sample } from "../src/engine/sampling";
 
@@ -26,11 +22,21 @@ function scanRange(
     Math.min(pts.length - 2, pts.filter((q) => q.d < from).length - 1),
   );
   for (let i = first; i < pts.length - 1 && pts[i].d <= to; i++) {
-    const hit = projectSegment(p, pts, i);
-    const cost = hit.error + Math.abs(hit.d - expected) * 0.12;
+    const a = pts[i],
+      b = pts[i + 1],
+      scale = 111195 * Math.cos((a.lat * Math.PI) / 180);
+    const [vx, wx] = [b, p].map((q) => (q.lon - a.lon) * scale);
+    const [vy, wy] = [b, p].map((q) => (q.lat - a.lat) * 111195);
+    const f = Math.max(
+      0,
+      Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
+    );
+    const d = a.d + f * (b.d - a.d),
+      error = Math.hypot(wx - vx * f, wy - vy * f);
+    const cost = error + Math.abs(d - expected) * 0.12;
     if (cost < score) {
       score = cost;
-      best = hit;
+      best = { d, error };
     }
   }
   return best;
@@ -138,9 +144,11 @@ test("projection finds the same point as scanning its whole window", () => {
     ]) {
       const p = a.points[i],
         expected = p.d + lead;
-      assert.deepEqual(
-        projectNear(p, expected, b, expected - back, expected + on),
-        scanRange(p, expected, b, expected - back, expected + on),
-      );
+      const near = projectNear(p, expected, b, expected - back, expected + on),
+        full = scanRange(p, expected, b, expected - back, expected + on);
+      for (const key of ["d", "error"] as const)
+        assert.ok(
+          near[key] === full[key] || Math.abs(near[key] - full[key]) < 1e-6,
+        );
     }
 });

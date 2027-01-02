@@ -7,7 +7,7 @@ export function maxProgress(seconds: number) {
   return Math.min(250, 12 + 9 * seconds);
 }
 
-const longitudeScale = (lat: number) => Math.cos((lat * Math.PI) / 180);
+export const longitudeScale = (lat: number) => Math.cos((lat * Math.PI) / 180);
 const east = (a: Coordinate, b: Coordinate, scale: number) =>
   (b.lon - a.lon) * 111195 * scale;
 const north = (a: Coordinate, b: Coordinate) => (a.lat - b.lat) * 111195;
@@ -38,25 +38,6 @@ export function metres(a: Coordinate, b: Coordinate) {
 // along the route.
 export const progressCost = 0.12;
 
-// The nearest point of segment i to p, as distance along the trace and metres away.
-export function projectSegment(p: Coordinate, pts: Run["points"], i: number) {
-  const a = pts[i],
-    b = pts[i + 1],
-    scale = longitudeScale(a.lat),
-    vx = east(a, b, scale),
-    vy = north(a, b),
-    wx = east(a, p, scale),
-    wy = north(a, p);
-  const f = Math.max(
-    0,
-    Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
-  );
-  return {
-    d: a.d + f * (b.d - a.d),
-    error: Math.hypot(wx - vx * f, wy - vy * f),
-  };
-}
-
 // The last point short of a distance, or the first point.
 export function pointBefore(pts: Run["points"], d: number) {
   let l = 0,
@@ -80,30 +61,42 @@ export function projectNear(
   to: number,
 ) {
   const pts = ghost.points;
-  const first = pointBefore(pts, from);
+  const first = pointBefore(pts, from),
+    end = pts.length - 1;
   let score = Infinity,
     best = -1,
     d = expected,
     error = Infinity;
-  function visit(i: number) {
-    const hit = projectSegment(p, pts, i);
-    const cost = hit.error + Math.abs(hit.d - expected) * progressCost;
+  let on = Math.max(first, pointBefore(pts, Math.min(expected, to))),
+    back = on - 1;
+  for (;;) {
+    // Allow for rounding in the bound.
+    const reach = (score + 1e-6) / progressCost;
+    let i: number;
+    if (on < end && pts[on].d <= to && pts[on].d - expected <= reach) i = on++;
+    else if (back >= first && expected - pts[back + 1].d <= reach) i = back--;
+    else break;
+    const a = pts[i],
+      b = pts[i + 1];
+    if (a.d > to) continue;
+    const scale = longitudeScale(a.lat),
+      vx = east(a, b, scale),
+      vy = north(a, b),
+      wx = east(a, p, scale),
+      wy = north(a, p);
+    const f = Math.max(
+      0,
+      Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
+    );
+    const dist = a.d + f * (b.d - a.d),
+      miss = Math.hypot(wx - vx * f, wy - vy * f);
+    const cost = miss + Math.abs(dist - expected) * progressCost;
     if (cost < score || (cost === score && i < best)) {
       score = cost;
       best = i;
-      ({ d, error } = hit);
+      error = miss;
+      d = dist;
     }
-  }
-  // Allow for rounding in the bound.
-  const beyond = (gap: number) => gap * progressCost > score + 1e-6;
-  const middle = Math.max(first, pointBefore(pts, Math.min(expected, to)));
-  for (let i = middle; i < pts.length - 1 && pts[i].d <= to; i++) {
-    if (beyond(pts[i].d - expected)) break;
-    visit(i);
-  }
-  for (let i = middle - 1; i >= first; i--) {
-    if (beyond(expected - pts[i + 1].d)) break;
-    if (pts[i].d <= to) visit(i);
   }
   return { d, error };
 }

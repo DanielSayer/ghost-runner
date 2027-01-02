@@ -120,3 +120,15 @@ test("cache loss, corruption and storage failures leave library loads intact", a
     result.groups,
   );
 });
+
+test("recording identity keeps the hash stored in bookmarks, courses and shoes", () => {
+  const run = route(1700000000.25, 12.5);
+  let a = 2166136261,
+    b = 5381;
+  for (const p of run.points)
+    for (const c of [p.lat, p.lon, run.start + p.t].join(",") + ";") {
+      a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+      b = Math.imul(b, 33) ^ c.charCodeAt(0);
+    }
+  assert.equal(identity(run), [run.gpsStart, 4, a, b].join("/"));
+});

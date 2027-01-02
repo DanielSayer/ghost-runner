@@ -1,5 +1,5 @@
 import { hasRoute, identity, type Run } from "../engine/recording";
-import { routeMismatch } from "../engine/alignment";
+import { routeMismatch, routeTraces } from "../engine/alignment";
 
 // Bump when coverage, projection or verdict rules change.
 const key = "ghost-route-matches-v1";
@@ -10,9 +10,9 @@ export type MatchStorage = {
 
 // Hash the bits. Printing every distance costs as much as identity itself.
 function distanceHash(run: Run) {
-  const bits = new Uint32Array(
-    Float64Array.from(run.points, (p) => p.d).buffer,
-  );
+  const distances = new Float64Array(run.points.length);
+  for (let i = 0; i < distances.length; i++) distances[i] = run.points[i].d;
+  const bits = new Uint32Array(distances.buffer);
   let a = 2166136261,
     b = 5381;
   for (let i = 0; i < bits.length; i++) {
@@ -135,6 +135,8 @@ export async function prepareMatches(runs: Run[], store: MatchStorage) {
   const prior = ids.map((id) => index.get(id) ?? -1);
   const reasons: (string | null)[] = [null];
   const rows: string[] = [];
+  // Release the flat traces as soon as this batch is complete.
+  const traces = routeTraces();
   let computed = 0;
   let deadline = Date.now() + slice;
   for (let i = 0; i < routes.length; i++) {
@@ -146,7 +148,7 @@ export async function prepareMatches(runs: Run[], store: MatchStorage) {
       let reason =
         digit === undefined ? undefined : old?.reasons[Number(digit)];
       if (reason === undefined) {
-        reason = routeMismatch(routes[i], routes[j]) ?? null;
+        reason = routeMismatch(routes[i], routes[j], traces) ?? null;
         computed++;
         if (Date.now() >= deadline) {
           await new Promise((resolve) => setTimeout(resolve, 0));

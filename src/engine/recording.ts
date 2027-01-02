@@ -232,6 +232,10 @@ export function track(name: string, fixes: Fix[], raw?: Session): Run {
   };
 }
 
+// Saved references contain this hash, so its value can never change. It runs over
+// every character of every fix at launch. Plain arithmetic replaces Math.imul,
+// which Hermes calls as a function: a * 16777619 is (a << 24) + a * 403, and
+// neither product leaves the exact integer range.
 export function pointHash(points: Point[], keyFor: (point: Point) => string) {
   let a = 2166136261,
     b = 5381;
@@ -239,8 +243,9 @@ export function pointHash(points: Point[], keyFor: (point: Point) => string) {
     const key = keyFor(point);
     for (let i = 0; i < key.length; i++) {
       const code = key.charCodeAt(i);
-      a = Math.imul(a ^ code, 16777619);
-      b = Math.imul(b, 33) ^ code;
+      a ^= code;
+      a = ((a << 24) + a * 403) | 0;
+      b = (b * 33) ^ code;
     }
   }
   return [a, b];
@@ -259,7 +264,7 @@ export function identity(run: Run) {
   // Use absolute fix times so refreshing a legacy run keeps its bookmark.
   const [a, b] = pointHash(
     run.points,
-    (point) => [point.lat, point.lon, run.start + point.t].join(",") + ";",
+    (point) => `${point.lat},${point.lon},${run.start + point.t};`,
   );
   id = [run.gpsStart ?? run.start, run.points.length, a, b].join("/");
   fingerprints.set(run, id);

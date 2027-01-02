@@ -1,9 +1,9 @@
 import {
   type Coordinate,
+  longitudeScale,
   metres,
   progressCost,
   projectNear,
-  projectSegment,
 } from "./geometry";
 import { hasRoute, type Run } from "./recording";
 import { sample } from "./sampling";
@@ -12,7 +12,8 @@ import { sample } from "./sampling";
 // here, in projectNear or in sample, bump the key in library/matches.ts.
 
 // Constrain projection by course progress to disambiguate nearby laps and returns.
-const projectionWindow = (run: Run) => Math.min(150, run.distance * 0.05);
+const projectionWindow = (run: { distance: number }) =>
+  Math.min(150, run.distance * 0.05);
 
 export function compatibleDistances(a: number, b: number) {
   return Math.min(a, b) / Math.max(a, b) >= 0.9;
@@ -75,80 +76,117 @@ function missCounter(you: Run, ghost: Run, n: number) {
   };
 }
 
-// Check whether the projection of `run` onto `onto` is certain to be within
-// tolerance at a sample, without finding it. The projection has the lowest cost
-// and can't be farther away than that cost, so one cheap enough segment is
-// proof. `uncertainty` is how far the expected progress can be from the equal
-// fraction. Ask for samples in order: the last segment predicts the next, so
-// most need a single look.
-function closeTo(run: Run, onto: Run, n: number, uncertainty: number) {
-  const window = projectionWindow(onto);
+// Flat copies of a trace, in metres of latitude and unscaled longitude. Hermes
+// runs the proof below several times faster on these than on point objects.
+function buildTrace({ points, distance }: Run) {
+  const size = points.length;
+  const d = new Float64Array(size),
+    x = new Float64Array(size),
+    y = new Float64Array(size),
+    scale = new Float64Array(size);
+  for (let i = 0; i < size; i++) {
+    const p = points[i];
+    d[i] = p.d;
+    x[i] = p.lon * 111195;
+    y[i] = p.lat * 111195;
+    scale[i] = longitudeScale(p.lat);
+  }
+  return { d, x, y, scale, distance };
+}
+type Trace = ReturnType<typeof buildTrace>;
+// Share one of these across a batch and drop it afterwards.
+export const routeTraces = () => new WeakMap<Run, Trace>();
+function trace(run: Run, traces: ReturnType<typeof routeTraces>) {
+  let result = traces.get(run);
+  if (!result) traces.set(run, (result = buildTrace(run)));
+  return result;
+}
+
+// Flag the samples where the projection of `from` onto `to` isn't certain to be
+// within tolerance, or return nothing when all are. The projection has the
+// lowest cost and can't be farther away than that cost, so one cheap enough
+// segment is proof. `uncertainty` is how far the expected progress can be from
+// the equal fraction. The last segment predicts the next, so most samples need
+// a single look. Written without calls because every new pair runs this loop.
+function unproven(from: Trace, to: Trace, n: number, uncertainty: number) {
+  const window = projectionWindow(to);
   // The margin covers rounding.
   const limit = tolerance - uncertainty * progressCost - 0.01;
   const reach = Math.min(window, limit / progressCost);
-  const from = run.points,
-    to = onto.points;
-  const p = { lat: 0, lon: 0 };
-  let j = 0,
+  const { d: ad, x: ax, y: ay } = from;
+  const { d: bd, x: bx, y: by, scale } = to;
+  const lastFrom = ad.length - 2,
+    lastTo = bd.length - 2;
+  let flags: Uint8Array | undefined;
+  let count = 0,
+    j = 0,
     k = 0,
-    lag = 0,
-    level = 0;
-  function passes(index: number) {
-    const hit = projectSegment(p, to, index);
-    const drift = hit.d - level;
-    if (
-      Math.abs(drift) > window ||
-      hit.error + Math.abs(drift) * progressCost > limit
-    )
-      return false;
-    k = index;
-    lag = drift;
-    return true;
-  }
-  return (i: number) => {
-    const d = (i / n) * run.distance;
-    level = (i / n) * onto.distance;
-    while (j < from.length - 2 && from[j + 1].d < d) j++;
-    const a = from[j],
-      b = from[j + 1];
-    const f = d <= a.d ? 0 : d >= b.d ? 1 : (d - a.d) / (b.d - a.d);
-    p.lat = a.lat + f * (b.lat - a.lat);
-    p.lon = a.lon + f * (b.lon - a.lon);
-    while (k < to.length - 2 && to[k + 1].d < level + lag) k++;
-    while (k > 0 && to[k].d > level + lag) k--;
-    if (passes(k)) return true;
-    let l = k,
-      r = k;
-    for (;;) {
-      const back = l > 0 && to[l].d >= level - reach,
-        on = r < to.length - 2 && to[r + 1].d <= level + reach;
-      if (!back && !on) return false;
-      if ((on && passes(++r)) || (back && passes(--l))) return true;
-    }
-  };
-}
-
-// Counting every uncertain sample as a miss can only overstate the mismatch.
-function certainMatch(a: Run, b: Run) {
-  const n = sampleCount(a, b);
-  const tooMany = missCounter(a, b, n);
-  // Forward projection follows earlier progress anywhere in its window. Reverse
-  // projection always expects the equal fraction.
-  const forward = closeTo(a, b, n, projectionWindow(b)),
-    reverse = closeTo(b, a, n, 0);
+    lag = 0;
   for (let i = 0; i <= n; i++) {
-    const close = forward(i);
-    if (tooMany(!reverse(i) || !close)) return false;
+    const d = (i / n) * from.distance,
+      level = (i / n) * to.distance;
+    while (j < lastFrom && ad[j + 1] < d) j++;
+    const f =
+      d <= ad[j] ? 0 : d >= ad[j + 1] ? 1 : (d - ad[j]) / (ad[j + 1] - ad[j]);
+    const px = ax[j] + f * (ax[j + 1] - ax[j]),
+      py = ay[j] + f * (ay[j + 1] - ay[j]);
+    while (k < lastTo && bd[k + 1] < level + lag) k++;
+    while (k > 0 && bd[k] > level + lag) k--;
+    let index = k,
+      back = k,
+      on = k;
+    for (;;) {
+      // The same projection as projectNear.
+      const vx = (bx[index + 1] - bx[index]) * scale[index],
+        vy = by[index + 1] - by[index],
+        wx = (px - bx[index]) * scale[index],
+        wy = py - by[index];
+      let along = (vx * wx + vy * wy) / (vx * vx + vy * vy || 1);
+      along = along < 0 ? 0 : along > 1 ? 1 : along;
+      const drift = bd[index] + along * (bd[index + 1] - bd[index]) - level;
+      const size = drift < 0 ? -drift : drift;
+      const room = limit - size * progressCost;
+      const ex = wx - vx * along,
+        ey = wy - vy * along;
+      if (size <= window && room >= 0 && ex * ex + ey * ey <= room * room) {
+        k = index;
+        lag = drift;
+        break;
+      }
+      const canGoOn = on < lastTo && bd[on + 1] <= level + reach,
+        canGoBack = back > 0 && bd[back] >= level - reach;
+      if (canGoOn && (!canGoBack || on - k <= k - back)) index = ++on;
+      else if (canGoBack) index = --back;
+      else {
+        flags ??= new Uint8Array(n + 1);
+        flags[i] = 1;
+        // Scanning for proof is slow off the route, and no longer useful.
+        if (++count >= n * 0.05) return flags.fill(1, i);
+        break;
+      }
+    }
   }
-  return true;
+  return flags;
 }
 
 // The same verdict as compare() without its distance mapping.
-export function routeMismatch(a: Run, b: Run) {
+export function routeMismatch(a: Run, b: Run, traces = routeTraces()) {
   if (b.composite || b.target) return compare(a, b).reason;
   const reason = coverageMismatch(a, b);
-  if (reason || certainMatch(a, b)) return reason;
-  return projectionMismatch(a, b);
+  if (reason) return reason;
+  const n = sampleCount(a, b),
+    you = trace(a, traces),
+    ghost = trace(b, traces);
+  // Forward projection follows earlier progress anywhere in its window. Reverse
+  // projection always expects the equal fraction.
+  const forward = unproven(you, ghost, n, projectionWindow(b)),
+    reverse = unproven(ghost, you, n, 0);
+  if (!forward && !reverse) return;
+  // Counting every uncertain sample as a miss can only overstate the mismatch.
+  const tooMany = missCounter(a, b, n);
+  for (let i = 0; i <= n; i++)
+    if (tooMany(!!forward?.[i] || !!reverse?.[i]))
+      return projectionMismatch(a, b, reverse);
 }
 
 type Alignment = {
@@ -219,13 +257,17 @@ function alignGps(you: Run, ghost: Run): ReturnType<typeof projectAlignment> {
   };
 }
 
-function projectionMismatch(you: Run, ghost: Run, aligned?: number[]) {
+function projectionMismatch(
+  you: Run,
+  ghost: Run,
+  reverse: Uint8Array | undefined,
+  aligned?: number[],
+) {
   const window = projectionWindow(ghost);
   const reverseWindow = projectionWindow(you);
   const n = sampleCount(you, ghost);
-  const certain = closeTo(ghost, you, n, 0);
   function reverseClose(i: number) {
-    if (certain(i)) return true;
+    if (!reverse?.[i]) return true;
     const progress = (i / n) * you.distance;
     const { error } = projectNear(
       sample(ghost, "d", (i / n) * ghost.distance),
@@ -269,7 +311,13 @@ function projectionMismatch(you: Run, ghost: Run, aligned?: number[]) {
 
 function projectAlignment(you: Run, ghost: Run) {
   const aligned: number[] = [];
-  const reason = projectionMismatch(you, ghost, aligned);
+  const reverse = unproven(
+    buildTrace(ghost),
+    buildTrace(you),
+    sampleCount(you, ghost),
+    0,
+  );
+  const reason = projectionMismatch(you, ghost, reverse, aligned);
   const n = aligned.length - 1;
   const matches = !reason;
   function ghostDistance(d: number) {
