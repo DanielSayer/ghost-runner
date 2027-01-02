@@ -20,6 +20,7 @@ type ImportResult =
       status: "failed";
       step: "read" | "process" | "save";
       outcomes: Outcome[];
+      error: unknown;
     };
 
 export function createLibraryStore(
@@ -78,16 +79,16 @@ export function createLibraryStore(
         let files;
         try {
           files = await reader();
-        } catch {
-          return { status: "failed", step: "read", outcomes: [] };
+        } catch (error) {
+          return { status: "failed", step: "read", outcomes: [], error };
         }
         if (!files.length) return { status: "cancelled" };
         const { runs, records } = snapshot.library;
         let result;
         try {
           result = batch(runs, files);
-        } catch {
-          return { status: "failed", step: "process", outcomes: [] };
+        } catch (error) {
+          return { status: "failed", step: "process", outcomes: [], error };
         }
         if (result.runs === runs)
           return { status: "unchanged", outcomes: result.outcomes };
@@ -104,10 +105,11 @@ export function createLibraryStore(
               ? editGear(gear, { action: "assign", id: shoe.id, runIds: added })
               : gear;
           library = await persistence.saveLibrary(result.runs, records, next);
-        } catch {
+        } catch (error) {
           return {
             status: "failed",
             step: "save",
+            error,
             outcomes: result.outcomes.map((o) =>
               o.status === "Imported" || o.status === "Refreshed"
                 ? { ...o, status: "Failed", error: "Not saved." }

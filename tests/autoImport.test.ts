@@ -117,6 +117,24 @@ test("a run already saved from a file is recognised without a download", async (
   assert.equal(savedActivity(other, runs, {}), undefined);
 });
 
+test("a failed save reports the storage error", async () => {
+  const f = await fixture([activity("100:1", noon - hour)]);
+  const { error } = await syncRuns({
+    ...f,
+    now,
+    store: {
+      ...f.store,
+      importRuns: async () => ({
+        status: "failed",
+        step: "save",
+        outcomes: [],
+        error: Error("Row too big"),
+      }),
+    },
+  });
+  assert.equal(reason(error), "Couldn’t save: failed at save · Row too big");
+});
+
 test("a recording that isn't ready is retried with longer waits until it imports", async () => {
   const f = await fixture([
     activity("100:1", noon - 2 * hour),

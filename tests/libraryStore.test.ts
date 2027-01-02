@@ -197,6 +197,7 @@ test("import distinguishes reader and persistence failures and retains the prior
       status: "failed",
       step: "read",
       outcomes: [],
+      error: Error("read"),
     },
   );
   assertRetained();

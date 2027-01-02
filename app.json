@@ -115,6 +115,7 @@
     "plugins": [
       "expo-router",
       "./plugins/pageTransition",
+      "./plugins/storageLimit",
       [
         "expo-sharing",
         {

@@ -148,8 +148,11 @@ export async function syncRuns({
         if (status === "Imported" && run) imported.push(run);
       });
     } else {
-      const step = "step" in result ? " at " + result.step : "";
-      error ??= new Error(`Couldn’t save: ${result.status}${step}`);
+      const why =
+        "step" in result
+          ? `failed at ${result.step} · ${reason(result.error)}`
+          : result.status;
+      error ??= new Error(`Couldn’t save: ${why}`);
     }
   }
   if (Object.keys(marks).length)
