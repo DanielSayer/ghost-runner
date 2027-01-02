@@ -1,3 +1,4 @@
+import { prepareMatches, type MatchStorage } from "./matches";
 import { keys, type banks } from "../storage/banks";
 import { Run } from "../engine/recording";
 import { emptyGear, validateGear, type Gear } from "../gear/gear";
@@ -8,7 +9,7 @@ export function libraryStorage(
   storage: Pick<
     ReturnType<typeof banks>,
     "getItem" | "setItem" | "saveLibrary"
-  >,
+  > & { matchStorage?: MatchStorage },
 ) {
   let persistedCourses: string | undefined;
   let persistedGear = emptyGear;
@@ -34,10 +35,14 @@ export function libraryStorage(
       const gear: unknown = raw === null ? emptyGear : JSON.parse(raw);
       validateGear(gear, runs);
       persistedGear = gear;
+      const matches =
+        storage.matchStorage &&
+        (await prepareMatches(runs, storage.matchStorage));
       const history = reconcile(runs, records);
       persistedCourses = JSON.stringify(records);
       if (persistedCourses !== JSON.stringify(history.records))
         await saveCourses(history.records).catch(() => {});
+      await matches?.persist();
       return { runs, gear, ...history };
     },
     async saveGear(gear: Gear, runs: Run[]) {
@@ -54,6 +59,9 @@ export function libraryStorage(
       requireRead();
       if (runs.some((r) => r.composite || r.target || r.effort))
         throw Error("A derived ghost is not a saved activity.");
+      const matches =
+        storage.matchStorage &&
+        (await prepareMatches(runs, storage.matchStorage));
       const history = reconcile(runs, records);
       const courses = JSON.stringify(history.records);
       const serialized = JSON.stringify(runs);
@@ -65,6 +73,7 @@ export function libraryStorage(
       }
       persistedGear = gear;
       persistedCourses = courses;
+      await matches?.persist();
       return { runs, gear, ...history };
     },
     saveCourses,

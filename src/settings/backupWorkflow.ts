@@ -1,9 +1,18 @@
+import { prepareMatches, type MatchStorage } from "../library/matches";
 import { strToU8 } from "fflate";
 import type { Plan } from "../target/plan";
-import { combine, fromStorage, parseBackup, values } from "./backup";
+import {
+  combinedRuns,
+  combine,
+  fromStorage,
+  parseBackup,
+  values,
+} from "./backup";
 import { keys, type banks } from "../storage/banks";
 
-type BackupStore = Pick<ReturnType<typeof banks>, "snapshot" | "install">;
+type BackupStore = Pick<ReturnType<typeof banks>, "snapshot" | "install"> & {
+  matchStorage?: MatchStorage;
+};
 
 export function backupWorkflow(store: BackupStore) {
   return {
@@ -27,6 +36,12 @@ export function backupWorkflow(store: BackupStore) {
       const incoming = parseBackup(raw);
       const snapshot = await store.snapshot();
       const local = fromStorage(snapshot.values);
+      const matches =
+        store.matchStorage &&
+        (await prepareMatches(
+          combinedRuns(local, incoming),
+          store.matchStorage,
+        ));
       const merged = combine(local, incoming);
       const newRuns = merged.runs.length - local.runs.length;
       return {
@@ -51,6 +66,7 @@ export function backupWorkflow(store: BackupStore) {
             [keys.avatar]: snapshot.values[keys.avatar],
             [keys.cabinet]: snapshot.values[keys.cabinet],
           });
+          await matches?.persist();
           return merged.runs.length;
         },
       };

@@ -341,7 +341,14 @@ test("library saves switch runs and courses together and preserve queued edits",
 
 test("backup workflow reports changes, rejects stale confirmation and preserves the settings choice", async () => {
   const store = testStore();
-  const workflow = backupWorkflow(store);
+  const cache = new Map<string, string>();
+  const workflow = backupWorkflow({
+    ...store,
+    matchStorage: {
+      async getItem(k) { return cache.get(k) ?? null; },
+      async setItem(k, v) { cache.set(k, v); },
+    },
+  });
   const incoming = JSON.stringify(backup);
   const stale = await workflow.preview(incoming);
   assert.deepEqual(
@@ -360,8 +367,10 @@ test("backup workflow reports changes, rejects stale confirmation and preserves 
   await store.setItem(keys.cabinet, cabinet);
   await store.setItem(keys.replay, "bookmark");
   await assert.rejects(stale.confirm(true), /Preview again/);
+  assert.equal(cache.size, 0);
   const fresh = await workflow.preview(incoming);
   assert.equal(await fresh.confirm(false), 1);
+  assert.equal(cache.size, 1);
   await assert.rejects(
     store.setItem(keys.preferences, "stale"),
     /Restore in progress/,

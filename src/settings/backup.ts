@@ -159,14 +159,18 @@ export function values(b: Backup): BankValues {
     [keys.theme]: null,
   };
 }
-export function combine(local: Backup, incoming: Backup) {
-  // Never replace a local recording or an explicit edit. Align course IDs
-  // through the same reconciliation used at startup, including deleted members.
+export function combinedRuns(local: Backup, incoming: Backup) {
   const ids = new Set(local.runs.map(identity));
-  const runs = [
+  return [
     ...local.runs,
     ...incoming.runs.filter((r) => !ids.has(identity(r))),
   ];
+}
+
+export function combine(local: Backup, incoming: Backup) {
+  // Never replace a local recording or an explicit edit. Align course IDs
+  // through the same reconciliation used at startup, including deleted members.
+  const runs = combinedRuns(local, incoming);
   const segments = [...local.segments];
   const existing = new Set(segments.map(segmentKey));
   for (const s of incoming.segments)

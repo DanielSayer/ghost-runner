@@ -3,27 +3,14 @@ import type { Outcome } from "../imports/results";
 import { hasRoute, identity } from "../engine/recording";
 import { mergeRuns, savedIndex } from "./mergeRuns";
 import type { Run } from "../engine/recording";
-import { routeMismatch } from "../engine/alignment";
+import { mismatch, newestRoutes } from "./matches";
 import { sameLog, validLog, type RunLog } from "../engine/runLog";
 
-// Cache only the verdict. Keeping the alignment for every pair costs far more.
-const matches = new WeakMap<Run, WeakMap<Run, string | null>>();
-export function mismatch(a: Run, b: Run) {
-  let row = matches.get(a);
-  if (!row) matches.set(a, (row = new WeakMap()));
-  if (!row.has(b)) {
-    const reason = routeMismatch(a, b) ?? null;
-    row.set(b, reason);
-    let reverse = matches.get(b);
-    if (!reverse) matches.set(b, (reverse = new WeakMap()));
-    reverse.set(a, reason);
-  }
-  return row.get(b);
-}
+export { mismatch };
 
 export function courses(runs: Run[]) {
   const groups: { runs: Run[]; best: number }[] = [];
-  for (const run of runs.filter(hasRoute).sort((a, b) => b.start - a.start)) {
+  for (const run of newestRoutes(runs)) {
     const group = groups.find((g) =>
       g.runs.every((other) => !mismatch(run, other)),
     );

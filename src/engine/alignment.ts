@@ -50,8 +50,8 @@ export function coverageMismatch(you: Run, ghost: Run) {
 // With at most 4 m between grid samples and slope <= 1.5, each trace can
 // move at most 3 m from the nearest sample. Thus 9 + 6 + 19.2 < 35 m.
 // Unscaled longitude overestimates east-west distances at every latitude.
-const grids = new WeakMap<Run, Float64Array | null>();
-function grid(run: Run) {
+type Grids = WeakMap<Run, Float64Array | null>;
+function grid(run: Run, grids: Grids) {
   if (!grids.has(run)) grids.set(run, buildGrid(run));
   return grids.get(run);
 }
@@ -59,6 +59,7 @@ function grid(run: Run) {
 function buildGrid({ points, distance }: Run) {
   if (
     distance > 100000 ||
+    distance <= 0 ||
     points[0].d !== 0 ||
     points[points.length - 1].d !== distance
   )
@@ -68,6 +69,8 @@ function buildGrid({ points, distance }: Run) {
       b = points[i],
       step = b.d - a.d;
     if (
+      Math.abs(a.lat) > 90 ||
+      Math.abs(a.lon) > 180 ||
       step <= 0 ||
       step > 10 ||
       Math.hypot(b.lat - a.lat, b.lon - a.lon) * 111195 > 1.5 * step
@@ -90,9 +93,9 @@ function buildGrid({ points, distance }: Run) {
   return result;
 }
 
-function closeThroughout(a: Run, b: Run) {
-  const x = grid(a),
-    y = grid(b);
+function closeThroughout(a: Run, b: Run, grids: Grids) {
+  const x = grid(a, grids),
+    y = grid(b, grids);
   if (!x || !y || x.length !== y.length) return false;
   for (let i = 0; i < x.length; i += 2) {
     const lat = x[i] - y[i],
@@ -102,10 +105,10 @@ function closeThroughout(a: Run, b: Run) {
   return true;
 }
 
-export function routeMismatch(a: Run, b: Run) {
+export function routeMismatch(a: Run, b: Run, grids: Grids = new WeakMap()) {
   if (b.composite || b.target) return compare(a, b).reason;
   const reason = coverageMismatch(a, b);
-  if (reason || closeThroughout(a, b)) return reason;
+  if (reason || closeThroughout(a, b, grids)) return reason;
   return projectionMismatch(a, b);
 }
 
