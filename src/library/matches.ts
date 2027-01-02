@@ -1,5 +1,5 @@
 import { hasRoute, identity, pointHash, type Run } from "../engine/recording";
-import { routeMismatch } from "../engine/alignment";
+import { routeGrids, routeMismatch } from "../engine/alignment";
 
 // Bump when coverage, projection or verdict rules change.
 const key = "ghost-route-matches-v1";
@@ -119,7 +119,7 @@ export async function prepareMatches(runs: Run[], store: MatchStorage) {
   const reasons: (string | null)[] = [null];
   const rows: string[] = [];
   // Release the sample grids as soon as this batch is complete.
-  const grids = new WeakMap<Run, Float64Array | null>();
+  const grids = routeGrids();
   let computed = 0;
   let deadline = Date.now() + 12;
   for (let i = 0; i < routes.length; i++) {

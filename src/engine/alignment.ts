@@ -50,13 +50,17 @@ export function coverageMismatch(you: Run, ghost: Run) {
 // With at most 4 m between grid samples and slope <= 1.5, each trace can
 // move at most 3 m from the nearest sample. Thus 9 + 6 + 19.2 < 35 m.
 // Unscaled longitude overestimates east-west distances at every latitude.
-type Grids = WeakMap<Run, Float64Array | null>;
+type Grid = { samples: Float64Array; anchor?: Grid };
+export function routeGrids() {
+  return new WeakMap<Run, Grid | null>();
+}
+type Grids = ReturnType<typeof routeGrids>;
 function grid(run: Run, grids: Grids) {
   if (!grids.has(run)) grids.set(run, buildGrid(run));
   return grids.get(run);
 }
 
-function buildGrid({ points, distance }: Run) {
+function buildGrid({ points, distance }: Run): Grid | null {
   if (
     distance > 100000 ||
     distance <= 0 ||
@@ -90,22 +94,38 @@ function buildGrid({ points, distance }: Run) {
     result[2 * i] = a.lat + f * (b.lat - a.lat);
     result[2 * i + 1] = a.lon + f * (b.lon - a.lon);
   }
-  return result;
+  return { samples: result };
 }
 
 function closeThroughout(a: Run, b: Run, grids: Grids) {
   const x = grid(a, grids),
     y = grid(b, grids);
-  if (!x || !y || x.length !== y.length) return false;
-  for (let i = 0; i < x.length; i += 2) {
-    const lat = x[i] - y[i],
-      lon = x[i + 1] - y[i + 1];
-    if (lat * lat + lon * lon > (9 / 111195) ** 2) return false;
+  if (!x || !y || x.samples.length !== y.samples.length) return false;
+  // If both grids are within 4.5 m of the same anchor at every sample,
+  // the triangle inequality proves the 9 m bound without rescanning them.
+  // Never chain anchors: indirect neighbours need their own check.
+  if (x.anchor && x.anchor === y.anchor) return true;
+  const left = x.samples,
+    right = y.samples;
+  let maximum = 0;
+  for (let i = 0; i < left.length; i += 2) {
+    const lat = left[i] - right[i],
+      lon = left[i + 1] - right[i + 1];
+    maximum = Math.max(maximum, lat * lat + lon * lon);
+    if (maximum > (9 / 111195) ** 2) return false;
+  }
+  if (
+    maximum <= (4.5 / 111195) ** 2 &&
+    !x.anchor &&
+    (!y.anchor || y.anchor === y)
+  ) {
+    y.anchor = y;
+    x.anchor = y;
   }
   return true;
 }
 
-export function routeMismatch(a: Run, b: Run, grids: Grids = new WeakMap()) {
+export function routeMismatch(a: Run, b: Run, grids: Grids = routeGrids()) {
   if (b.composite || b.target) return compare(a, b).reason;
   const reason = coverageMismatch(a, b);
   if (reason || closeThroughout(a, b, grids)) return reason;
