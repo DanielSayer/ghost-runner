@@ -142,6 +142,9 @@ test("a recording that isn't ready is retried with longer waits until it imports
   assert.ok(notes.includes("2026-06-20: Not ready"));
   await at(0.1);
   assert.equal(tries(), 1);
+  // Checking by hand skips the wait.
+  await syncRuns({ ...f, now, force: true });
+  assert.equal(tries(), 2);
   // Four days of checks every 15 minutes stay far below 50 downloads a day.
   for (let h = 0.25; h < 24; h += 0.25) await at(h);
   assert.ok(tries() > 5 && tries() < 20, String(tries()));

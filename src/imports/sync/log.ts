@@ -1,6 +1,8 @@
+import { stale } from "./single";
+
 // A short record of automatic checks. Checks run unseen, so without this a
 // missed run can't be explained. It stays on the phone unless the runner shares it.
-export type Trigger = "background" | "opened" | "switch";
+export type Trigger = "background" | "opened" | "switch" | "manual";
 export type Check = {
   at: number;
   from: Trigger;
@@ -61,6 +63,13 @@ export function reason(error: unknown) {
     .slice(0, 300);
 }
 
+export function outcome({ at, took, ok, waiting }: Check) {
+  if (took === undefined)
+    return Date.now() - at < stale ? "checking" : "didn’t finish";
+  if (!ok) return "failed";
+  return waiting ? "will retry" : "ok";
+}
+
 export function logText(checks: Check[], about: string[]) {
   const time = (at: number) =>
     new Date(at).toLocaleString("en-AU", {
@@ -74,12 +83,14 @@ export function logText(checks: Check[], about: string[]) {
   return [
     ...about,
     "",
-    ...checks.toReversed().map(({ at, from, took, ok, notes }) => {
-      const end =
-        took === undefined
-          ? "didn’t finish"
-          : `${ok ? "ok" : "failed"} in ${(took / 1000).toFixed(1)} s`;
-      return [`${time(at)} · ${from} · ${end}`, ...notes].join("\n  ");
+    ...checks.toReversed().map((check) => {
+      const { at, from, took, notes } = check;
+      const length =
+        took === undefined ? "" : ` in ${(took / 1000).toFixed(1)} s`;
+      return [
+        `${time(at)} · ${from} · ${outcome(check)}${length}`,
+        ...notes,
+      ].join("\n  ");
     }),
   ].join("\n");
 }

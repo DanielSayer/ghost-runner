@@ -1,6 +1,6 @@
 // Android can freeze the app during a check. Opening it must not wait on that
 // check for good, or settle for its failure.
-const stale = 2 * 60_000;
+export const stale = 2 * 60_000;
 
 /** Share one check between callers, replacing it when stuck or unsuccessful. */
 export function single<T>(

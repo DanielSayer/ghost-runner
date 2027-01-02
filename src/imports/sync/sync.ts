@@ -52,12 +52,15 @@ export async function syncRuns({
   store,
   ledger,
   now = new Date(),
+  force = false,
   note = () => {},
 }: {
   provider: Pick<ActivityProvider, "name" | "list" | "recording">;
   store: Pick<ReturnType<typeof createLibraryStore>, "snapshot" | "importRuns">;
   ledger: ReturnType<typeof syncLedger>;
   now?: Date;
+  // The runner asked, so skip the wait after a failed download.
+  force?: boolean;
   note?: (text: string) => void;
 }): Promise<{ imported: Run[]; waiting: number; error?: unknown }> {
   const { since, seen } = await ledger.read();
@@ -81,7 +84,7 @@ export async function syncRuns({
     const mark = seen[activity.id];
     // A linked run stays handled after the runner deletes it.
     if (typeof mark === "string") continue;
-    if (mark !== undefined && mark > seconds) {
+    if (!force && mark !== undefined && mark > seconds) {
       note(`${activity.date}: waiting to retry`);
       waiting++;
       continue;

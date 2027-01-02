@@ -42,9 +42,9 @@ async function schedule() {
   const { registerTaskAsync, unregisterTaskAsync } =
     await import("expo-background-task");
   const { isTaskRegisteredAsync } = await import("expo-task-manager");
-  const on = await Promise.all(providers.map((create) => autoImport(create())));
+  const on = await autoImportOn();
   const registered = await isTaskRegisteredAsync(taskName);
-  if (on.includes(true)) await registerTaskAsync(taskName, { minimumInterval });
+  if (on) await registerTaskAsync(taskName, { minimumInterval });
   else if (registered) await unregisterTaskAsync(taskName);
 }
 
@@ -87,7 +87,11 @@ async function notify(content: {
   await scheduleNotificationAsync({ content, trigger: { channelId } });
 }
 
-async function check(provider: ActivityProvider, note: (text: string) => void) {
+async function check(
+  provider: ActivityProvider,
+  force: boolean,
+  note: (text: string) => void,
+) {
   const done = { ok: true, waiting: 0 };
   const ledger = ledgerFor(provider);
   if (!(await ledger.read()).auto) return done;
@@ -104,6 +108,7 @@ async function check(provider: ActivityProvider, note: (text: string) => void) {
     provider,
     store,
     ledger,
+    force,
     note,
   });
   if (error) note(reason(error));
@@ -136,21 +141,40 @@ async function check(provider: ActivityProvider, note: (text: string) => void) {
 }
 
 const log = checkLog(Storage);
-export const lastCheck = async () => (await log.read()).at(-1);
+/** Newest first. */
+export const recentChecks = async () => (await log.read()).toReversed();
+
+export const autoImportOn = async () =>
+  (await Promise.all(providers.map((create) => autoImport(create())))).includes(
+    true,
+  );
+
+/** False when notifications are not allowed. */
+export async function testNotification() {
+  await requestNotifications();
+  if (!(await notificationsAllowed())) return false;
+  await notify({
+    title: "Test notification",
+    body: "Imported runs will show up like this.",
+    data: { path: "/" },
+  });
+  return true;
+}
 
 /** False when a check could not finish. The next one picks up what it missed. */
 export const checkForRuns = single(async (from: Trigger) => {
   const at = Date.now();
   const notes: string[] = [];
-  const on = await Promise.all(providers.map((create) => autoImport(create())));
-  if (!on.includes(true)) return true;
+  if (!(await autoImportOn())) return true;
   // Saved first, so a check that Android stops still shows up.
   await log.save({ at, from, notes });
   let ok = true;
   let waiting = 0;
   for (const create of providers)
     try {
-      const result = await check(create(), (text) => notes.push(text));
+      const result = await check(create(), from === "manual", (text) =>
+        notes.push(text),
+      );
       ok &&= result.ok;
       waiting += result.waiting;
     } catch (e) {

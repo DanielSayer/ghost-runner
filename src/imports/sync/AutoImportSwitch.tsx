@@ -1,43 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
-import { AppState, Linking, Share, Switch } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Linking, Switch } from "react-native";
 import { Action, Card, Row, T, useTheme } from "../../ui/theme";
 import type { ActivityProvider } from "../activityProvider";
-import type { Check } from "./log";
 import {
   autoImport,
   checkForRuns,
-  lastCheck,
   notificationsAllowed,
   setAutoImport,
-  sharedLog,
 } from "./service";
-
-function checkLabel({ at, took, ok, waiting }: Check) {
-  const time = new Date(at);
-  const today = time.toDateString() === new Date().toDateString();
-  const label = time.toLocaleString("en-AU", {
-    ...(!today && { day: "numeric", month: "short" }),
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  if (took === undefined) return "Checking since " + label;
-  if (!ok) return "Check failed " + label;
-  return `Checked ${label}${waiting ? " · will retry a run" : ""}`;
-}
 
 export function AutoImportSwitch({ provider }: { provider: ActivityProvider }) {
   const c = useTheme();
   const [on, set] = useState<boolean>();
   const [allowed, allow] = useState(true);
   const [error, fail] = useState(false);
-  const [last, show] = useState<Check>();
-  const refresh = useCallback(() => void lastCheck().then(show, () => {}), []);
-  useEffect(() => {
-    refresh();
-    // A check that started with the app finishes while this is on screen.
-    const timer = setInterval(refresh, 3000);
-    return () => clearInterval(timer);
-  }, [refresh]);
   useEffect(() => {
     let active = true;
     const checkPermission = () =>
@@ -65,7 +41,7 @@ export function AutoImportSwitch({ provider }: { provider: ActivityProvider }) {
     try {
       await setAutoImport(provider, next);
       allow(await notificationsAllowed().catch(() => true));
-      if (next) void checkForRuns("switch").then(refresh);
+      if (next) void checkForRuns("switch");
     } catch {
       set(!next);
       fail(true);
@@ -96,23 +72,6 @@ export function AutoImportSwitch({ provider }: { provider: ActivityProvider }) {
             label="Turn on notifications"
             text="Turn on"
             press={() => void Linking.openSettings()}
-          />
-        </Row>
-      )}
-      {on && last && (
-        <Row style={{ gap: 8 }}>
-          <T color={c.sub} size={13} style={{ flex: 1 }}>
-            {checkLabel(last)}
-          </T>
-          <Action
-            kind="plain"
-            label="Share import log"
-            text="Share log"
-            press={() =>
-              void sharedLog()
-                .then((message) => Share.share({ message }))
-                .catch(() => {})
-            }
           />
         </Row>
       )}

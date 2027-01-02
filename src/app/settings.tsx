@@ -20,6 +20,7 @@ import {
   Database,
   CircleHelp,
   Check,
+  Wrench,
 } from "lucide-react-native";
 import { Action, Card, Segmented, Row, T, useTheme } from "../ui/theme";
 import { choices, splitLabel, type Preferences } from "../settings/preferences";
@@ -27,6 +28,7 @@ import { MapChoices } from "../maps/MapChoices";
 import { mapLabels } from "../maps/basemap";
 import { DataSettings } from "../settings/DataSettings";
 import { ProviderImport } from "../imports/ProviderImport";
+import { ImportChecks } from "../imports/sync/ImportChecks";
 import { corosProvider } from "../imports/coros/corosAuth";
 
 import { Screen } from "../ui/Screen";
@@ -146,6 +148,7 @@ const pages = [
   ["Replay", Play],
   ["Privacy", Shield],
   ["Data", Database],
+  ["Troubleshooting", Wrench],
   ["Help", CircleHelp],
 ] as const;
 function Choice({ field, title }: { field: keyof Preferences; title: string }) {
@@ -273,6 +276,7 @@ export default function Settings() {
     p.speed + "× · " + p.ghost + " ghost",
     "Sharing and online maps",
     "Backup, restore and duplicates",
+    "Automatic import checks",
     "Import guides and feedback",
   ];
   return (
@@ -391,6 +395,7 @@ export default function Settings() {
         )}
         {title === "Connections" && <Connections />}
         {title === "Data" && <DataSettings />}
+        {title === "Troubleshooting" && <ImportChecks />}
         {title === "Help" && <Help />}
       </ScrollView>
     </Screen>
