@@ -1,5 +1,5 @@
-import { hasRoute, identity, pointHash, type Run } from "../engine/recording";
-import { routeGrids, routeMismatch } from "../engine/alignment";
+import { hasRoute, identity, type Run } from "../engine/recording";
+import { routeMismatch } from "../engine/alignment";
 
 // Bump when coverage, projection or verdict rules change.
 const key = "ghost-route-matches-v1";
@@ -7,6 +7,20 @@ export type MatchStorage = {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
 };
+
+// Hash the bits. Printing every distance costs as much as identity itself.
+function distanceHash(run: Run) {
+  const bits = new Uint32Array(
+    Float64Array.from(run.points, (p) => p.d).buffer,
+  );
+  let a = 2166136261,
+    b = 5381;
+  for (let i = 0; i < bits.length; i++) {
+    a = Math.imul(a ^ bits[i], 16777619);
+    b = Math.imul(b, 33) ^ bits[i];
+  }
+  return [a, b];
+}
 
 const fingerprints = new WeakMap<Run, string>();
 function fingerprint(run: Run) {
@@ -20,7 +34,7 @@ function fingerprint(run: Run) {
       run.distance,
       p[0].t > 30,
       run.duration - p[p.length - 1].t > 30,
-      ...pointHash(p, (point) => point.d + ";"),
+      ...distanceHash(run),
     ].join("/");
     fingerprints.set(run, id);
   }
@@ -92,6 +106,9 @@ function decode(raw: string | null): Table | undefined {
   return { ids, reasons, rows };
 }
 
+// Android resumes a timer on the next frame, so short slices mostly wait.
+const slice = 50;
+
 // Row i holds one digit for each newer recording. Prepare even cross-course
 // pairs so an insertion that changes the greedy groups never needs old GPS.
 export async function prepareMatches(runs: Run[], store: MatchStorage) {
@@ -118,10 +135,8 @@ export async function prepareMatches(runs: Run[], store: MatchStorage) {
   const prior = ids.map((id) => index.get(id) ?? -1);
   const reasons: (string | null)[] = [null];
   const rows: string[] = [];
-  // Release the sample grids as soon as this batch is complete.
-  const grids = routeGrids();
   let computed = 0;
-  let deadline = Date.now() + 12;
+  let deadline = Date.now() + slice;
   for (let i = 0; i < routes.length; i++) {
     let row = "";
     for (let j = 0; j < i; j++) {
@@ -131,11 +146,11 @@ export async function prepareMatches(runs: Run[], store: MatchStorage) {
       let reason =
         digit === undefined ? undefined : old?.reasons[Number(digit)];
       if (reason === undefined) {
-        reason = routeMismatch(routes[i], routes[j], grids) ?? null;
+        reason = routeMismatch(routes[i], routes[j]) ?? null;
         computed++;
         if (Date.now() >= deadline) {
           await new Promise((resolve) => setTimeout(resolve, 0));
-          deadline = Date.now() + 12;
+          deadline = Date.now() + slice;
         }
       }
       let code = reasons.indexOf(reason);

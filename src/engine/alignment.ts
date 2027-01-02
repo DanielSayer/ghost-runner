@@ -1,6 +1,15 @@
-import { type Coordinate, metres, projectNear } from "./geometry";
+import {
+  type Coordinate,
+  metres,
+  progressCost,
+  projectNear,
+  projectSegment,
+} from "./geometry";
 import { hasRoute, type Run } from "./recording";
 import { sample } from "./sampling";
+
+// Verdicts are remembered between launches. After changing any rule or number
+// here, in projectNear or in sample, bump the key in library/matches.ts.
 
 // Constrain projection by course progress to disambiguate nearby laps and returns.
 const projectionWindow = (run: Run) => Math.min(150, run.distance * 0.05);
@@ -43,92 +52,102 @@ export function coverageMismatch(you: Run, ghost: Run) {
     return "Too much of the route is missing GPS coverage.";
 }
 
-// A conservative upper bound for the projection score, in both directions.
-// At equal fractional progress the containing segment is in the search window.
-// Its nearest point is no farther than the interpolated position, and its
-// progress penalty is at most (150 m window + 10 m segment) * 0.12 = 19.2 m.
-// With at most 4 m between grid samples and slope <= 1.5, each trace can
-// move at most 3 m from the nearest sample. Thus 9 + 6 + 19.2 < 35 m.
-// Unscaled longitude overestimates east-west distances at every latitude.
-type Grid = { samples: Float64Array; anchor?: Grid };
-export function routeGrids() {
-  return new WeakMap<Run, Grid | null>();
-}
-type Grids = ReturnType<typeof routeGrids>;
-function grid(run: Run, grids: Grids) {
-  if (!grids.has(run)) grids.set(run, buildGrid(run));
-  return grids.get(run);
+// A sideways error above this counts against the match.
+const tolerance = 35;
+const sampleCount = (a: Run, b: Run) =>
+  Math.min(
+    2000,
+    Math.max(50, Math.ceil(Math.max(a.distance, b.distance) / 10)),
+  );
+
+// Count samples outside tolerance, and report once there are too many.
+function missCounter(you: Run, ghost: Run, n: number) {
+  const length = Math.max(you.distance, ghost.distance);
+  let bad = 0,
+    streak = 0;
+  return (miss: boolean) => {
+    if (!miss) streak = 0;
+    else {
+      bad++;
+      streak++;
+    }
+    return miss && (bad / n >= 0.05 || (streak / n) * length > 100);
+  };
 }
 
-function buildGrid({ points, distance }: Run): Grid | null {
-  if (
-    distance > 100000 ||
-    distance <= 0 ||
-    points[0].d !== 0 ||
-    points[points.length - 1].d !== distance
-  )
-    return null;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i],
-      step = b.d - a.d;
+// Check whether the projection of `run` onto `onto` is certain to be within
+// tolerance at a sample, without finding it. The projection has the lowest cost
+// and can't be farther away than that cost, so one cheap enough segment is
+// proof. `uncertainty` is how far the expected progress can be from the equal
+// fraction. Ask for samples in order: the last segment predicts the next, so
+// most need a single look.
+function closeTo(run: Run, onto: Run, n: number, uncertainty: number) {
+  const window = projectionWindow(onto);
+  // The margin covers rounding.
+  const limit = tolerance - uncertainty * progressCost - 0.01;
+  const reach = Math.min(window, limit / progressCost);
+  const from = run.points,
+    to = onto.points;
+  const p = { lat: 0, lon: 0 };
+  let j = 0,
+    k = 0,
+    lag = 0,
+    level = 0;
+  function passes(index: number) {
+    const hit = projectSegment(p, to, index);
+    const drift = hit.d - level;
     if (
-      Math.abs(a.lat) > 90 ||
-      Math.abs(a.lon) > 180 ||
-      step <= 0 ||
-      step > 10 ||
-      Math.hypot(b.lat - a.lat, b.lon - a.lon) * 111195 > 1.5 * step
+      Math.abs(drift) > window ||
+      hit.error + Math.abs(drift) * progressCost > limit
     )
-      return null;
+      return false;
+    k = index;
+    lag = drift;
+    return true;
   }
-  // Bucket similar lengths together so they share the same fractions.
-  const n = 2 ** Math.ceil(Math.log2(Math.max(1, distance / 4)));
-  const result = new Float64Array(2 * (n + 1));
-  let j = 1;
-  for (let i = 0; i <= n; i++) {
-    const d = (i / n) * distance;
-    while (points[j].d < d) j++;
-    const a = points[j - 1],
-      b = points[j],
-      f = (d - a.d) / (b.d - a.d);
-    result[2 * i] = a.lat + f * (b.lat - a.lat);
-    result[2 * i + 1] = a.lon + f * (b.lon - a.lon);
-  }
-  return { samples: result };
+  return (i: number) => {
+    const d = (i / n) * run.distance;
+    level = (i / n) * onto.distance;
+    while (j < from.length - 2 && from[j + 1].d < d) j++;
+    const a = from[j],
+      b = from[j + 1];
+    const f = d <= a.d ? 0 : d >= b.d ? 1 : (d - a.d) / (b.d - a.d);
+    p.lat = a.lat + f * (b.lat - a.lat);
+    p.lon = a.lon + f * (b.lon - a.lon);
+    while (k < to.length - 2 && to[k + 1].d < level + lag) k++;
+    while (k > 0 && to[k].d > level + lag) k--;
+    if (passes(k)) return true;
+    let l = k,
+      r = k;
+    for (;;) {
+      const back = l > 0 && to[l].d >= level - reach,
+        on = r < to.length - 2 && to[r + 1].d <= level + reach;
+      if (!back && !on) return false;
+      if ((on && passes(++r)) || (back && passes(--l))) return true;
+    }
+  };
 }
 
-function closeThroughout(a: Run, b: Run, grids: Grids) {
-  const x = grid(a, grids),
-    y = grid(b, grids);
-  if (!x || !y || x.samples.length !== y.samples.length) return false;
-  // If both grids are within 4.5 m of the same anchor at every sample,
-  // the triangle inequality proves the 9 m bound without rescanning them.
-  // Never chain anchors: indirect neighbours need their own check.
-  if (x.anchor && x.anchor === y.anchor) return true;
-  const left = x.samples,
-    right = y.samples;
-  let maximum = 0;
-  for (let i = 0; i < left.length; i += 2) {
-    const lat = left[i] - right[i],
-      lon = left[i + 1] - right[i + 1];
-    maximum = Math.max(maximum, lat * lat + lon * lon);
-    if (maximum > (9 / 111195) ** 2) return false;
-  }
-  if (
-    maximum <= (4.5 / 111195) ** 2 &&
-    !x.anchor &&
-    (!y.anchor || y.anchor === y)
-  ) {
-    y.anchor = y;
-    x.anchor = y;
+// Counting every uncertain sample as a miss can only overstate the mismatch.
+function certainMatch(a: Run, b: Run) {
+  const n = sampleCount(a, b);
+  const tooMany = missCounter(a, b, n);
+  // Forward projection follows earlier progress anywhere in its window. Reverse
+  // projection always expects the equal fraction.
+  const forward = closeTo(a, b, n, projectionWindow(b)),
+    reverse = closeTo(b, a, n, 0);
+  for (let i = 0; i <= n; i++) {
+    const close = forward(i);
+    if (tooMany(!reverse(i) || !close)) return false;
   }
   return true;
 }
 
-export function routeMismatch(a: Run, b: Run, grids: Grids = routeGrids()) {
+// The same verdict as compare() without its distance mapping.
+export function routeMismatch(a: Run, b: Run) {
   if (b.composite || b.target) return compare(a, b).reason;
   const reason = coverageMismatch(a, b);
-  if (reason || closeThroughout(a, b, grids)) return reason;
+  if (reason || certainMatch(a, b)) return reason;
   return projectionMismatch(a, b);
 }
 
@@ -203,13 +222,22 @@ function alignGps(you: Run, ghost: Run): ReturnType<typeof projectAlignment> {
 function projectionMismatch(you: Run, ghost: Run, aligned?: number[]) {
   const window = projectionWindow(ghost);
   const reverseWindow = projectionWindow(you);
-  const n = Math.min(
-    2000,
-    Math.max(50, Math.ceil(Math.max(you.distance, ghost.distance) / 10)),
-  );
-  let last = 0,
-    bad = 0,
-    streak = 0;
+  const n = sampleCount(you, ghost);
+  const certain = closeTo(ghost, you, n, 0);
+  function reverseClose(i: number) {
+    if (certain(i)) return true;
+    const progress = (i / n) * you.distance;
+    const { error } = projectNear(
+      sample(ghost, "d", (i / n) * ghost.distance),
+      progress,
+      you,
+      progress - reverseWindow,
+      progress + reverseWindow,
+    );
+    return error <= tolerance;
+  }
+  const tooMany = missCounter(you, ghost, n);
+  let last = 0;
   let reason: string | undefined;
   for (let i = 0; i <= n; i++) {
     const f = i / n,
@@ -228,26 +256,11 @@ function projectionMismatch(you: Run, ghost: Run, aligned?: number[]) {
       global - window,
       global + window,
     );
-    const progress = f * you.distance;
-    const reverse = projectNear(
-      sample(ghost, "d", global),
-      progress,
-      you,
-      progress - reverseWindow,
-      progress + reverseWindow,
-    );
-    if (Math.max(match.error, reverse.error) > 35) {
-      bad++;
-      streak++;
-      if (
-        bad / n >= 0.05 ||
-        (streak / n) * Math.max(you.distance, ghost.distance) > 100
-      ) {
-        reason = "Routes diverge or follow a different direction.";
-        // Only replay needs the rest of the mapping after a decisive miss.
-        if (!aligned) return reason;
-      }
-    } else streak = 0;
+    if (tooMany(match.error > tolerance || !reverseClose(i))) {
+      reason = "Routes diverge or follow a different direction.";
+      // Only replay needs the rest of the mapping after a decisive miss.
+      if (!aligned) return reason;
+    }
     last = i === 0 ? 0 : i === n ? ghost.distance : Math.max(last, match.d);
     aligned?.push(last);
   }

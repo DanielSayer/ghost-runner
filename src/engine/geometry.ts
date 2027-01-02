@@ -34,6 +34,44 @@ export function metres(a: Coordinate, b: Coordinate) {
   return Math.hypot(x, y);
 }
 
+// Progress error costs less than sideways error, so GPS distance drift can slide
+// along the route.
+export const progressCost = 0.12;
+
+// The nearest point of segment i to p, as distance along the trace and metres away.
+export function projectSegment(p: Coordinate, pts: Run["points"], i: number) {
+  const a = pts[i],
+    b = pts[i + 1],
+    scale = longitudeScale(a.lat),
+    vx = east(a, b, scale),
+    vy = north(a, b),
+    wx = east(a, p, scale),
+    wy = north(a, p);
+  const f = Math.max(
+    0,
+    Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
+  );
+  return {
+    d: a.d + f * (b.d - a.d),
+    error: Math.hypot(wx - vx * f, wy - vy * f),
+  };
+}
+
+// The last point short of a distance, or the first point.
+export function pointBefore(pts: Run["points"], d: number) {
+  let l = 0,
+    r = pts.length - 1;
+  while (l + 1 < r) {
+    const m = (l + r) >> 1;
+    if (pts[m].d < d) l = m;
+    else r = m;
+  }
+  return l;
+}
+
+// Search outwards from the expected distance. Progress error alone rules out
+// everything beyond the point where it costs more than the best hit, so the
+// result is the same as scanning the whole window. The first segment wins ties.
 export function projectNear(
   p: Coordinate,
   expected: number,
@@ -41,37 +79,31 @@ export function projectNear(
   from: number,
   to: number,
 ) {
+  const pts = ghost.points;
+  const first = pointBefore(pts, from);
   let score = Infinity,
+    best = -1,
     d = expected,
     error = Infinity;
-  const pts = ghost.points;
-  let l = 0,
-    r = pts.length - 1;
-  while (l + 1 < r) {
-    const m = (l + r) >> 1;
-    if (pts[m].d < from) l = m;
-    else r = m;
-  }
-  for (let i = l; i < pts.length - 1 && pts[i].d <= to; i++) {
-    const a = pts[i],
-      b = pts[i + 1],
-      scale = longitudeScale(a.lat),
-      vx = east(a, b, scale),
-      vy = north(a, b),
-      wx = east(a, p, scale),
-      wy = north(a, p);
-    const f = Math.max(
-      0,
-      Math.min(1, (vx * wx + vy * wy) / (vx * vx + vy * vy || 1)),
-    );
-    const dist = a.d + f * (b.d - a.d),
-      miss = Math.hypot(wx - vx * f, wy - vy * f);
-    const cost = miss + Math.abs(dist - expected) * 0.12;
-    if (cost < score) {
+  function visit(i: number) {
+    const hit = projectSegment(p, pts, i);
+    const cost = hit.error + Math.abs(hit.d - expected) * progressCost;
+    if (cost < score || (cost === score && i < best)) {
       score = cost;
-      error = miss;
-      d = dist;
+      best = i;
+      ({ d, error } = hit);
     }
+  }
+  // Allow for rounding in the bound.
+  const beyond = (gap: number) => gap * progressCost > score + 1e-6;
+  const middle = Math.max(first, pointBefore(pts, Math.min(expected, to)));
+  for (let i = middle; i < pts.length - 1 && pts[i].d <= to; i++) {
+    if (beyond(pts[i].d - expected)) break;
+    visit(i);
+  }
+  for (let i = middle - 1; i >= first; i--) {
+    if (beyond(expected - pts[i + 1].d)) break;
+    if (pts[i].d <= to) visit(i);
   }
   return { d, error };
 }
