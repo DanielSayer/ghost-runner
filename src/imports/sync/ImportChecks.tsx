@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Share, View } from "react-native";
 import { installed } from "../../installed";
 import { Action, Card, T, useTheme } from "../../ui/theme";
-import { outcome, type Check } from "./log";
+import { outcome, reason, type Check } from "./log";
 import {
   autoImportOn,
   checkForRuns,
@@ -72,7 +72,7 @@ export function ImportChecks() {
               say(
                 sent ? "Sent." : "Notifications are off in Android settings.",
               ),
-            () => say("Couldn’t send a notification."),
+            (e) => say("Couldn’t send a notification. " + reason(e)),
           );
         }}
       />
