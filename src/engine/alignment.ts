@@ -13,6 +13,19 @@ export function endpointsMatch(a: Coordinate, b: Coordinate) {
   return metres(a, b) <= 35;
 }
 
+const incomplete = new WeakMap<Run, boolean>();
+function missingCoverage(run: Run) {
+  let missing = incomplete.get(run);
+  if (missing === undefined) {
+    missing =
+      run.points[0].t > 30 ||
+      run.duration - run.points[run.points.length - 1].t > 30 ||
+      run.points.some((p, i) => i > 0 && p.d - run.points[i - 1].d > 250);
+    incomplete.set(run, missing);
+  }
+  return missing;
+}
+
 export function coverageMismatch(you: Run, ghost: Run) {
   if (!hasRoute(you) || !hasRoute(ghost)) return "Both runs need a GPS route.";
   if (!endpointsMatch(you.points[0], ghost.points[0]))
@@ -26,14 +39,74 @@ export function coverageMismatch(you: Run, ghost: Run) {
     return "Finish points are too far apart.";
   if (!compatibleDistances(you.distance, ghost.distance))
     return "GPS distances differ by more than 10%. Check lap counts.";
-  for (const run of [you, ghost]) {
+  if (missingCoverage(you) || missingCoverage(ghost))
+    return "Too much of the route is missing GPS coverage.";
+}
+
+// A conservative upper bound for the projection score, in both directions.
+// At equal fractional progress the containing segment is in the search window.
+// Its nearest point is no farther than the interpolated position, and its
+// progress penalty is at most (150 m window + 10 m segment) * 0.12 = 19.2 m.
+// With at most 4 m between grid samples and slope <= 1.5, each trace can
+// move at most 3 m from the nearest sample. Thus 9 + 6 + 19.2 < 35 m.
+// Unscaled longitude overestimates east-west distances at every latitude.
+const grids = new WeakMap<Run, Float64Array | null>();
+function grid(run: Run) {
+  if (!grids.has(run)) grids.set(run, buildGrid(run));
+  return grids.get(run);
+}
+
+function buildGrid({ points, distance }: Run) {
+  if (
+    distance > 100000 ||
+    points[0].d !== 0 ||
+    points[points.length - 1].d !== distance
+  )
+    return null;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      step = b.d - a.d;
     if (
-      run.points[0].t > 30 ||
-      run.duration - run.points[run.points.length - 1].t > 30 ||
-      run.points.some((p, i) => i && p.d - run.points[i - 1].d > 250)
+      step <= 0 ||
+      step > 10 ||
+      Math.hypot(b.lat - a.lat, b.lon - a.lon) * 111195 > 1.5 * step
     )
-      return "Too much of the route is missing GPS coverage.";
+      return null;
   }
+  // Bucket similar lengths together so they share the same fractions.
+  const n = 2 ** Math.ceil(Math.log2(Math.max(1, distance / 4)));
+  const result = new Float64Array(2 * (n + 1));
+  let j = 1;
+  for (let i = 0; i <= n; i++) {
+    const d = (i / n) * distance;
+    while (points[j].d < d) j++;
+    const a = points[j - 1],
+      b = points[j],
+      f = (d - a.d) / (b.d - a.d);
+    result[2 * i] = a.lat + f * (b.lat - a.lat);
+    result[2 * i + 1] = a.lon + f * (b.lon - a.lon);
+  }
+  return result;
+}
+
+function closeThroughout(a: Run, b: Run) {
+  const x = grid(a),
+    y = grid(b);
+  if (!x || !y || x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i += 2) {
+    const lat = x[i] - y[i],
+      lon = x[i + 1] - y[i + 1];
+    if (lat * lat + lon * lon > (9 / 111195) ** 2) return false;
+  }
+  return true;
+}
+
+export function routeMismatch(a: Run, b: Run) {
+  if (b.composite || b.target) return compare(a, b).reason;
+  const reason = coverageMismatch(a, b);
+  if (reason || closeThroughout(a, b)) return reason;
+  return projectAlignment(a, b).reason;
 }
 
 type Alignment = {

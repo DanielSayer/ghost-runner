@@ -3,7 +3,7 @@ import type { Outcome } from "../imports/results";
 import { hasRoute, identity } from "../engine/recording";
 import { mergeRuns, savedIndex } from "./mergeRuns";
 import type { Run } from "../engine/recording";
-import { compare } from "../engine/alignment";
+import { routeMismatch } from "../engine/alignment";
 import { sameLog, validLog, type RunLog } from "../engine/runLog";
 
 // Cache only the verdict. Keeping the alignment for every pair costs far more.
@@ -12,7 +12,7 @@ export function mismatch(a: Run, b: Run) {
   let row = matches.get(a);
   if (!row) matches.set(a, (row = new WeakMap()));
   if (!row.has(b)) {
-    const reason = compare(a, b).reason ?? null;
+    const reason = routeMismatch(a, b) ?? null;
     row.set(b, reason);
     let reverse = matches.get(b);
     if (!reverse) matches.set(b, (reverse = new WeakMap()));
