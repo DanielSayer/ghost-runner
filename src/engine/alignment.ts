@@ -106,7 +106,7 @@ export function routeMismatch(a: Run, b: Run) {
   if (b.composite || b.target) return compare(a, b).reason;
   const reason = coverageMismatch(a, b);
   if (reason || closeThroughout(a, b)) return reason;
-  return projectAlignment(a, b).reason;
+  return projectionMismatch(a, b);
 }
 
 type Alignment = {
@@ -177,7 +177,7 @@ function alignGps(you: Run, ghost: Run): ReturnType<typeof projectAlignment> {
   };
 }
 
-function projectAlignment(you: Run, ghost: Run) {
+function projectionMismatch(you: Run, ghost: Run, aligned?: number[]) {
   const window = projectionWindow(ghost);
   const reverseWindow = projectionWindow(you);
   const n = Math.min(
@@ -186,9 +186,9 @@ function projectAlignment(you: Run, ghost: Run) {
   );
   let last = 0,
     bad = 0,
-    streak = 0,
-    longest = 0;
-  const aligned = Array.from({ length: n + 1 }, (_, i) => {
+    streak = 0;
+  let reason: string | undefined;
+  for (let i = 0; i <= n; i++) {
     const f = i / n,
       p = sample(you, "d", f * you.distance);
     const global = f * ghost.distance;
@@ -215,19 +215,26 @@ function projectAlignment(you: Run, ghost: Run) {
     );
     if (Math.max(match.error, reverse.error) > 35) {
       bad++;
-      longest = Math.max(longest, ++streak);
+      streak++;
+      if (
+        bad / n >= 0.05 ||
+        (streak / n) * Math.max(you.distance, ghost.distance) > 100
+      ) {
+        reason = "Routes diverge or follow a different direction.";
+        // Only replay needs the rest of the mapping after a decisive miss.
+        if (!aligned) return reason;
+      }
     } else streak = 0;
     last = i === 0 ? 0 : i === n ? ghost.distance : Math.max(last, match.d);
-    return last;
-  });
-  function mismatch() {
-    if (
-      bad / n >= 0.05 ||
-      (longest / n) * Math.max(you.distance, ghost.distance) > 100
-    )
-      return "Routes diverge or follow a different direction.";
+    aligned?.push(last);
   }
-  const reason = mismatch();
+  return reason;
+}
+
+function projectAlignment(you: Run, ghost: Run) {
+  const aligned: number[] = [];
+  const reason = projectionMismatch(you, ghost, aligned);
+  const n = aligned.length - 1;
   const matches = !reason;
   function ghostDistance(d: number) {
     if (d >= you.distance) return ghost.distance;
