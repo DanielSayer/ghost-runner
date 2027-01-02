@@ -122,7 +122,7 @@ async function check(
     // The runs are saved, so a refused notification is not a failed import.
     await notify({
       ...text,
-      data: { path: id ? "/summary" : "/runs", id },
+      data: { path: "/results", id },
     }).catch((e) => note("No notification: " + reason(e)));
   }
   const { auto, alerted } = await ledger.read();

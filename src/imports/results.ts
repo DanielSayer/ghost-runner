@@ -9,6 +9,13 @@ export type Outcome = {
   error?: string;
 };
 
+// A notification can open the app later, so it carries the runs it announced.
+export const resultsId = (runs: Run[]) => runs.map(identity).join(",");
+export const announcedRuns = (id: string) =>
+  id
+    .split(",")
+    .map((runId): Outcome => ({ name: "", runId, status: "Imported" }));
+
 type Course = { name: string; named?: boolean; runs: Run[] };
 export type ImportResult = {
   run: Run;

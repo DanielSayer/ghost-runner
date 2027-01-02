@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { ProviderError, type Activity } from "../src/imports/activityProvider";
+import { announcedRuns, importedRuns } from "../src/imports/results";
 import { syncLedger } from "../src/imports/sync/ledger";
 import { checkLog, logText, reason } from "../src/imports/sync/log";
 import { importNotice } from "../src/imports/sync/notice";
@@ -296,5 +297,19 @@ test("the notification shows totals in the runner's units without a name or plac
   assert.equal(notice.title, "Run imported");
   assert.match(notice.body, /^[\d.]+ mi in 8:15 · [\d:]+ \/km$/);
   assert.equal(notice.id, identity(run));
-  assert.equal(importNotice([run, run], defaults).id, undefined);
+});
+
+test("a notification opens the results for every run it announced", async () => {
+  const f = await fixture([
+    activity("100:1", noon - 3 * hour),
+    activity("100:2", noon - hour),
+  ]);
+  const { imported } = await f.sync();
+  const { id } = importNotice(imported, defaults);
+  const { runs, groups } = f.store.snapshot().library;
+  const pages = (from: typeof runs) =>
+    importedRuns(groups, announcedRuns(id), from).map((page) => page.run);
+  assert.deepEqual(pages(runs), [imported[1], imported[0]]);
+  // A run deleted since then is left out.
+  assert.deepEqual(pages([imported[0]]), [imported[0]]);
 });

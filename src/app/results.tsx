@@ -1,6 +1,6 @@
 import { earnedOn } from "../achievements/ledger";
 import { useCabinet } from "../achievements/useCabinet";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
@@ -8,6 +8,7 @@ import { Screen } from "../ui/Screen";
 import { importSummary } from "../imports/importFiles";
 import { RunResult } from "../imports/RunResult";
 import {
+  announcedRuns,
   hasSkippedFiles,
   importedRuns,
   type ImportResult,
@@ -15,15 +16,17 @@ import {
 import { identity } from "../engine/recording";
 import { useLibrary, useResults } from "../library/session";
 import { confirm } from "../ui/haptics";
-import { Action, Button, Row, T, useTheme } from "../ui/theme";
+import { Action, Button, Loading, Row, T, useTheme } from "../ui/theme";
 
 export default function Results() {
   const c = useTheme();
-  const { groups, runs } = useLibrary();
+  // Set when a notification opens this screen, perhaps before runs have loaded.
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { groups, runs, busy } = useLibrary();
   const { value } = useCabinet();
   const { outcomes, report } = useResults();
   // Replay clears clean receipts. Keep this batch for Back.
-  const [batch] = useState(outcomes);
+  const [batch] = useState(() => (id ? announcedRuns(id) : outcomes));
   const pages = useMemo(
     () => importedRuns(groups, batch, runs),
     [groups, batch, runs],
@@ -35,7 +38,7 @@ export default function Results() {
   useEffect(() => {
     if (saved) confirm();
   }, [saved]);
-  if (!saved) return <Redirect href="/" />;
+  if (!saved) return id && busy ? <Loading /> : <Redirect href="/" />;
   const current = Math.min(index, pages.length - 1);
   const earned =
     value?.medals.filter((m) =>
