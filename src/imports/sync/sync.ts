@@ -9,10 +9,13 @@ import {
 import { readSources } from "../importFiles";
 import type { Source } from "../sources";
 import type { Ledger, syncLedger } from "./ledger";
+import { reason } from "./log";
 
 // Providers limit downloads (COROS: 50 a day). Leave most for manual imports.
 const downloads = 5;
-const attempts = 3;
+// COROS can list a run before its recording is ready, so keep trying. Wait longer
+// as the run gets older to stay inside the daily limit.
+const longestWait = 12 * 3600;
 // Far enough back for a watch that uploads late or a phone that was off.
 const windowDays = 14;
 
@@ -49,12 +52,14 @@ export async function syncRuns({
   store,
   ledger,
   now = new Date(),
+  note = () => {},
 }: {
   provider: Pick<ActivityProvider, "name" | "list" | "recording">;
   store: Pick<ReturnType<typeof createLibraryStore>, "snapshot" | "importRuns">;
   ledger: ReturnType<typeof syncLedger>;
   now?: Date;
-}): Promise<{ imported: Run[]; error?: unknown }> {
+  note?: (text: string) => void;
+}): Promise<{ imported: Run[]; waiting: number; error?: unknown }> {
   const { since, seen } = await ledger.read();
   const from = new Date(now);
   from.setDate(from.getDate() - windowDays);
@@ -63,16 +68,24 @@ export async function syncRuns({
   try {
     activities = await provider.list(dayKey(first), dayKey(now), () => {});
   } catch (error) {
-    return { imported: [], error };
+    return { imported: [], waiting: 0, error };
   }
 
   const { runs } = store.snapshot().library;
+  const seconds = now.getTime() / 1000;
   const marks: Ledger["seen"] = {};
   const fresh: Activity[] = [];
+  // Runs that failed and will be tried again.
+  let waiting = 0;
   for (const activity of activities) {
     const mark = seen[activity.id];
     // A linked run stays handled after the runner deletes it.
-    if (typeof mark === "string" || (mark ?? 0) >= attempts) continue;
+    if (typeof mark === "string") continue;
+    if (mark !== undefined && mark > seconds) {
+      note(`${activity.date}: waiting to retry`);
+      waiting++;
+      continue;
+    }
     const day = activity.date.replaceAll("-", "");
     if (
       activity.start === undefined
@@ -88,8 +101,13 @@ export async function syncRuns({
     (a, b) => (a.start ?? 0) - (b.start ?? 0) || a.date.localeCompare(b.date),
   );
 
-  const failed = (id: string) => {
-    marks[id] = Number(seen[id] ?? 0) + 1;
+  note(`${activities.length} listed, ${fresh.length} new`);
+
+  const failed = ({ id, date, end }: Activity, why: string) => {
+    const age = end === undefined ? longestWait : Math.max(0, seconds - end);
+    marks[id] = Math.round(seconds + Math.min(age / 4, longestWait));
+    note(`${date}: ${why}`);
+    waiting++;
   };
   // Download before taking the library lock so the app stays usable.
   const ready: Activity[] = [];
@@ -103,7 +121,7 @@ export async function syncRuns({
       ready.push(activity);
     } catch (e) {
       if (e instanceof ProviderError && e.kind === "recording")
-        failed(activity.id);
+        failed(activity, reason(e));
       else {
         error = e;
         break;
@@ -119,15 +137,19 @@ export async function syncRuns({
       const saved = new Map(
         store.snapshot().library.runs.map((run) => [identity(run), run]),
       );
-      result.outcomes.forEach(({ status, runId }, i) => {
-        if (!runId) return failed(ready[i].id);
+      result.outcomes.forEach(({ status, runId, error }, i) => {
+        if (!runId) return failed(ready[i], error ?? status);
+        note(`${ready[i].date}: ${status}`);
         marks[ready[i].id] = runId;
         const run = saved.get(runId);
         if (status === "Imported" && run) imported.push(run);
       });
+    } else {
+      const step = "step" in result ? " at " + result.step : "";
+      error ??= new Error(`Couldn’t save: ${result.status}${step}`);
     }
   }
   if (Object.keys(marks).length)
     await ledger.update((l) => ({ seen: { ...l.seen, ...marks } }));
-  return { imported, error };
+  return { imported, waiting, error };
 }

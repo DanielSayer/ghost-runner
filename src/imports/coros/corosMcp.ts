@@ -118,7 +118,13 @@ export function recording(result: Result) {
     (b) => b.type === "resource" && b.resource?.blob,
   )?.resource?.blob;
   if (!blob || blob.length > Math.ceil(limits.file / 3) * 4)
-    throw new ProviderError(unreadable, "recording");
+    throw new ProviderError(
+      unreadable,
+      "recording",
+      blob
+        ? `File too large (${blob.length})`
+        : "No file. " + (result.content?.map(plain).join(" ") ?? ""),
+    );
   return toByteArray(blob);
 }
 
@@ -157,9 +163,10 @@ export function createMcp(
         body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
       });
       if (res.status === 401 || res.status === 403)
-        throw new ProviderError(reconnect, "reconnect");
+        throw new ProviderError(reconnect, "reconnect", "HTTP " + res.status);
       if (res.status === 429) throw new ProviderError(quota);
-      if (!res.ok) throw new ProviderError(unavailable);
+      if (!res.ok)
+        throw new ProviderError(unavailable, undefined, "HTTP " + res.status);
       if (notification) return {};
       const raw = await res.text();
       const frames = raw.trimStart().startsWith("{")
@@ -184,15 +191,18 @@ export function createMcp(
             method === "tools/call"
               ? (result?.content?.map(plain).join(" ") ?? "")
               : "";
+          const detail = [message, response.error?.message]
+            .filter((v) => typeof v === "string" && v)
+            .join(" ");
           if (/quota|limit reached|50 files/i.test(message))
-            throw new ProviderError(quota);
+            throw new ProviderError(quota, undefined, detail);
           if (
             method === "tools/call" &&
             "name" in params &&
             params.name === "downloadActivityFitFiles"
           )
-            throw new ProviderError(unreadable, "recording");
-          throw new ProviderError(unavailable);
+            throw new ProviderError(unreadable, "recording", detail);
+          throw new ProviderError(unavailable, undefined, detail);
         }
         if (method === "initialize")
           session = res.headers.get("mcp-session-id");
@@ -201,7 +211,7 @@ export function createMcp(
       throw new ProviderError(unavailable);
     } catch (error) {
       if (error instanceof ProviderError) throw error;
-      throw new ProviderError(unavailable);
+      throw new ProviderError(unavailable, undefined, String(error));
     } finally {
       clearTimeout(timeout);
     }

@@ -34,7 +34,7 @@ export function AutoImport() {
     if (!ready || !installed || started.current) return;
     started.current = true;
     last.current = Date.now();
-    void checkForRuns();
+    void checkForRuns("opened");
   }, [ready]);
   useEffect(() => {
     if (!installed) return;
@@ -42,7 +42,7 @@ export function AutoImport() {
       if (state !== "active" || !started.current) return;
       if (Date.now() - last.current < pause) return;
       last.current = Date.now();
-      void checkForRuns();
+      void checkForRuns("opened");
     });
     return () => sub.remove();
   }, []);

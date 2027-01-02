@@ -13,7 +13,9 @@ import {
 import { corosProvider } from "../coros/corosAuth";
 import type { Outcome } from "../results";
 import { syncLedger } from "./ledger";
+import { checkLog, logText, reason, type Trigger } from "./log";
 import { importNotice } from "./notice";
+import { single } from "./single";
 import { savedActivity, syncRuns } from "./sync";
 
 export const taskName = "ghost-auto-import";
@@ -85,12 +87,26 @@ async function notify(content: {
   await scheduleNotificationAsync({ content, trigger: { channelId } });
 }
 
-async function check(provider: ActivityProvider) {
+async function check(provider: ActivityProvider, note: (text: string) => void) {
+  const done = { ok: true, waiting: 0 };
   const ledger = ledgerFor(provider);
-  if (!(await ledger.read()).auto || !(await provider.connected())) return true;
+  if (!(await ledger.read()).auto) return done;
+  if (!(await provider.connected())) {
+    note("Not connected");
+    return done;
+  }
   const store = await loadedLibrary();
-  if (!store) return false;
-  const { imported, error } = await syncRuns({ provider, store, ledger });
+  if (!store) {
+    note("Couldn’t load saved runs");
+    return { ok: false, waiting: 0 };
+  }
+  const { imported, waiting, error } = await syncRuns({
+    provider,
+    store,
+    ledger,
+    note,
+  });
+  if (error) note(reason(error));
   if (imported.length) {
     await provider.rememberImport().catch(() => {});
     const raw = await banks.getItem(keys.preferences).catch(() => null);
@@ -98,7 +114,11 @@ async function check(provider: ActivityProvider) {
       imported,
       raw === null ? defaults : savedPreferences(raw),
     );
-    await notify({ ...text, data: { path: id ? "/summary" : "/runs", id } });
+    // The runs are saved, so a refused notification is not a failed import.
+    await notify({
+      ...text,
+      data: { path: id ? "/summary" : "/runs", id },
+    }).catch((e) => note("No notification: " + reason(e)));
   }
   const { auto, alerted } = await ledger.read();
   if (error instanceof ProviderError && error.kind === "reconnect") {
@@ -112,20 +132,46 @@ async function check(provider: ActivityProvider) {
       });
     }
   } else if (!error && alerted) await ledger.update(() => ({ alerted: false }));
-  return !error;
+  return { ok: !error, waiting };
 }
 
-let running: Promise<boolean> | undefined;
+const log = checkLog(Storage);
+export const lastCheck = async () => (await log.read()).at(-1);
+
 /** False when a check could not finish. The next one picks up what it missed. */
-export function checkForRuns() {
-  return (running ??= (async () => {
-    let complete = true;
-    for (const create of providers)
-      complete = (await check(create()).catch(() => false)) && complete;
-    return complete;
-  })().finally(() => {
-    running = undefined;
-  }));
+export const checkForRuns = single(async (from: Trigger) => {
+  const at = Date.now();
+  const notes: string[] = [];
+  const on = await Promise.all(providers.map((create) => autoImport(create())));
+  if (!on.includes(true)) return true;
+  // Saved first, so a check that Android stops still shows up.
+  await log.save({ at, from, notes });
+  let ok = true;
+  let waiting = 0;
+  for (const create of providers)
+    try {
+      const result = await check(create(), (text) => notes.push(text));
+      ok &&= result.ok;
+      waiting += result.waiting;
+    } catch (e) {
+      notes.push(reason(e) || String(e));
+      ok = false;
+    }
+  await log.save({ at, from, took: Date.now() - at, ok, waiting, notes });
+  return ok;
+});
+
+export async function sharedLog() {
+  const registered = await import("expo-task-manager")
+    .then((m) => m.isTaskRegisteredAsync(taskName))
+    .catch(() => false);
+  const allowed = await notificationsAllowed().catch(() => false);
+  const { expoConfig } = (await import("expo-constants")).default;
+  return logText(await log.read(), [
+    `Ghost Runner ${expoConfig?.version} (${expoConfig?.android?.versionCode})`,
+    `Background checks ${registered ? "on" : "off"}`,
+    `Notifications ${allowed ? "on" : "off"}`,
+  ]);
 }
 
 export async function savedRuns(

@@ -160,7 +160,7 @@ export function ProviderImport({ provider }: { provider: ActivityProvider }) {
           setConnected(true);
           select([]);
           await browse(0);
-          if (auto) void checkForRuns();
+          if (auto) void checkForRuns("switch");
         }
       },
       "connect",

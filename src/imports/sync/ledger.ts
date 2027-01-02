@@ -4,7 +4,8 @@ export type Ledger = {
   auto: boolean;
   // Automatic imports start here, in seconds since 1970.
   since: number;
-  // The saved run's identity, or how many times the download has failed.
+  // The saved run's identity, or when to try a failed download again, in seconds
+  // since 1970. Earlier versions stored a count, which reads as long past.
   seen: Record<string, string | number>;
   // A lost connection has already been reported.
   alerted: boolean;

@@ -40,8 +40,8 @@ async function post(
     });
     if (!response.ok)
       throw response.status === 400 || response.status === 401
-        ? new ProviderError(reconnect, "reconnect")
-        : new ProviderError(unavailable);
+        ? new ProviderError(reconnect, "reconnect", "HTTP " + response.status)
+        : new ProviderError(unavailable, undefined, "HTTP " + response.status);
     if (url.endsWith("/revoke")) return;
     return await response.json();
   } finally {

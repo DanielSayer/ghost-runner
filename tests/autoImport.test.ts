@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { Encoder } from "@garmin/fitsdk";
 import { ProviderError, type Activity } from "../src/imports/activityProvider";
 import { syncLedger } from "../src/imports/sync/ledger";
+import { checkLog, logText, reason } from "../src/imports/sync/log";
 import { importNotice } from "../src/imports/sync/notice";
+import { single } from "../src/imports/sync/single";
 import { savedActivity, syncRuns } from "../src/imports/sync/sync";
 import { createLibraryStore } from "../src/library/libraryStore";
 import { libraryStorage } from "../src/library/storage";
@@ -101,7 +103,11 @@ test("a run already saved from a file is recognised without a download", async (
   await f.store.importRuns(() =>
     readSources([{ name: "run.fit", read: async () => recording(item) }]),
   );
-  assert.deepEqual(await f.sync(), { imported: [], error: undefined });
+  assert.deepEqual(await f.sync(), {
+    imported: [],
+    waiting: 0,
+    error: undefined,
+  });
   assert.deepEqual(f.downloaded, []);
   const { runs } = f.store.snapshot().library;
   assert.equal((await f.ledger.read()).seen["100:1"], identity(runs[0]));
@@ -111,7 +117,7 @@ test("a run already saved from a file is recognised without a download", async (
   assert.equal(savedActivity(other, runs, {}), undefined);
 });
 
-test("an unreadable recording is retried twice without blocking newer runs", async () => {
+test("a recording that isn't ready is retried with longer waits until it imports", async () => {
   const f = await fixture([
     activity("100:1", noon - 2 * hour),
     activity("100:2", noon - hour),
@@ -122,9 +128,83 @@ test("an unreadable recording is retried twice without blocking newer runs", asy
     f.downloaded.push(item.id);
     throw new ProviderError("Not ready", "recording");
   };
+  const at = (hours: number, notes: string[] = []) =>
+    syncRuns({
+      ...f,
+      now: new Date(now.getTime() + hours * hour * 1000),
+      note: (text) => notes.push(text),
+    });
+  const tries = () => f.downloaded.filter((id) => id === "100:1").length;
+  const notes: string[] = [];
+  const early = await at(0, notes);
+  assert.equal(early.imported.length, 1);
+  assert.equal(early.waiting, 1);
+  assert.ok(notes.includes("2026-06-20: Not ready"));
+  await at(0.1);
+  assert.equal(tries(), 1);
+  // Four days of checks every 15 minutes stay far below 50 downloads a day.
+  for (let h = 0.25; h < 24; h += 0.25) await at(h);
+  assert.ok(tries() > 5 && tries() < 20, String(tries()));
+  for (let h = 24; h < 96; h += 0.25) await at(h);
+  assert.ok(tries() < 30, String(tries()));
+  f.provider.recording = good;
+  assert.equal((await at(110)).imported.length, 1);
+});
+
+test("a run an earlier version gave up on is tried again", async () => {
+  const f = await fixture([activity("100:1", noon - hour)]);
+  await f.ledger.update(() => ({ seen: { "100:1": 3 } }));
   assert.equal((await f.sync()).imported.length, 1);
-  for (let i = 0; i < 4; i++) await f.sync();
-  assert.equal(f.downloaded.filter((id) => id === "100:1").length, 3);
+});
+
+test("a stuck or failed check doesn't block the next one", async () => {
+  let time = 0;
+  const results: ((ok: boolean) => void)[] = [];
+  const run = single<string>(
+    () => new Promise((resolve) => results.push(resolve)),
+    () => time,
+  );
+  const first = run("background");
+  const joined = run("opened");
+  assert.equal(results.length, 1);
+  results[0](false);
+  assert.equal(await first, false);
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(results.length, 2);
+  time = 5 * 60_000;
+  const after = run("opened");
+  assert.equal(results.length, 3);
+  results[2](true);
+  assert.equal(await after, true);
+  results[1](true);
+  assert.equal(await joined, true);
+});
+
+test("the log keeps unfinished checks and leaves out links", async () => {
+  let value: string | null = null;
+  const log = checkLog({
+    getItem: async () => value,
+    setItem: async (_, next) => void (value = next),
+  });
+  await log.save({ at: 1000, from: "background", notes: [] });
+  await log.save({ at: 2000, from: "opened", notes: [] });
+  const why = reason(
+    new ProviderError("No file", "recording", "See https://a.example/x?key=1"),
+  );
+  await log.save({
+    at: 2000,
+    from: "opened",
+    took: 1500,
+    ok: false,
+    notes: [why],
+  });
+  const text = logText(await log.read(), ["Ghost Runner"]);
+  assert.match(text, /opened · failed in 1\.5 s\n  No file · See \[link\]/);
+  assert.match(text, /background · didn’t finish/);
+  assert.equal(text.match(/opened/g)?.length, 1);
+  for (let i = 0; i < 60; i++)
+    await log.save({ at: 3000 + i, from: "opened", notes: [] });
+  assert.equal((await log.read()).length, 40);
 });
 
 test("a dropped connection keeps finished downloads and retries the rest", async () => {
@@ -154,7 +234,9 @@ test("an import in progress leaves the run for the next check", async () => {
   const open = f.store.importRuns(
     () => new Promise((resolve) => (finish = () => resolve([]))),
   );
-  assert.equal((await f.sync()).imported.length, 0);
+  const blocked = await f.sync();
+  assert.equal(blocked.imported.length, 0);
+  assert.match(String(blocked.error), /busy/);
   finish();
   await open;
   assert.equal((await f.sync()).imported.length, 1);

@@ -57,6 +57,8 @@ export class ProviderError extends Error {
   constructor(
     message: string,
     readonly kind?: "reconnect" | "recording",
+    // What the service said, for the automatic import log.
+    readonly detail?: string,
   ) {
     super(message);
   }
